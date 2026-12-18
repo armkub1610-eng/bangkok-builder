@@ -1,5 +1,12 @@
 # Changelog
 
+## Aerial haze and reflective glass · 2026-12-18
+
+- Distant towers now fade towards a pale horizon colour (aerial haze). The haze is thicker at sunset, in rain and on PM2.5 days, and eases off as the drone climbs so the whole-city view stays clear.
+- Tower glass reflects the sky: glass is metallic and smooth, lit by the HDR sky already loaded on medium and high quality. On low quality there is no sky map, so glass stays flat.
+- Values live in `balance.ts visual.haze` and `visual.glass`.
+- Known: at night the glass is nearly black between lit windows.
+
 ## Tower variety · 2026-12-18
 
 - Towers, hotels and offices no longer share one blue glass look. Each picks one of 7 facades from its position (blue, green, bronze, pale sky and charcoal glass, beige concrete grid, white residential), plus its own footprint, setbacks and crown (plant room, spire, stepped pyramid or helipad roof). Tower height now ranges from 12 to 27 storeys.

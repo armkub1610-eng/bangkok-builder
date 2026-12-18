@@ -30,7 +30,11 @@ export function surfaces(scene: T.Scene) {
   });
   const grass = layer({ map: texture("grass_path_2"), color: 0x95c979 });
   const glass = layer(
-    { roughness: 0.17, metalness: 0.66 },
+    {
+      roughness: visual.glass.roughness,
+      metalness: visual.glass.metalness,
+      envMapIntensity: visual.glass.reflect,
+    },
     visual.windows,
   );
   const ripple = new Uint8Array(128 * 128);
@@ -57,7 +61,8 @@ export function surfaces(scene: T.Scene) {
   const frame = layer({ roughness: 0.65 }, visual.windows);
   const all = [road, grass, glass, water, frame];
   const m = new T.Matrix4(),
-    colour = new T.Color();
+    colour = new T.Color(),
+    white = new T.Color("#ffffff");
   // Glass and frames are tinted per instance so each tower can have its own facade.
   const plainGlass = "#668ca0",
     plainFrame = "#c6bda8";
@@ -72,7 +77,12 @@ export function surfaces(scene: T.Scene) {
     tint?: string,
   ) {
     if (mesh.count >= mesh.instanceMatrix.count) return;
-    if (tint) mesh.setColorAt(mesh.count, colour.set(tint));
+    // Metallic glass shows the sky multiplied by its tint, so the tint is lifted towards white.
+    if (tint)
+      mesh.setColorAt(
+        mesh.count,
+        mesh === glass ? colour.set(tint).lerp(white, visual.glass.lift) : colour.set(tint),
+      );
     mesh.setMatrixAt(mesh.count++, m.makeScale(w, h, d).setPosition(x, y, z));
   }
   return {
