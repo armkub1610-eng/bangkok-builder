@@ -100,7 +100,7 @@ export function weather(scene: T.Scene) {
         shines.setMatrixAt(
           shines.count++,
           m
-            .makeScale(0.65, 1, 1.8)
+            .makeScale(v.night.poolSize, 1, v.night.poolSize * 1.3)
             .setPosition(x, flood ? 0.25 : 0.125, z + 0.23),
         );
       }
@@ -126,9 +126,10 @@ export function weather(scene: T.Scene) {
     frame(target: T.Vector3, h: number, day: number, q: number) {
       rain.visible = wet && q > 0;
       film.visible = wet;
-      shines.visible = wet && q > 0;
+      // Lamps throw a warm pool on dry roads at night and a brighter streak when wet.
+      shines.visible = q > 0 && (wet || day < 0.9);
       film.material.opacity = flood ? 0.72 : 0.29;
-      shines.material.opacity = 0.75 - day * 0.5;
+      shines.material.opacity = wet ? 0.75 - day * 0.5 : (1 - day) * v.night.pool;
       halos.visible = day < 0.98;
       halos.material.opacity = 1 - day;
       if (rain.visible) {

@@ -34,6 +34,8 @@ export function surfaces(scene: T.Scene) {
       roughness: visual.glass.roughness,
       metalness: visual.glass.metalness,
       envMapIntensity: visual.glass.reflect,
+      emissive: 0x2c4660,
+      emissiveIntensity: 0,
     },
     visual.windows,
   );
@@ -95,6 +97,10 @@ export function surfaces(scene: T.Scene) {
         if (o.instanceColor) o.instanceColor.needsUpdate = true;
         o.computeBoundingSphere();
       }
+    },
+    // Glass keeps a faint blue glow after dark so towers do not turn black between lit rooms.
+    night(dark: number) {
+      glass.material.emissiveIntensity = dark * visual.night.glass;
     },
     asphalt(x: number, z: number) {
       put(road, x, 0.09, z, 1, 0.005, 1);

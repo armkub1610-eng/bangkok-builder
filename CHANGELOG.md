@@ -1,5 +1,13 @@
 # Changelog
 
+## Night lights and neon · 2026-12-18
+
+- Tower glass keeps a faint blue glow after dark instead of turning black between lit rooms.
+- Lit rooms now vary: mostly warm, some cool white offices and a few blue TV glows.
+- Neon: a tube under every shop sign, a glowing band on tower podiums, roof-line outlines on half the towers and a corner tube on a quarter. One tower in three carries a lit rooftop sign with a fictional name.
+- Street lamps throw a warm pool on dry roads at night (medium and high quality); before, the road only lit up when wet.
+- Values live in `balance.ts visual.night`. Not done: LED screens and billboards, neon in the low quality preset is unchanged (it is cheap, so it stays on).
+
 ## Aerial haze and reflective glass · 2026-12-18
 
 - Distant towers now fade towards a pale horizon colour (aerial haze). The haze is thicker at sunset, in rain and on PM2.5 days, and eases off as the drone climbs so the whole-city view stays clear.

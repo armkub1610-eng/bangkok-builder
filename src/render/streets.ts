@@ -45,9 +45,32 @@ export function streets(scene: T.Scene) {
   const skin = surfaces(scene);
   const windows = new T.InstancedMesh(
     new T.BoxGeometry(),
-    new T.MeshBasicMaterial({ color: 0xffd386, transparent: true }),
+    new T.MeshBasicMaterial({ transparent: true }),
     visual.windows,
   );
+  // Lit rooms are mostly warm, with some cool white offices and a few blue TV glows.
+  const roomTones = ["#ffd386", "#ffd386", "#ffd386", "#ffd386", "#ffc56e", "#fff1d0", "#fff1d0", "#e3efff", "#e3efff", "#9fc4ff", "#ffb45e"].map(
+      (c) => new T.Color(c),
+    ),
+    neonTones = ["#ff3d7f", "#35e0ff", "#ffd23f", "#7dff6b", "#ff7a2f", "#b56bff", "#ff4d4d"];
+  const lit = (mat: T.Matrix4) => {
+    if (windows.count >= visual.windows) return;
+    const i = windows.count++;
+    windows.setColorAt(i, roomTones[(Math.imul(i, 2654435761) >>> 8) % roomTones.length]);
+    windows.setMatrixAt(i, mat);
+  };
+  // Neon tubes and glowing sign edges: unlit, bright enough to bloom, shown only at night.
+  const neon = new T.InstancedMesh(
+    new T.BoxGeometry(),
+    new T.MeshBasicMaterial({ transparent: true, toneMapped: false }),
+    visual.neon,
+  );
+  const tube = new T.Color();
+  function glow(x: number, y: number, z: number, w: number, h: number, d: number, colour: string) {
+    if (neon.count >= visual.neon) return;
+    neon.setColorAt(neon.count, tube.set(colour));
+    neon.setMatrixAt(neon.count++, new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
+  }
   // Shop signs share one atlas texture. Each distinct shop name gets a slot that is painted on
   // first use, so a city can show hundreds of different names with a single draw call.
   const cols = 12,
@@ -137,7 +160,7 @@ export function streets(scene: T.Scene) {
     visual.signs,
   );
   canopy.castShadow = canopy.receiveShadow = true;
-  const all = [windows, display, canopy, ...signs];
+  const all = [windows, display, canopy, neon, ...signs];
   scene.add(...all);
   const m = new T.Matrix4();
   function clear() {
@@ -149,16 +172,13 @@ export function streets(scene: T.Scene) {
     skin.flush();
     for (const o of all) {
       o.instanceMatrix.needsUpdate = true;
+      if (o.instanceColor) o.instanceColor.needsUpdate = true;
       slotAttr.needsUpdate = true;
       o.computeBoundingSphere();
     }
   }
   function light(x: number, y: number, z: number, w: number, h: number) {
-    if (windows.count < visual.windows)
-      windows.setMatrixAt(
-        windows.count++,
-        m.makeScale(w, h, 0.018).setPosition(x, y, z),
-      );
+    lit(m.makeScale(w, h, 0.018).setPosition(x, y, z));
   }
   function draw(
     c: Cell,
@@ -201,6 +221,11 @@ export function streets(scene: T.Scene) {
     if ((k === "shop" && c.tier) || (k === "home" && c.tier === 3)) {
       skin.storefront(x, z);
       put(c.x, c.z, m.makeTranslation(x, k === "shop" ? 0.7 : 0.72, z + 0.51));
+      // Neon tube under the sign and, on some shops, a vertical tube at the corner.
+      const tone = neonTones[n % neonTones.length],
+        signY = k === "shop" ? 0.7 : 0.72;
+      glow(x, signY - 0.115, z + 0.515, 0.8, 0.014, 0.014, tone);
+      if (n % 3 === 0) glow(x - 0.43, 0.42, z + 0.5, 0.016, 0.5, 0.016, neonTones[(n + 3) % neonTones.length]);
       if (k === "shop" && display.count < visual.signs) {
         display.setMatrixAt(
           display.count++,
@@ -313,13 +338,11 @@ export function streets(scene: T.Scene) {
           if ((n * 3 + j * 13 + i * 7 + i * j) % 5 > 1) {
             light(x + (j - 1) * w * 0.25, y, z + d / 2 + 0.021, 0.15, f.glassH * 0.63);
             light(x + (j - 1) * w * 0.25, y, z - d / 2 - 0.012, 0.15, f.glassH * 0.63);
-            if (windows.count < visual.windows)
-              windows.setMatrixAt(
-                windows.count++,
-                m
-                  .makeScale(0.015, f.glassH * 0.63, 0.14)
-                  .setPosition(x + w / 2 + 0.01, y, z + (j - 1) * d * 0.27),
-              );
+            lit(
+              m
+                .makeScale(0.015, f.glassH * 0.63, 0.14)
+                .setPosition(x + w / 2 + 0.01, y, z + (j - 1) * d * 0.27),
+            );
           }
       }
       const top = 0.83 + floors * 0.32 - 0.16;
@@ -338,6 +361,18 @@ export function streets(scene: T.Scene) {
         cube(x, top + 0.04, z, w + 0.04, 0.08, d + 0.05, f.frame);
         cube(x - w * 0.22, top + 0.16, z - d * 0.2, w * 0.3, 0.16, d * 0.3, "#8b9aa5");
         cube(x + w * 0.16, top + 0.095, z + d * 0.12, w * 0.4, 0.03, w * 0.4, "#e9ecee");
+      }
+      if (!modest) {
+        const tone = neonTones[(h >>> 11) % neonTones.length];
+        // Glowing band along the podium edge.
+        glow(x, 0.645, z + 0.565, 0.98, 0.016, 0.016, tone);
+        // Half of the towers outline their roof line, a quarter run a tube up one corner.
+        if ((h >>> 14) % 2 === 0)
+          for (const side of [-1, 1]) glow(x, top + 0.015, z + side * (d / 2 + 0.03), w + 0.04, 0.02, 0.02, tone);
+        if ((h >>> 15) % 4 === 0) glow(x - w0 / 2 - 0.02, 0.83 + (top - 0.83) * 0.35, z + d0 / 2 + 0.02, 0.02, (top - 0.83) * 0.7, 0.02, tone);
+        // One tower in three carries a lit rooftop sign with a fictional name.
+        if ((h >>> 17) % 3 === 0)
+          put(c.x + 4096, c.z, m.makeScale(0.95, 1.5, 1).setPosition(x, top + (crown === 3 ? 0.3 : 0.62), z + d / 2 + 0.035));
       }
       return true;
     }
@@ -591,6 +626,9 @@ export function streets(scene: T.Scene) {
       display.material.color.setScalar(1.28 - 0.49 * day);
       windows.visible = day < 0.97;
       windows.material.opacity = 1 - day;
+      neon.visible = day < visual.night.neonFrom;
+      neon.material.opacity = Math.min(1, (1 - day) * visual.night.neon);
+      skin.night(1 - day);
       for (const sign of signs) {
         sign.visible = near;
         sign.material.color.setScalar(1.7 - day * 0.85);
