@@ -76,6 +76,11 @@ export function signatures(scene: T.Scene) {
         B(dx, G, dz, 0.03 * s, 0.16 * s, 0.03 * s, "#6b4a2f");
         S(dx, G + 0.24 * s, dz, 0.11 * s, ["#4f9a45", "#3f8a4a", "#5fa84c"][(n + Math.round(dx * 10)) % 3], 0.9);
       },
+      palm = (dx: number, dz: number, s = 1) => {
+        for (let i = 0; i < 4; i++) B(dx + i * 0.012 * s, G + i * 0.09 * s, dz, 0.025 * s, 0.09 * s, 0.025 * s, "#8a6f4a");
+        for (const [ox, oz] of [[0.09, 0], [-0.09, 0], [0, 0.09], [0, -0.09]]) S(dx + 0.04 * s + ox * s, G + 0.36 * s, dz + oz * s, 0.09 * s, "#3f8a4a", 0.28);
+        S(dx + 0.04 * s, G + 0.38 * s, dz, 0.05 * s, "#4f9a45", 0.6);
+      },
       // A window on the front face: dark glass by day, lit at night.
       win = (dx: number, y: number, dz: number, w: number, h: number) => {
         B(dx, y, dz, w, h, 0.012, glass);
@@ -361,8 +366,13 @@ export function signatures(scene: T.Scene) {
           B(dx, G + 0.075, 0.24, 0.22, 0.01, 0.36, "#7f9a6a");
           for (const dz of [0.12, 0.24, 0.36]) B(dx, G + 0.086, dz, 0.16, 0.004, 0.03, "#dfe6d9");
         }
-        B(0.34, G, 0.26, 0.2, 0.24, 0.26, "#e6ecef");
-        B(0.34, G + 0.24, 0.26, 0.24, 0.04, 0.3, "#5d8f79");
+        // Egg-shaped digesters: the tall part of the silhouette.
+        for (const dz of [0.12, 0.36]) {
+          D(0.34, G, dz, 0.1, 0.34, "#8f9a6a");
+          S(0.34, G + 0.34, dz, 0.1, "#8f9a6a", 0.9);
+          D(0.34, G + 0.42, dz, 0.02, 0.05, "#51606b");
+        }
+        B(0.34, G + 0.44, 0.24, 0.02, 0.012, 0.24, "#51606b");
         B(-0.02, G + 0.03, 0.0, 0.7, 0.04, 0.04, "#5d8f79");
         return true;
       }
@@ -424,6 +434,8 @@ export function signatures(scene: T.Scene) {
           B(dx, G, dz, 0.3, 0.16, 0.18, c);
           for (const s of [-1, 0, 1]) B(dx + s * 0.1, G, dz + 0.092, 0.012, 0.16, 0.006, "#22272b");
         }
+        B(-0.1, G + 0.14, 0.3, 0.2, 0.1, 0.13, "#2f9a4a");
+        B(-0.24, G + 0.12, 0.3, 0.09, 0.09, 0.13, white);
         B(-0.17, G, -0.16, 0.4, 0.1, 0.36, "#5a5448");
         S(-0.17, G + 0.1, -0.16, 0.16, "#5a5448", 0.6);
         return true;
@@ -571,10 +583,26 @@ export function signatures(scene: T.Scene) {
         }
         return true;
       }
-      case "court":
       case "crimecourt": {
         lot(paving);
-        const crime = k === "crimecourt", wall = crime ? "#ddd6c6" : "#efe9dc";
+        // Modern criminal court: dark stone block, tall glass slot, wide steps, a prison van.
+        for (const [i, w] of [0.7, 0.6].entries()) B(-0.06, G + i * 0.03, 0.2 + (1 - i) * 0.04, w, 0.03, 0.3, concrete);
+        B(-0.06, G + 0.06, -0.14, 0.76, 0.8, 0.46, "#6f7a86");
+        B(-0.06, G + 0.86, -0.14, 0.8, 0.04, 0.5, "#4a5560");
+        B(-0.06, G + 0.06, 0.095, 0.2, 0.74, 0.012, "#5fa3c9");
+        light(x - 0.06, G + 0.43, z + 0.105, 0.17, 0.7);
+        for (const dx of [-0.32, 0.2]) for (let f = 0; f < 4; f++) B(dx, G + 0.14 + f * 0.18, 0.095, 0.12, 0.05, 0.012, "#2a3238");
+        B(-0.06, G + 0.3, 0.2, 0.34, 0.04, 0.2, "#4a5560");
+        for (const dx of [-0.2, 0.08]) B(dx, G + 0.06, 0.28, 0.03, 0.24, 0.03, "#4a5560");
+        B(0.3, G + 0.02, 0.38, 0.26, 0.13, 0.13, "#3a4650");
+        B(0.2, G + 0.09, 0.38, 0.05, 0.05, 0.132, glass);
+        for (const dx of [0.22, 0.38]) B(dx, G, 0.38, 0.05, 0.04, 0.14, "#22272b");
+        flag(-0.42, 0.4);
+        return true;
+      }
+      case "court": {
+        lot(paving);
+        const crime = false, wall = "#efe9dc";
         for (const [i, w] of [0.9, 0.8, 0.7].entries()) B(0, G + i * 0.03, 0.18 + (2 - i) * 0.05, w, 0.03, 0.4, concrete);
         B(0, G + 0.09, -0.16, 0.8, crime ? 0.6 : 0.46, 0.44, wall);
         const top = G + 0.09 + (crime ? 0.6 : 0.46);
@@ -619,7 +647,13 @@ export function signatures(scene: T.Scene) {
           B(-0.31 + i * 0.18, G + 0.45, -0.14, 0.06, 0.09, 0.56, tex ? "#b8442f" : "#7f8a8f");
           B(-0.345 + i * 0.18, G + 0.45, -0.14, 0.012, 0.08, 0.5, "#9fc3d9");
         }
-        stack(0.38, -0.32, 0.05, tex ? 0.75 : 1, "#d9d6cf", tex ? "#3f8fc0" : "#c8372d");
+        if (!tex) stack(0.38, -0.32, 0.05, 1, "#d9d6cf", "#c8372d");
+        else {
+          // Dyed cloth hung to dry and rolls of fabric: no chimney on the textile mill.
+          for (const s of [-1, 1]) B(0.4, G, -0.2 + s * 0.2, 0.016, 0.4, 0.016, "#7f8a8f");
+          for (const [i, c] of ["#d6262b", "#f0c64a", "#2f6fb5", "#e86fb8", "#2f9a4a"].entries()) B(0.4, G + 0.14, -0.36 + i * 0.08, 0.012, 0.25, 0.07, c);
+          for (const [i, c] of ["#8a6fd0", "#4fb0a8", "#e2783b"].entries()) D(0.3 + (i % 2) * 0.1, G, 0.2 + i * 0.07, 0.035, 0.14, c);
+        }
         for (const dx of [-0.32, -0.1]) B(dx, G, 0.145, 0.16, 0.24, 0.012, "#51606b");
         win(0.14, G + 0.16, 0.145, 0.16, 0.1);
         B(-0.2, G, 0.2, 0.44, 0.06, 0.1, "#aeb4b8");
@@ -627,7 +661,7 @@ export function signatures(scene: T.Scene) {
         B(-0.1, G + 0.03, 0.36, 0.3, 0.16, 0.14, tex ? "#e6b8a8" : "#e9e6de");
         B(0.11, G + 0.03, 0.36, 0.1, 0.11, 0.14, "#2f6fb5");
         for (const dx of [-0.18, 0.1]) B(dx, G, 0.36, 0.06, 0.04, 0.15, "#22272b");
-        D(0.38, G, 0.08, 0.07, 0.24, tex ? "#bfd9cf" : "#e2b93b");
+        if (!tex) D(0.38, G, 0.08, 0.07, 0.24, "#e2b93b");
         return true;
       }
       case "warehouse": {
@@ -660,6 +694,484 @@ export function signatures(scene: T.Scene) {
         B(0.2, G + 0.3, 0.06, 0.48, 0.05, 0.3, "#b8442f");
         B(-0.24, G, 0.24, 0.4, 0.012, 0.4, "#e2c66b");
         for (const [dx, dz] of [[-0.34, 0.36], [-0.22, 0.38], [-0.28, 0.3]]) B(dx, G, dz, 0.08, 0.05, 0.06, "#e9e0c4");
+        return true;
+      }
+      case "tunnel": {
+        lot(concrete);
+        fence("#8f999d", 0.06);
+        // Drainage tunnel intake: a wide shaft with a grate, gate hoists and an inflow channel.
+        D(0, G, -0.06, 0.3, 0.14, "#b9b6ac");
+        D(0, G + 0.12, -0.06, 0.25, 0.03, "#22303a");
+        for (let i = -3; i <= 3; i++) B(i * 0.07, G + 0.15, -0.06, 0.012, 0.012, 0.48 - Math.abs(i) * 0.05, "#8f999d");
+        for (const s of [-1, 1]) B(s * 0.27, G, -0.06, 0.04, 0.5, 0.04, "#2f6fb5");
+        B(0, G + 0.5, -0.06, 0.6, 0.05, 0.06, "#2f6fb5");
+        B(0, G + 0.3, -0.06, 0.03, 0.2, 0.03, "#51606b");
+        B(0, G, 0.36, 0.3, 0.04, 0.24, "#3fa7c9");
+        B(-0.36, G, 0.34, 0.16, 0.18, 0.18, "#e6ecef");
+        B(-0.36, G + 0.18, 0.34, 0.2, 0.03, 0.22, "#2f6fb5");
+        return true;
+      }
+      case "levee": {
+        lot(grass);
+        // Earth bank with a flood wall on top and sandbags at its foot.
+        for (const [i, w] of [0.7, 0.54, 0.38].entries()) B(0, G + i * 0.07, 0, 0.98, 0.07, w, i === 2 ? "#6fa64f" : "#7fae58");
+        B(0, G + 0.21, 0, 0.98, 0.1, 0.07, "#c9c6ba");
+        for (let i = -4; i <= 4; i++) B(i * 0.11, G + 0.21, 0, 0.012, 0.1, 0.075, "#aeb4b8");
+        for (let i = 0; i < 6; i++) B(-0.38 + i * 0.1, G + (i % 2) * 0.03, 0.4, 0.09, 0.035, 0.06, "#d9cfae");
+        B(0, G, -0.44, 0.98, 0.02, 0.1, "#3fa7c9");
+        return true;
+      }
+      case "busstation": {
+        lot("#8f9396");
+        B(0, G, -0.3, 0.9, 0.3, 0.3, white);
+        B(0, G + 0.3, -0.3, 0.94, 0.05, 0.34, "#2f7f9c");
+        for (const dx of [-0.3, -0.1, 0.1, 0.3]) win(dx, G + 0.1, -0.145, 0.14, 0.12);
+        // Bays with tour coaches.
+        for (const [i, dx] of [-0.3, 0, 0.3].entries()) {
+          B(dx - 0.14, G, 0.0, 0.02, 0.28, 0.02, "#7f8a8f");
+          B(dx, G + 0.28, 0.02, 0.28, 0.03, 0.3, "#d9d6cf");
+          const dz = 0.2 + (i === 1 ? 0.06 : 0);
+          B(dx, G + 0.03, dz, 0.15, 0.17, 0.44, ["#2f6fb5", "#e9e6de", "#e2783b"][i]);
+          B(dx, G + 0.12, dz, 0.152, 0.05, 0.4, glass);
+          B(dx, G + 0.12, dz + 0.222, 0.13, 0.07, 0.006, glass);
+          for (const o of [-0.15, 0.15]) B(dx, G, dz + o, 0.16, 0.04, 0.06, "#22272b");
+        }
+        return true;
+      }
+      case "airport":
+      case "cargo": {
+        const freight = k === "cargo";
+        lot("#9a9d9f");
+        // Terminal (or arched cargo hangar), control tower and an aircraft on the apron.
+        if (freight) {
+          for (const [i, w] of [0.56, 0.5, 0.4, 0.26].entries()) B(-0.18, G + i * 0.09, -0.24, w, 0.09, 0.4, i % 2 ? "#aeb4b8" : "#bfc6ca");
+          B(-0.18, G, -0.035, 0.36, 0.22, 0.012, "#3a4650");
+          for (const [dx, dz] of [[0.2, 0.42], [0.32, 0.42], [0.42, 0.3]]) B(dx, G, dz, 0.1, 0.08, 0.1, "#c9a36b");
+        } else {
+          B(-0.1, G, -0.28, 0.76, 0.22, 0.3, "#dfe6ea");
+          B(-0.1, G + 0.08, -0.125, 0.72, 0.12, 0.012, "#5fa3c9");
+          for (const [i, w] of [0.8, 0.66, 0.46].entries()) B(-0.1, G + 0.22 + i * 0.03, -0.28, w, 0.03, 0.34, white);
+          for (const dx of [-0.3, 0.1]) B(dx, G + 0.08, -0.06, 0.05, 0.05, 0.14, "#cfd8dc");
+        }
+        B(0.38, G, -0.34, 0.08, 0.7, 0.08, "#dfe6ea");
+        D(0.38, G + 0.7, -0.34, 0.09, 0.09, "#3f5b6b");
+        D(0.38, G + 0.79, -0.34, 0.11, 0.02, white);
+        B(0.38, G + 0.81, -0.34, 0.012, 0.1, 0.012, "#c8372d");
+        // Aircraft: fuselage along x, wings, tail.
+        const body = freight ? "#e2783b" : white, ay = G + 0.06;
+        B(-0.08, ay, 0.2, 0.6, 0.08, 0.08, body);
+        B(-0.4, ay + 0.01, 0.2, 0.06, 0.06, 0.06, body);
+        B(-0.06, ay + 0.02, 0.2, 0.12, 0.02, 0.5, "#cfd8dc");
+        B(0.2, ay + 0.04, 0.2, 0.07, 0.02, 0.22, "#cfd8dc");
+        B(0.2, ay + 0.08, 0.2, 0.08, 0.12, 0.016, freight ? "#8f3a2a" : "#2f6fb5");
+        B(-0.2, ay + 0.05, 0.2, 0.3, 0.02, 0.082, freight ? body : "#3f5b6b");
+        for (const s of [-1, 1]) D(-0.05, ay - 0.03, 0.2 + s * 0.13, 0.022, 0.05, "#7f8a8f");
+        return true;
+      }
+      case "farm":
+      case "orchid":
+      case "shrimp": {
+        if (k === "farm") {
+          lot("#8a7a52");
+          // Flooded paddies between bunds, a stilt farmhouse, haystacks and a buffalo.
+          for (let i = 0; i < 3; i++)
+            for (let j = 0; j < 2; j++) {
+              B(-0.31 + i * 0.31, G, -0.2 + j * 0.42, 0.28, 0.02, 0.38, "#6f9a6a");
+              for (let r = 0; r < 5; r++) B(-0.42 + i * 0.31 + r * 0.055, G + 0.02, -0.2 + j * 0.42, 0.02, 0.03, 0.34, (n + i + j + r) % 3 ? "#9ccf55" : "#b9d94f");
+            }
+          for (const [dx, dz] of [[0.3, -0.36], [0.4, -0.36], [0.3, -0.24], [0.4, -0.24]]) B(dx, G, dz, 0.016, 0.1, 0.016, "#6b4a2f");
+          B(0.35, G + 0.1, -0.3, 0.16, 0.1, 0.18, "#a9784a");
+          for (const [i, w] of [0.22, 0.14, 0.06].entries()) B(0.35, G + 0.2 + i * 0.035, -0.3, w, 0.035, 0.22, "#8a563b");
+          S(-0.4, G + 0.02, 0.42, 0.06, "#d9b84f", 1.1);
+          S(-0.3, G + 0.02, 0.44, 0.045, "#d9b84f", 1.1);
+          B(0.1, G + 0.03, 0.02, 0.09, 0.05, 0.04, "#3a3531");
+          B(0.155, G + 0.05, 0.02, 0.03, 0.035, 0.035, "#3a3531");
+        } else if (k === "orchid") {
+          lot("#7f9a5a");
+          // Shade-net houses over benches of orchids.
+          for (const dz of [-0.26, 0.2]) {
+            for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(sx * 0.4, G, dz + sz * 0.17, 0.016, 0.24, 0.016, "#7f8a8f");
+            B(0, G + 0.24, dz, 0.86, 0.012, 0.4, "#2f3a33");
+            for (let r = 0; r < 3; r++) {
+              B(0, G + 0.06, dz - 0.12 + r * 0.12, 0.78, 0.02, 0.07, "#a9784a");
+              for (let i = 0; i < 9; i++) B(-0.36 + i * 0.09, G + 0.08, dz - 0.12 + r * 0.12, 0.04, 0.05, 0.04, ["#b45ad6", "#e86fb8", "#f3f1ea", "#9a4fd0"][(n + i + r) % 4]);
+            }
+          }
+          B(0.38, G, 0.44, 0.14, 0.14, 0.08, "#e6dccc");
+        } else {
+          lot("#8a8468");
+          // Shrimp ponds with paddle-wheel aerators and a feed hut.
+          for (const [dx, dz] of [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.24]]) {
+            B(dx, G, dz, 0.42, 0.03, 0.4, "#4fa7b4");
+            B(dx, G + 0.03, dz, 0.2, 0.012, 0.012, "#51606b");
+            for (const s of [-1, 1]) {
+              D(dx + s * 0.1, G + 0.02, dz, 0.035, 0.04, "#e9e6de");
+              B(dx + s * 0.1, G + 0.03, dz + 0.06, 0.08, 0.004, 0.06, "#dff3f5");
+            }
+          }
+          B(0.24, G, 0.26, 0.26, 0.2, 0.24, "#c9a36b");
+          for (const [i, w] of [0.32, 0.2, 0.08].entries()) B(0.24, G + 0.2 + i * 0.04, 0.26, w, 0.04, 0.3, "#5a7fa0");
+          for (const dx of [0.08, 0.4]) D(dx, G, 0.44, 0.03, 0.08, "#3f8fc0");
+        }
+        return true;
+      }
+      case "carplant": {
+        lot(concrete);
+        B(-0.04, G, -0.2, 0.86, 0.34, 0.46, "#e6ecef");
+        B(-0.04, G + 0.2, 0.035, 0.86, 0.06, 0.012, "#2f6fb5");
+        B(-0.04, G + 0.34, -0.2, 0.9, 0.04, 0.5, "#aeb4b8");
+        for (const dx of [-0.34, -0.14, 0.06, 0.26]) {
+          B(dx, G + 0.38, -0.2, 0.1, 0.05, 0.3, "#9fc3d9");
+          D(dx + 0.08, G + 0.38, -0.36, 0.02, 0.07, "#7f8a8f");
+        }
+        B(-0.3, G, 0.035, 0.2, 0.24, 0.012, "#51606b");
+        // Rows of finished cars waiting for the transporter.
+        const tones = ["#d6262b", "#e9e6de", "#3f8fc0", "#22272b", "#b9c0c4"];
+        for (let r = 0; r < 2; r++)
+          for (let i = 0; i < 5; i++) {
+            B(-0.38 + i * 0.13, G + 0.01, 0.2 + r * 0.14, 0.09, 0.045, 0.1, tones[(n + i + r * 2) % tones.length]);
+            B(-0.38 + i * 0.13, G + 0.055, 0.2 + r * 0.14, 0.07, 0.03, 0.06, "#3f5b6b");
+          }
+        B(0.36, G + 0.02, 0.28, 0.12, 0.1, 0.34, "#2f6fb5");
+        B(0.36, G + 0.12, 0.28, 0.1, 0.012, 0.3, "#8f999d");
+        return true;
+      }
+      case "riverport":
+      case "deepport": {
+        const deep = k === "deepport", tones = ["#c8372d", "#2f6fb5", "#2f9a4a", "#e2783b", "#e9e6de", "#3f5b6b"];
+        lot(concrete);
+        B(0, G, 0.44, 0.98, 0.03, 0.1, "#e2b93b");
+        // Container stacks.
+        for (let i = 0; i < (deep ? 4 : 2); i++)
+          for (let lv = 0; lv < (deep ? 2 + ((n + i) % 3) : 1 + ((n + i) % 2)); lv++)
+            B(-0.36 + i * 0.2, G + lv * 0.085, -0.28, 0.17, 0.085, 0.3, tones[(n + i * 3 + lv) % tones.length]);
+        // Quay cranes: tall red-white gantries at the deep port, one yellow crane on the river.
+        for (const dx of deep ? [-0.24, 0.2] : [0.1]) {
+          const h = deep ? 0.95 : 0.5, c = deep ? "#c8372d" : "#e2b93b";
+          for (const s of [-1, 1]) for (const dz of [0.1, 0.36]) B(dx + s * 0.08, G, dz, 0.025, h, 0.025, c);
+          B(dx, G + h, 0.2, 0.2, 0.04, 0.6, c);
+          B(dx, G + h * 0.6, 0.23, 0.19, 0.025, 0.29, deep ? white : c);
+          B(dx, G + h + 0.04, 0.1, 0.08, 0.07, 0.1, white);
+          B(dx, G + h - 0.25, 0.4, 0.006, 0.25, 0.006, "#22272b");
+          B(dx, G + h - 0.31, 0.4, 0.1, 0.06, 0.06, tones[(n + Math.round(dx * 10) + 9) % tones.length]);
+        }
+        if (!deep) {
+          B(-0.28, G, 0.1, 0.34, 0.24, 0.3, "#d9dde0");
+          for (const [i, w] of [0.38, 0.24, 0.1].entries()) B(-0.28, G + 0.24 + i * 0.035, 0.1, w, 0.035, 0.32, "#5a7fa0");
+          B(0.36, G + 0.02, -0.04, 0.12, 0.08, 0.2, "#e2b93b");
+        } else B(0.42, G, -0.3, 0.1, 0.5, 0.1, "#dfe6ea");
+        return true;
+      }
+      case "railyard": {
+        lot("#8a8478");
+        const tones = ["#8f3a2a", "#3f5b6b", "#2f9a4a", "#c9a36b", "#2f6fb5"];
+        // Three tracks with freight wagons, a locomotive and a signal gantry.
+        for (const [r, dz] of [-0.3, 0, 0.3].entries()) {
+          for (const s of [-1, 1]) B(0, G, dz + s * 0.045, 0.98, 0.012, 0.012, "#51606b");
+          for (let i = -6; i <= 6; i++) B(i * 0.075, G, dz, 0.025, 0.006, 0.13, "#6b4a2f");
+          for (let i = 0; i < 3; i++) {
+            if ((n + r + i) % 4 === 0) continue;
+            const dx = -0.3 + i * 0.3 + (r % 2) * 0.05;
+            if (r === 1 && i === 0) {
+              B(dx, G + 0.02, dz, 0.26, 0.11, 0.1, "#e2b93b");
+              B(dx - 0.07, G + 0.13, dz, 0.1, 0.05, 0.1, "#22272b");
+            } else B(dx, G + 0.02, dz, 0.26, 0.11, 0.1, tones[(n + r * 2 + i) % tones.length]);
+            B(dx, G + 0.02, dz, 0.27, 0.02, 0.09, "#22272b");
+          }
+        }
+        for (const s of [-1, 1]) B(0.42, G, s * 0.42, 0.02, 0.4, 0.02, "#51606b");
+        B(0.42, G + 0.4, 0, 0.03, 0.03, 0.86, "#51606b");
+        for (const dz of [-0.3, 0, 0.3]) B(0.42, G + 0.34, dz, 0.035, 0.06, 0.035, dz ? "#2fbf4a" : "#e53b2f");
+        return true;
+      }
+      case "justicehub": {
+        lot(paving);
+        // Small civic office: porch on two columns, scales of justice on a post, bench under a tree.
+        B(0, G, -0.16, 0.7, 0.34, 0.44, "#efe9dc");
+        for (const [i, w] of [0.78, 0.6, 0.4, 0.2].entries()) B(0, G + 0.34 + i * 0.04, -0.16, w, 0.04, 0.5, "#5b6b8c");
+        B(0, G + 0.3, 0.14, 0.4, 0.04, 0.2, "#5b6b8c");
+        for (const dx of [-0.16, 0.16]) B(dx, G, 0.2, 0.035, 0.3, 0.035, white);
+        B(0, G, 0.065, 0.14, 0.24, 0.012, "#6b4a2f");
+        for (const dx of [-0.24, 0.24]) win(dx, G + 0.12, 0.065, 0.12, 0.12);
+        B(0.36, G, 0.3, 0.016, 0.3, 0.016, "#d8b65a");
+        B(0.36, G + 0.3, 0.3, 0.16, 0.012, 0.012, "#d8b65a");
+        for (const s of [-1, 1]) D(0.36 + s * 0.07, G + 0.24, 0.3, 0.03, 0.01, "#d8b65a");
+        B(-0.34, G, 0.36, 0.16, 0.03, 0.05, "#a9784a");
+        tree(-0.38, 0.2, 1.1);
+        flag(0.42, -0.36);
+        return true;
+      }
+      case "youth": {
+        lot(grass);
+        // Futsal court with goals, a half basketball court, a skate ramp and a clubhouse.
+        B(-0.14, G, 0.12, 0.62, 0.012, 0.44, "#3f8f6a");
+        B(-0.14, G + 0.012, 0.12, 0.012, 0.004, 0.44, white);
+        B(-0.14, G + 0.012, 0.12, 0.1, 0.004, 0.1, "#57a784");
+        for (const s of [-1, 1]) {
+          B(-0.14 + s * 0.3, G, 0.12, 0.012, 0.08, 0.14, white);
+          B(-0.14 + s * 0.3, G + 0.08, 0.12, 0.012, 0.012, 0.14, white);
+        }
+        B(0.34, G, 0.14, 0.24, 0.012, 0.4, "#d9783f");
+        B(0.34, G, 0.33, 0.012, 0.22, 0.012, "#51606b");
+        B(0.34, G + 0.18, 0.32, 0.1, 0.07, 0.012, white);
+        B(-0.2, G, -0.32, 0.44, 0.22, 0.22, "#f6dfa0");
+        B(-0.2, G + 0.22, -0.32, 0.48, 0.04, 0.26, "#e2783b");
+        for (const dx of [-0.32, -0.1]) win(dx, G + 0.08, -0.205, 0.12, 0.09);
+        for (const [i, h] of [0.03, 0.07, 0.12].entries()) B(0.2 + i * 0.07, G, -0.32, 0.07, h, 0.2, "#aeb4b8");
+        B(0.42, G, -0.32, 0.03, 0.14, 0.2, "#aeb4b8");
+        return true;
+      }
+      case "probation": {
+        lot(paving);
+        // Plain two-storey government office with a covered check-in counter and bike parking.
+        B(0, G, -0.18, 0.78, 0.48, 0.42, "#dfe2dc");
+        B(0, G + 0.48, -0.18, 0.82, 0.04, 0.46, "#5b6b8c");
+        B(0, G + 0.24, 0.035, 0.78, 0.03, 0.012, "#5b6b8c");
+        for (const y of [0.08, 0.3]) for (const dx of [-0.28, -0.1, 0.1, 0.28]) if (y > 0.1 || dx !== -0.1) win(dx, G + y, 0.035, 0.11, 0.1);
+        B(-0.1, G, 0.035, 0.12, 0.2, 0.012, "#51606b");
+        B(0.22, G + 0.26, 0.2, 0.34, 0.03, 0.26, "#8fa6b3");
+        for (const dx of [0.07, 0.37]) B(dx, G, 0.31, 0.02, 0.26, 0.02, "#7f8a8f");
+        B(0.22, G, 0.14, 0.26, 0.1, 0.06, "#c9c6ba");
+        for (const [i, dx] of [-0.4, -0.3, -0.2].entries()) {
+          B(dx, G, 0.36, 0.03, 0.06, 0.14, ["#d6262b", "#2f6fb5", "#22272b"][i]);
+          B(dx, G + 0.06, 0.32, 0.04, 0.03, 0.04, "#22272b");
+        }
+        flag(0.42, 0.4);
+        return true;
+      }
+      case "jobcenter": {
+        lot(concrete);
+        // Training workshop: open bays showing a car on a lift and workbenches, a practice yard.
+        B(0, G, -0.22, 0.86, 0.36, 0.36, "#e6dccc");
+        for (const [i, w] of [0.92, 0.7, 0.44].entries()) B(0, G + 0.36 + i * 0.04, -0.22, w, 0.04, 0.42, "#e2783b");
+        for (const dx of [-0.28, 0, 0.28]) B(dx, G, -0.035, 0.24, 0.28, 0.012, "#2a3238");
+        B(-0.28, G + 0.08, -0.02, 0.16, 0.05, 0.08, "#3f8fc0");
+        B(-0.28, G, -0.02, 0.02, 0.08, 0.02, "#e2b93b");
+        B(0, G, -0.02, 0.18, 0.07, 0.06, "#a9784a");
+        B(0.28, G, -0.02, 0.1, 0.1, 0.06, "#7f8a8f");
+        B(-0.3, G, 0.3, 0.22, 0.1, 0.05, "#b8553a");
+        B(-0.24, G + 0.1, 0.3, 0.1, 0.05, 0.05, "#b8553a");
+        for (let i = 0; i < 3; i++) B(0.06, G + i * 0.03, 0.32, 0.24, 0.03, 0.06 - i * 0.012, "#c9a36b");
+        for (const dx of [0.3, 0.4]) B(dx, G, 0.36, 0.04, 0.08, 0.04, "#ff7a1a");
+        return true;
+      }
+      case "temple": {
+        lot("#d8cfb8");
+        fence(white, 0.08);
+        // Ordination hall with a three-tier roof and gold finials, beside a white chedi.
+        B(-0.12, G, -0.06, 0.52, 0.06, 0.66, white);
+        B(-0.12, G + 0.06, -0.06, 0.4, 0.3, 0.54, "#f3ead6");
+        for (const dz of [-0.26, -0.06, 0.14]) for (const s of [-1, 1]) B(-0.12 + s * 0.215, G + 0.06, dz, 0.03, 0.3, 0.04, "#c8372d");
+        for (const [t, len] of [0.7, 0.54, 0.38].entries())
+          for (const [i, w] of [0.52, 0.36, 0.2, 0.06].entries()) {
+            B(-0.12, G + 0.36 + t * 0.09 + i * 0.04, -0.06, w - t * 0.06, 0.04, len, i % 2 ? "#d9642e" : "#c8502a");
+            if (i === 3) for (const s of [-1, 1]) B(-0.12, G + 0.4 + t * 0.09 + i * 0.04, -0.06 + s * len * 0.5, 0.02, 0.08, 0.02, "#f0c64a");
+          }
+        B(-0.12, G + 0.06, 0.215, 0.12, 0.2, 0.012, "#8a251b");
+        B(-0.12, G + 0.3, 0.22, 0.3, 0.05, 0.012, "#f0c64a");
+        for (const [i, r] of [0.15, 0.12, 0.09].entries()) D(0.3, G + i * 0.05, -0.22, r, 0.05, white);
+        S(0.3, G + 0.21, -0.22, 0.085, white, 1.1);
+        D(0.3, G + 0.28, -0.22, 0.03, 0.1, "#f0c64a");
+        B(0.3, G + 0.38, -0.22, 0.014, 0.2, 0.014, "#f0c64a");
+        tree(0.32, 0.28, 1.3);
+        return true;
+      }
+      case "floating": {
+        lot("#8a7a5a");
+        // A canal between wooden walkways, vendor boats loaded with produce, stilt stalls.
+        B(0, G, 0.06, 0.98, 0.03, 0.4, "#4f9aa8");
+        for (const dz of [-0.2, 0.32]) {
+          B(0, G + 0.02, dz, 0.98, 0.03, 0.1, "#a9784a");
+          for (let i = -4; i <= 4; i++) B(i * 0.11, G, dz, 0.016, 0.03, 0.1, "#6b4a2f");
+        }
+        const goods = ["#e2783b", "#5fa84c", "#d6262b", "#f0c64a", "#b45ad6"];
+        for (const [i, [dx, dz]] of ([[-0.3, 0], [0.02, 0.12], [0.3, -0.02], [-0.1, 0.18]] as [number, number][]).entries()) {
+          B(dx, G + 0.03, dz, 0.24, 0.035, 0.07, "#8a563b");
+          for (const s of [-1, 1]) B(dx + s * 0.13, G + 0.04, dz, 0.04, 0.03, 0.04, "#8a563b");
+          for (let j = 0; j < 3; j++) B(dx - 0.06 + j * 0.05, G + 0.065, dz, 0.04, 0.03, 0.05, goods[(n + i + j) % goods.length]);
+          S(dx + 0.09, G + 0.12, dz, 0.035, "#e9d9a6", 0.35);
+        }
+        for (const [i, dx] of [-0.32, 0, 0.32].entries()) {
+          B(dx, G + 0.05, -0.36, 0.26, 0.16, 0.2, "#c9a36b");
+          for (const [j, w] of [0.32, 0.2, 0.08].entries()) B(dx, G + 0.21 + j * 0.04, -0.36, w, 0.04, 0.26, "#8a563b");
+          B(dx, G + 0.14, -0.24, 0.26, 0.012, 0.08, goods[(n + i) % goods.length]);
+        }
+        return true;
+      }
+      case "streetfood": {
+        lot("#5a5d60");
+        const tones = ["#d6262b", "#f0c64a", "#2f9a4a", "#2f6fb5", "#e2783b"];
+        // Carts under umbrellas, plastic stools and tables, a string of lights overhead.
+        for (let i = 0; i < 4; i++) {
+          const dx = -0.36 + i * 0.24, dz = i % 2 ? -0.3 : -0.22;
+          B(dx, G + 0.03, dz, 0.16, 0.1, 0.1, "#b9c0c4");
+          B(dx, G + 0.13, dz, 0.16, 0.04, 0.1, "#3f5b6b");
+          for (const s of [-1, 1]) D(dx + s * 0.06, G, dz + 0.05, 0.022, 0.02, "#22272b");
+          B(dx, G + 0.13, dz, 0.012, 0.18, 0.012, "#d9d9d6");
+          S(dx, G + 0.31, dz, 0.13, tones[(n + i) % tones.length], 0.3);
+          light(x + dx, G + 0.17, z + dz + 0.052, 0.12, 0.03);
+        }
+        for (const [i, [dx, dz]] of ([[-0.3, 0.14], [0, 0.2], [0.3, 0.12], [-0.14, 0.38], [0.2, 0.38]] as [number, number][]).entries()) {
+          B(dx, G + 0.06, dz, 0.1, 0.012, 0.1, "#dfe6ea");
+          B(dx, G, dz, 0.016, 0.06, 0.016, "#7f8a8f");
+          for (const [j, [sx, sz]] of [[-1, 0], [1, 0], [0, 1]].entries()) B(dx + sx * 0.085, G, dz + sz * 0.085, 0.035, 0.035, 0.035, tones[(n + i + j) % tones.length]);
+        }
+        for (const s of [-1, 1]) B(s * 0.46, G, -0.02, 0.016, 0.5, 0.016, "#51606b");
+        B(0, G + 0.5, -0.02, 0.92, 0.006, 0.006, "#22272b");
+        for (let i = -5; i <= 5; i++) {
+          B(i * 0.08, G + 0.475, -0.02, 0.025, 0.025, 0.025, i % 2 ? "#ffd98a" : "#ff9a5a");
+          light(x + i * 0.08, G + 0.487, z - 0.005, 0.03, 0.03);
+        }
+        return true;
+      }
+      case "backpack": {
+        lot("#77706a");
+        const walls = ["#e86f5a", "#4fb0a8", "#f0c64a", "#8a6fd0"];
+        // Narrow guesthouses painted loud colours, balconies, bar signs, a tuk-tuk out front.
+        for (let i = 0; i < 4; i++) {
+          const dx = -0.36 + i * 0.24, floors = 2 + ((n + i) % 2), hgt = floors * 0.2;
+          B(dx, G, -0.2, 0.22, hgt, 0.42, walls[(n + i) % walls.length]);
+          B(dx, G + hgt, -0.2, 0.24, 0.03, 0.44, "#5a4a42");
+          for (let f = 1; f < floors; f++) {
+            B(dx, G + f * 0.2, 0.04, 0.22, 0.04, 0.07, "#f3f1ea");
+            win(dx, G + f * 0.2 + 0.06, 0.015, 0.13, 0.09);
+          }
+          B(dx, G, 0.015, 0.16, 0.14, 0.012, "#2a3238");
+          B(dx, G + 0.15, 0.06, 0.2, 0.05, 0.02, ["#22272b", "#8f1d4a", "#1d4a8f"][(n + i) % 3]);
+          light(x + dx, G + 0.175, z + 0.072, 0.17, 0.03);
+          if ((n + i) % 2) S(dx, G + hgt + 0.05, -0.2, 0.05, "#4f9a45");
+        }
+        B(-0.1, G + 0.02, 0.34, 0.16, 0.06, 0.09, "#2f6fb5");
+        B(-0.08, G + 0.13, 0.34, 0.14, 0.02, 0.1, "#f0c64a");
+        for (const dx of [-0.16, -0.02]) B(dx, G + 0.08, 0.34, 0.012, 0.05, 0.09, "#51606b");
+        for (const [dx, dz] of [[0.22, 0.34], [0.36, 0.3]]) {
+          B(dx, G + 0.05, dz, 0.09, 0.012, 0.09, "#dfe6ea");
+          B(dx, G, dz, 0.016, 0.05, 0.016, "#7f8a8f");
+        }
+        return true;
+      }
+      case "boxing": {
+        lot(paving);
+        // Round arena with a stepped roof; the ring shows on the open lantern on top.
+        D(0, G, -0.04, 0.4, 0.3, "#e6dccc");
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          B(Math.cos(a) * 0.4, G, -0.04 + Math.sin(a) * 0.4, 0.04, 0.3, 0.04, "#c8372d");
+        }
+        D(0, G + 0.3, -0.04, 0.43, 0.04, "#c8372d");
+        D(0, G + 0.34, -0.04, 0.34, 0.05, "#b8442f");
+        D(0, G + 0.39, -0.04, 0.24, 0.05, "#c8372d");
+        B(0, G + 0.44, -0.04, 0.24, 0.02, 0.24, "#2f6fb5");
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(sx * 0.11, G + 0.46, -0.04 + sz * 0.11, 0.016, 0.08, 0.016, sx * sz > 0 ? "#d6262b" : "#1c2f6b");
+        for (const y of [0.49, 0.52]) {
+          for (const s of [-1, 1]) B(0, G + y, -0.04 + s * 0.11, 0.22, 0.006, 0.006, white);
+          for (const s of [-1, 1]) B(s * 0.11, G + y, -0.04, 0.006, 0.006, 0.22, white);
+        }
+        B(0, G, 0.38, 0.26, 0.2, 0.06, "#8a251b");
+        B(0, G, 0.412, 0.14, 0.15, 0.006, "#22272b");
+        for (const s of [-1, 1]) {
+          S(s * 0.07, G + 0.29, 0.4, 0.05, "#d6262b", 1.2);
+          B(s * 0.07, G + 0.2, 0.4, 0.05, 0.04, 0.04, white);
+        }
+        return true;
+      }
+      case "themepark": {
+        lot("#bfe0a8");
+        const tones = ["#d6262b", "#f0c64a", "#2f6fb5", "#2f9a4a", "#e86fb8", "#e2783b"];
+        // Ferris wheel on an A-frame, a striped tent, and a water slide into a pool.
+        for (const s of [-1, 1]) B(-0.2 + s * 0.08, G, -0.3, 0.025, 0.56, 0.025, white);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          B(-0.2 + Math.cos(a) * 0.3, G + 0.49 + Math.sin(a) * 0.3, -0.3, 0.06, 0.06, 0.05, tones[i % tones.length]);
+          B(-0.2 + Math.cos(a) * 0.15, G + 0.515 + Math.sin(a) * 0.15, -0.3, 0.02, 0.02, 0.012, "#b9c0c4");
+        }
+        B(-0.2, G + 0.515, -0.3, 0.6, 0.012, 0.012, "#b9c0c4");
+        B(-0.2, G + 0.22, -0.3, 0.012, 0.6, 0.012, "#b9c0c4");
+        for (const [i, r] of [0.17, 0.13, 0.08].entries()) D(0.28, G + i * 0.07, -0.26, r, 0.07, i % 2 ? white : "#d6262b");
+        S(0.28, G + 0.21, -0.26, 0.06, "#f0c64a", 1.4);
+        B(0.1, G, 0.3, 0.5, 0.03, 0.3, "#4fc3df");
+        B(0.36, G, 0.3, 0.05, 0.4, 0.05, "#aeb4b8");
+        for (let i = 0; i < 5; i++) B(0.3 - i * 0.07, G + 0.34 - i * 0.07, 0.3, 0.08, 0.03, 0.08, i % 2 ? "#2f6fb5" : "#4fc3df");
+        for (const [i, dx] of [-0.4, -0.3].entries()) {
+          S(dx, G + 0.14, 0.34, 0.06, tones[(n + i) % tones.length], 0.4);
+          B(dx, G, 0.34, 0.01, 0.14, 0.01, white);
+        }
+        return true;
+      }
+      case "beachshop": {
+        lot("#ecd9a0");
+        // Thatched surf shack with a counter, boards stood in the sand and parasols.
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(-0.12 + sx * 0.24, G, -0.2 + sz * 0.18, 0.025, 0.26, 0.025, "#8a563b");
+        B(-0.12, G, -0.3, 0.46, 0.22, 0.14, "#c9a36b");
+        B(-0.12, G + 0.1, -0.04, 0.46, 0.03, 0.08, "#a9784a");
+        for (const [i, w] of [0.62, 0.46, 0.3, 0.14].entries()) B(-0.12, G + 0.26 + i * 0.045, -0.2, w, 0.045, 0.5 - i * 0.06, i % 2 ? "#c9a85a" : "#b8964a");
+        for (const [i, c] of ["#e2783b", "#4fb0a8", "#f0c64a", "#e86fb8"].entries()) {
+          B(0.24 + i * 0.06, G, -0.34, 0.04, 0.3 - (i % 2) * 0.04, 0.016, c);
+          B(0.24 + i * 0.06, G + 0.12, -0.33, 0.012, 0.12, 0.004, white);
+        }
+        for (const [dx, dz, c] of [[0.2, 0.2, "#d6262b"], [-0.24, 0.32, "#2f6fb5"]] as [number, number, string][]) {
+          B(dx, G, dz, 0.012, 0.22, 0.012, white);
+          S(dx, G + 0.22, dz, 0.13, c, 0.3);
+          B(dx + 0.08, G + 0.02, dz + 0.06, 0.07, 0.02, 0.16, white);
+        }
+        palm(0.4, 0.4, 1);
+        return true;
+      }
+      case "bungalow": {
+        lot("#ecd9a0");
+        // Two stilt huts with steep thatch roofs and a hammock between palms.
+        for (const [dx, dz] of [[-0.24, -0.2], [0.2, 0.06]]) {
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(dx + sx * 0.11, G, dz + sz * 0.1, 0.02, 0.1, 0.02, "#6b4a2f");
+          B(dx, G + 0.1, dz, 0.3, 0.02, 0.32, "#a9784a");
+          B(dx, G + 0.12, dz - 0.03, 0.26, 0.16, 0.22, "#c9a36b");
+          B(dx, G + 0.12, dz + 0.082, 0.07, 0.12, 0.006, "#6b4a2f");
+          for (const [i, w] of [0.36, 0.26, 0.16, 0.06].entries()) B(dx, G + 0.28 + i * 0.05, dz - 0.03, w, 0.05, 0.3, i % 2 ? "#b8964a" : "#a8863f");
+        }
+        palm(-0.38, 0.34, 1.1);
+        palm(0.04, 0.4, 0.9);
+        B(-0.17, G + 0.12, 0.37, 0.4, 0.012, 0.05, "#e86f5a");
+        return true;
+      }
+      case "resort": {
+        lot("#e6dcc0");
+        // Terraced hotel block stepping back above a pool with sunbeds and palms.
+        for (let f = 0; f < 4; f++) {
+          B(0, G + f * 0.2, -0.3 - f * 0.02, 0.9, 0.2, 0.3 - f * 0.04, white);
+          B(0, G + f * 0.2 + 0.18, -0.14 - f * 0.04, 0.9, 0.03, 0.05, "#d9d2bf");
+          if (f) for (let i = -3; i <= 3; i++) win(i * 0.125, G + f * 0.2 + 0.05, -0.145 - f * 0.04, 0.08, 0.1);
+        }
+        B(0, G + 0.8, -0.36, 0.94, 0.04, 0.2, "#b8442f");
+        B(0, G, -0.145, 0.2, 0.16, 0.012, "#3f5b6b");
+        B(0.04, G, 0.2, 0.62, 0.012, 0.36, "#e9e0c4");
+        B(0.04, G + 0.012, 0.2, 0.54, 0.012, 0.28, "#4fc3df");
+        for (const [i, dx] of [-0.16, 0, 0.16, 0.32].entries()) {
+          B(dx, G + 0.02, 0.44, 0.06, 0.02, 0.07, white);
+          if (i % 2) {
+            B(dx + 0.05, G, 0.44, 0.008, 0.14, 0.008, white);
+            S(dx + 0.05, G + 0.14, 0.44, 0.07, "#e2783b", 0.3);
+          }
+        }
+        palm(-0.4, 0.2, 1.1);
+        palm(-0.38, 0.42, 0.9);
+        palm(0.42, 0.1, 1);
+        return true;
+      }
+      case "poolvilla": {
+        lot("#cfe0b0");
+        // Flat-roofed white villa with glass walls, a timber deck and an infinity pool.
+        B(-0.1, G, -0.22, 0.6, 0.22, 0.36, white);
+        B(-0.1, G + 0.22, -0.2, 0.7, 0.03, 0.46, "#e9e6de");
+        B(-0.1, G + 0.03, -0.035, 0.5, 0.17, 0.012, "#5fa3c9");
+        light(x - 0.1, G + 0.115, z - 0.025, 0.46, 0.14);
+        B(0.1, G + 0.25, -0.26, 0.3, 0.2, 0.28, white);
+        B(0.1, G + 0.45, -0.26, 0.36, 0.03, 0.34, "#e9e6de");
+        B(0.1, G + 0.28, -0.115, 0.26, 0.14, 0.012, "#5fa3c9");
+        B(-0.02, G, 0.1, 0.8, 0.025, 0.2, "#a9784a");
+        B(-0.02, G, 0.32, 0.8, 0.03, 0.24, "#3fc3df");
+        B(-0.02, G + 0.03, 0.44, 0.8, 0.01, 0.012, "#dff3f5");
+        for (const dx of [-0.3, -0.18]) B(dx, G + 0.025, 0.1, 0.07, 0.02, 0.14, white);
+        palm(0.4, 0.06, 1.1);
+        S(0.4, G + 0.06, -0.36, 0.08, "#4f9a45");
         return true;
       }
     }
