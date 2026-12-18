@@ -70,6 +70,14 @@ export const insight={livable:70,streak:30,reward:20000000,newsEvery:7,newsKeep:
  urgency:{water:1,power:1,flood:1,sewage:.8,waste:.7,wire:.4,dark:.5,walk:.4,coverage:.6,rent:.6,deficit:.9,transit:.5},
  severity:{coverage:.7,deficit:.8,rent:.6,transit:.5},busPeople:200,
  papers:['ข่าวเช้าบางกอก','เสียงชาวซอย','เดอะซิตี้โพสต์จำลอง']};
+// Progression: levels 4 to 7, history, polls and elections, heatmap layers.
+export const progress={names:['ชุมชน','ตำบล','อำเภอ','เมือง','นคร','มหานคร','มหานครโลก'],
+ next:{4:{people:50000,pillars:50,tourists:0,reward:200000000},5:{people:250000,pillars:0,tourists:1000000,reward:1000000000},
+  6:{people:1000000,pillars:65,tourists:5000000,reward:3000000000},7:{people:5000000,pillars:70,tourists:30000000,reward:0}} as Record<number,{people:number,pillars:number,tourists:number,reward:number}>,
+ maxLevel:7,history:{every:7,keep:104},
+ poll:{moodWeight:.6,balanceWeight:.4,keep:8,electionYears:4,win:50,prize:20000000},
+ layers:['mood','housing','work','commute','environment','safety','health','education','leisure','land','rent','income'],
+ landScale:[.8,.3],rentScale:.6};
 export const finance={
  rentals:{
   market:{units:40,rent:3000,people:2000,radius:10},

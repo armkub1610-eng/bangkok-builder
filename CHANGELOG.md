@@ -1,5 +1,15 @@
 # Changelog
 
+## Phase 5 part 2: levels 4-7, analytics, polls, calendar · 2026-12-18
+
+- City levels now go to 7 (ชุมชน, ตำบล, อำเภอ, เมือง, นคร, มหานคร, มหานครโลก). Levels 4 to 7 need population (50,000 / 250,000 / 1,000,000 / 5,000,000) plus a quality condition (all four balance pillars at 50 / 65 / 70, tourists per year 1M / 5M / 30M) and pay 200M / 1,000M / 3,000M baht. Tourists do not exist yet (Phase 6), so level 5 and above cannot be reached until then. All numbers are in balance `progress`.
+- New วิเคราะห์ panel: progress to the next level, 12 heatmap layers drawn on the map (red bad, green good), district report, history charts (people, happiness, balance, cash; one sample per 7 days, last 104 kept), quarterly polls, popularity.
+- Elections every 4 years: popularity 50 or more wins a 20 million baht prize, otherwise budgets reset to 100%. No game over.
+- New ปฏิทิน panel with days left to land tax, the yearly budget, central bank rate days, the poll and the election.
+- Old saves load (all new fields optional and validated).
+- Not built yet: the ending scene and unlimited mode after level 7, achievements.
+- Tests: src/sim/progress.test.ts.
+
 ## Tidy bottom bar · 2026-12-18
 
 - The bottom bar is now short: รื้อถอน, ย้อนกลับ, กลับเขตเริ่มต้น, 🏗 ก่อสร้าง, 📊 ข้อมูลเมือง, บ้าน, ร้านค้า.
