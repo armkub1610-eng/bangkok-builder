@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 5 finished: medals, challenges and the ending · 2026-12-18
+
+- New เหรียญและฉากจบ panel with 13 medals, each paying ฿2 million: first 1,000 people, 50,000 people, 10 and 100 rail stations, no debt, a full year with no flood, 1 million tourists a year, balance index 70, low crime, clean air before winter, 5 more below.
+- Challenge scenarios are medals you can earn in the game you are playing: recover from a flood (mood back above 55 within 60 days), turn a debt-ridden city around to a profit with no debt, and bring air quality up before the Nov-Feb haze season.
+- The ending: reaching level 7 shows a trophy card with the city summary once. The button เล่นต่อไม่จำกัด closes it and the city keeps running with no limit.
+- A medal and the ending are saved with the city; old saves load.
+- Not built: a separate scenario menu that starts a ready-made broken city, and the world-expo landmark.
+- Tests: src/sim/medals.test.ts.
+
 ## Phase 4 finished: university, river boats, renovation · 2026-12-18
 
 - มหาวิทยาลัย (฿800 ล้าน, level 4) in the services tab. Car part factories and high-tech offices now need a university, not just a secondary school.
