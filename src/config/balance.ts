@@ -33,7 +33,7 @@ export const services={
  groupFocus:[2,1,2,6,6,5,1],
  scores:{dry:10,housing:90,outage:15,taxLimit:10,highTax:50,work:85,flood:5,noWalk:60,good:95,trash:30,wire:10,dirty:15,pollution:10,basic:25,police:25,fire:15,light:20,camera:15,unserved:40,noSchool:35},
  income:[15000,35000,75000],groups:7,gridFee:2,waterFee:1,sunrise:6,sunset:18,
- demandFloor:15,shopLoad:12,bonus:15,penalty:20,assetBonus:1.1,repairGood:24
+ demandFloor:15,shopLoad:12,bonus:15,penalty:20,assetBonus:1.1,repairGood:24,satisfyFloor:.3,satisfySlow:4
 }
 
 // Phase 3. Capacities are vehicles per hour per direction from the road table in docs/design.md.

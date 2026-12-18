@@ -3,6 +3,9 @@ import { civicText as ct, trafficText as tt } from "../i18n/th";
 import { trafficPanel } from "./traffic";
 import { financePanel } from "./finance";
 import { infoHtml, legendHtml, nameOf } from "./info";
+import { categories, levelOf, locked } from "./menu";
+import { menuText as mt } from "../i18n/th";
+import { frontage, type Resident } from "../sim/services";
 import { buildingText as bt } from "../i18n/th";
 import { financeText as ft } from "../i18n/th";
 import { trafficView } from "../render/traffic";
@@ -107,13 +110,78 @@ export function hud(
   const cash = () => (city.mode === r.free ? t.unlimited : money(city.cash));
   root.innerHTML = `<header><b>◈ ${th.areas[r.starts[city.start][2]]}</b><span id="clock"></span><nav>${time.speeds.map((n) => button("speed" + n, n ? n + "×" : th.pause)).join("")}</nav>${button("cash", cash())}${button("pop", "")}${button("menu", "☰ " + t.menu)}</header>
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
- <section hidden id="panel"></section><div id="toast" hidden></div><div id="tip" hidden></div>
+ <section hidden id="panel"></section><section hidden id="drawer"></section><div id="toast" hidden></div><div id="tip" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${button("finance", ft.title)}${button("legend", bt.legend)}${tools
+ <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${button("finance", ft.title)}${button("legend", bt.legend)}${categories.map((c) => button("cat-" + c.id, "🏗 " + mt[c.id as keyof typeof mt])).join("")}${tools
    .filter((k) => k !== "demolish")
    .map((k) => button(k, t.tools[k]))
    .join("")}</footer>`;
-  const civic = civicPanel(send, select, panel, focus);
+  // Bottom build drawer: one category at a time; levels lock items, nothing else does.
+  let drawer = "";
+  function showDrawer(id: string) {
+    drawer = drawer === id ? "" : id;
+    const box = el("drawer"),
+      cat = categories.find((c) => c.id === drawer);
+    box.hidden = !cat;
+    if (!cat) return;
+    box.innerHTML =
+      '<div class="row"><h3>' + mt.title + " · " + mt[cat.id as keyof typeof mt] +
+      "</h3>" + button("drawerClose", "×") + '</div><div class="grid">' +
+      cat.tools
+        .map((k) => {
+          const lock = locked(k, city.level);
+          return (
+            '<button data-tool="' + k + '"' + (lock ? " disabled" : "") + ">" +
+            t.tools[k] + "<small>" +
+            (lock
+              ? mt.lock + " " + mt.level + " " + levelOf(k)
+              : city.mode === r.free ? "" : money(r.prices[k])) +
+            "</small></button>"
+          );
+        })
+        .join("") + "</div>";
+    el("drawerClose").onclick = () => showDrawer(drawer);
+    box.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const k = b.dataset.tool as Tool;
+          panel("");
+          showDrawer(drawer);
+          select(k);
+        }),
+    );
+  }
+  for (const c of categories)
+    el("cat-" + c.id).onclick = () => {
+      panel("");
+      showDrawer(c.id);
+    };
+  // From a complaint: open the matching tool with the best nearby spot already chosen.
+  function suggestAt(k: Tool, p: Resident) {
+    const home = city.cells[key(p.x, p.z)];
+    let spot: Point | undefined;
+    if (overlay(k)) {
+      const f = home && frontage(city, home)[0];
+      if (f) spot = [f.x, f.z];
+    } else {
+      let best = Infinity;
+      for (let dx = -9; dx <= 9; dx++)
+        for (let dz = -9; dz <= 9; dz++) {
+          const d = Math.hypot(dx, dz),
+            at: Point = [p.x + dx, p.z + dz];
+          if (d < best && !quote(city, { tool: k, a: at, b: at }).error) {
+            best = d;
+            spot = at;
+          }
+        }
+    }
+    select(k);
+    if (!spot) return;
+    plan = { tool: k, a: spot, b: spot };
+    preview();
+    focus(spot[0] + 0.5, spot[1] + 0.5);
+  }
+  const civic = civicPanel(send, select, panel, focus, suggestAt);
   civic.update(city, report(city));
   for (const k of ["services", "reports", "citizens", "traffic", "finance", "legend"])
     el(k).onclick = () => {
