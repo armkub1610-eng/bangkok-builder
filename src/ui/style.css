@@ -549,3 +549,41 @@ svg.icon {
     transform: translateX(-50%);
   }
 }
+#infoDrawer {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: 74px;
+  z-index: 5;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #102d37;
+  box-shadow: 0 -4px 24px #0008;
+}
+#infoDrawer[hidden],
+#spare {
+  display: none;
+}
+#infoDrawer .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+#drawer .tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex: 1;
+}
+#drawer .tabs button.on {
+  background: #ffda81;
+  color: #102d37;
+}
+@media (min-width: 900px) {
+  #infoDrawer {
+    left: 50%;
+    right: auto;
+    width: min(620px, 70vw);
+    transform: translateX(-50%);
+  }
+}

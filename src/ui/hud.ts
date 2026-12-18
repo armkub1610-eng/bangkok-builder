@@ -114,21 +114,46 @@ export function hud(
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
  <section hidden id="panel"></section><section hidden id="drawer"></section><div id="toast" hidden></div><div id="tip" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${button("finance", ft.title)}${button("legend", bt.legend)}${button("advisors", it.title)}${categories.map((c) => button("cat-" + c.id, "🏗 " + mt[c.id as keyof typeof mt])).join("")}${tools
-   .filter((k) => k !== "demolish")
+ <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("buildMenu", "🏗 " + mt.title)}${button("infoMenu", "📊 " + mt.info)}${button("home", t.tools.home)}${button("shop", t.tools.shop)}</footer>
+ <section hidden id="infoDrawer"><div class="row"><h3>${mt.info}</h3>${button("infoClose", "×")}</div><div class="grid">${["services", "reports", "citizens", "traffic", "finance", "advisors", "legend"].map((k) => button(k, { services: ct.services, reports: ct.reports, citizens: ct.citizens, traffic: tt.title, finance: ft.title, advisors: it.title, legend: bt.legend }[k]!)).join("")}</div></section>
+ <div hidden id="spare">${tools
+   .filter((k) => !["demolish", "home", "shop"].includes(k))
    .map((k) => button(k, t.tools[k]))
-   .join("")}</footer>`;
+   .join("")}</div>`;
   // Bottom build drawer: one category at a time; levels lock items, nothing else does.
-  let drawer = "";
+  let drawer = "",
+    lastCategory = categories[0].id;
+  const infoBox = el("infoDrawer");
+  function closeInfo() {
+    infoBox.hidden = true;
+  }
+  el("infoMenu").onclick = () => {
+    drawer = "";
+    el("drawer").hidden = true;
+    infoBox.hidden = !infoBox.hidden;
+  };
+  el("infoClose").onclick = closeInfo;
+  infoBox.addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest(".grid button")) closeInfo();
+  });
   function showDrawer(id: string) {
-    drawer = drawer === id ? "" : id;
+    drawer = id;
+    if (id) lastCategory = id;
+    closeInfo();
     const box = el("drawer"),
       cat = categories.find((c) => c.id === drawer);
     box.hidden = !cat;
     if (!cat) return;
     box.innerHTML =
-      '<div class="row"><h3>' + mt.title + " · " + mt[cat.id as keyof typeof mt] +
-      "</h3>" + button("drawerClose", "×") + '</div><div class="grid">' +
+      '<div class="row"><div class="tabs">' +
+      categories
+        .map(
+          (c) =>
+            '<button data-cat="' + c.id + '"' + (c.id === drawer ? ' class="on"' : "") + ">" +
+            mt[c.id as keyof typeof mt] + "</button>",
+        )
+        .join("") +
+      "</div>" + button("drawerClose", "×") + '</div><div class="grid">' +
       cat.tools
         .map((k) => {
           const lock = locked(k, city.level);
@@ -142,22 +167,24 @@ export function hud(
           );
         })
         .join("") + "</div>";
-    el("drawerClose").onclick = () => showDrawer(drawer);
+    el("drawerClose").onclick = () => showDrawer("");
+    box.querySelectorAll<HTMLButtonElement>("[data-cat]").forEach(
+      (b) => (b.onclick = () => showDrawer(b.dataset.cat!)),
+    );
     box.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach(
       (b) =>
         (b.onclick = () => {
           const k = b.dataset.tool as Tool;
           panel("");
-          showDrawer(drawer);
+          showDrawer("");
           select(k);
         }),
     );
   }
-  for (const c of categories)
-    el("cat-" + c.id).onclick = () => {
-      panel("");
-      showDrawer(c.id);
-    };
+  el("buildMenu").onclick = () => {
+    panel("");
+    showDrawer(drawer ? "" : lastCategory);
+  };
   // From a complaint: open the matching tool with the best nearby spot already chosen.
   function suggestAt(k: Tool, p: Resident) {
     const home = city.cells[key(p.x, p.z)];

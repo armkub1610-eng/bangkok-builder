@@ -404,6 +404,7 @@ export const menuText = {
   level: "ระดับ",
   lock: "🔒",
   title: "ก่อสร้าง",
+  info: "ข้อมูลเมือง",
   roadsHint: "ซอย ถนน ทางเท้า ไฟถนน และสัญญาณไฟจราจร",
 } as const;
 export const buildingText = {

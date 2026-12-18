@@ -1,5 +1,11 @@
 # Changelog
 
+## Tidy bottom bar · 2026-12-18
+
+- The bottom bar is now short: รื้อถอน, ย้อนกลับ, กลับเขตเริ่มต้น, 🏗 ก่อสร้าง, 📊 ข้อมูลเมือง, บ้าน, ร้านค้า.
+- 🏗 ก่อสร้าง opens one drawer with category tabs (ถนนและทางเท้า, สาธารณูปโภค, ขยะ, บริการเมือง, ขนส่งมวลชน, ที่อยู่และทรัพย์สิน). It remembers the last tab.
+- 📊 ข้อมูลเมือง opens a drawer with บริการเมือง, ฟ้องเมือง, ประชาชน, จราจร, การเงินเมือง, ที่ปรึกษา and สัญลักษณ์. Opening one closes the drawer. Only one drawer is open at a time.
+
 ## Phase 5 part 1: advisors, balance index, weekly news · 2026-12-18
 
 - New ที่ปรึกษา panel with 9 advisors (finance, utilities, waste, environment, safety, health, education, housing, traffic). The top 3 actions are ranked by people affected x severity x urgency / cost, each with options sorted by price and a one-tap button that opens the tool with the best spot chosen and the camera moved there.
