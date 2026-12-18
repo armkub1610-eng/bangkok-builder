@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 3 part 2 · 2026-12-18
+
+- Added river express: ท่าเรือ (5M, must touch a river, canal or sea tile). Riders between two piers skip the roads and pay a fare.
+- Added expressway tolls (25 baht per car using an expressway), counted in the daily ticket and toll income row.
+- Added traffic policies in the traffic panel: bus lane, flexible working hours, no roadside parking, each with a gain and a cost.
+- Old saves still load. New optional save fields `policies` and `fare` are validated.
+- Still not built: player-drawn bus routes, tuk-tuks and taxis (planned with tourism in Phase 6), bridges, U-turn rules, camera fines, congestion charge, Sunday walking street.
+
 ## Phase 3 (partial) · 2026-12-18
 
 - Added 6-lane roads (5,000 vehicles/h), elevated expressways (8,000/h, drawn on pillars) and a bus depot. Buses now need a depot; bus fare is set in the traffic panel (8-25 baht) and daily ticket income appears in the money panel.

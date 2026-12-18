@@ -2,13 +2,15 @@ import { traffic as k, services as b, cityRules as r, time } from "../config/bal
 import { around, key, type Cell, type City, type Point } from "./city";
 import { frontage, headcount, isStreet } from "./services";
 
-export type Mode = "car" | "bus" | "win";
+export type Mode = "car" | "bus" | "win" | "boat";
 export type Trip = {
   path: Point[];
   persons: number;
   free: number;
   walk?: number;
   win: boolean;
+  boat?: number;
+  toll: boolean;
   veh: number;
   share: Record<Mode, number>;
 };
@@ -31,6 +33,11 @@ export type Cong = {
   accidents: number;
 };
 
+// Lane policies change usable road capacity on through roads only.
+const lanes = (s: City, c: Cell) =>
+  c.kind === "soi" || c.kind === "expressway"
+    ? 1
+    : (s.policies ?? []).reduce((m, p) => m * (k.policies[p]?.road ?? 1), 1);
 const cap = (c: Cell) =>
   k.capacity[c.kind as keyof typeof k.capacity] ?? k.capacity.soi;
 export const isJunction = (s: City, c: Cell) =>
@@ -40,8 +47,12 @@ export const isRush = (hour: number) => {
   return r.rush.some(([a, e]) => h >= a && h < e);
 };
 // Hourly demand profile as a share of the peak hour. Linear between listed hours.
-export function profile(hour: number) {
+export function profile(hour: number, flex = false) {
   const h = ((hour % time.day) + time.day) % time.day;
+  const v = base(h);
+  return !flex ? v : v >= 0.9 ? v * k.policies.flex.peak! : v >= 0.3 ? Math.min(1, v * k.policies.flex.lift!) : v;
+}
+function base(h: number) {
   const p = k.profile;
   for (let i = 1; i < p.length; i++)
     if (h <= p[i][0]) {
@@ -63,20 +74,26 @@ export function modeShares(
   busWalk: number | undefined,
   win: boolean,
   fare: number = k.fare.start,
+  extra: { lane?: boolean; boat?: number; toll?: boolean } = {},
 ): Record<Mode, number> {
   const m = k.mode,
     cost: Partial<Record<Mode, number>> = {};
-  cost.car = free * slow + m.parking + (m.carFuel * free) / m.valueOfTime;
+  cost.car =
+    free * slow +
+    m.parking +
+    (m.carFuel * free + (extra.toll ? k.toll : 0)) / m.valueOfTime;
+  if (extra.boat !== undefined)
+    cost.boat = extra.boat + k.boat.fare / m.valueOfTime;
   if (busWalk !== undefined)
     cost.bus =
       busWalk * m.walkMin +
       m.wait.bus +
-      free * m.busSlow * slow +
+      free * m.busSlow * (extra.lane ? 1 : slow) +
       fare / m.valueOfTime;
   if (win && free <= m.winMaxTiles)
     cost.win =
       m.wait.win + free * m.winFast * Math.sqrt(slow) + m.fare.win / m.valueOfTime;
-  const out: Record<Mode, number> = { car: 0, bus: 0, win: 0 };
+  const out: Record<Mode, number> = { car: 0, bus: 0, win: 0, boat: 0 };
   let total = 0;
   for (const [mode, v] of Object.entries(cost)) {
     const w = Math.exp(-(v as number) / m.spread);
@@ -185,7 +202,8 @@ function loadsOf(trips: Trip[]): Loads {
 // signal loses capacity in proportion to the cross traffic. A signal splits green
 // time (manual share or automatic by demand) and a duty officer boosts it in rush hour.
 export function evaluate(s: City, loads: Loads, hour: number, storm = false) {
-  const f = profile(hour),
+  const flex = !!s.policies?.includes("flex"),
+    f = profile(hour, flex),
     rush = isRush(hour),
     rain = storm ? k.rain : 1,
     out = new Map<string, Cong>();
@@ -194,7 +212,7 @@ export function evaluate(s: City, loads: Loads, hour: number, storm = false) {
     if (!c) continue;
     const fx = lx * f,
       fz = lz * f,
-      base = cap(c) * rain,
+      base = cap(c) * rain * lanes(s, c),
       junction = isJunction(s, c);
     let cx = base,
       cz = base,
@@ -241,11 +259,26 @@ export function evaluate(s: City, loads: Loads, hour: number, storm = false) {
   return out;
 }
 
+// Door-to-door minutes by river express between the nearest piers, or undefined.
+function boatTime(piers: Point[], from: Point, to: Point) {
+  const m = k.mode,
+    nearest = (p: Point) =>
+      piers
+        .map((q) => ({ q, d: Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) }))
+        .sort((a, b) => a.d - b.d)[0];
+  if (piers.length < 2) return undefined;
+  const a = nearest(from),
+    b = nearest(to);
+  if (a.d > k.boat.range || b.d > k.boat.range || (a.q[0] === b.q[0] && a.q[1] === b.q[1]))
+    return undefined;
+  const ride = Math.abs(a.q[0] - b.q[0]) + Math.abs(a.q[1] - b.q[1]);
+  return (a.d + b.d) * m.walkMin + k.boat.wait + ride * k.boat.perTile;
+}
 let memo: { sig: string; plan: Plan } | undefined;
 export function signature(s: City) {
-  let sig = s.start + ":" + (s.fare ?? k.fare.start) + ":";
+  let sig = s.start + ":" + (s.fare ?? k.fare.start) + ":" + (s.policies ?? []).join() + ":";
   for (const [id, c] of Object.entries(s.cells))
-    if (isStreet(c) || headcount(c) || c.kind === "shop" || c.kind === "win" || c.kind === "busstop" || c.kind === "depot")
+    if (isStreet(c) || headcount(c) || c.kind === "shop" || c.kind === "win" || c.kind === "busstop" || c.kind === "depot" || c.kind === "pier")
       sig += id + c.kind + c.tier + ";";
   return sig;
 }
@@ -255,7 +288,8 @@ export function plan(s: City): Plan {
   const origins = new Map<string, number>(),
     dests = new Set<string>(),
     stops: Point[] = [],
-    stands: Point[] = [];
+    stands: Point[] = [],
+    piers: Point[] = [];
   let depots = 0;
   const street = (c: Cell) =>
     frontage(s, c)
@@ -264,6 +298,7 @@ export function plan(s: City): Plan {
   for (const c of Object.values(s.cells)) {
     if (c.kind === "win") stands.push([c.x, c.z]);
     if (c.kind === "depot") depots++;
+    if (c.kind === "pier") piers.push([c.x, c.z]);
     if (c.kind === "busstop") stops.push([c.x, c.z]);
     const shop = (c.kind === "shop" && c.tier) || (c.kind === "home" && c.tier === 3);
     const n = headcount(c);
@@ -275,7 +310,8 @@ export function plan(s: City): Plan {
   }
   const near = (list: Point[], [x, z]: Point) =>
     list.reduce((m, [a, c]) => Math.min(m, Math.abs(a - x) + Math.abs(c - z)), Infinity);
-  const trips: Trip[] = [];
+  const lane = !!s.policies?.includes("busLane"),
+    trips: Trip[] = [];
   for (const [id, persons] of origins) {
     const here = s.cells[id],
       found = nearest(s, id, dests, k.destinations);
@@ -288,9 +324,11 @@ export function plan(s: City): Plan {
         persons: n / found.length,
         free: f.free,
         walk: depots && walk <= k.mode.busRange ? walk : undefined,
+        toll: f.path.some(([x, z]) => s.cells[key(x, z)].kind === "expressway"),
+        boat: boatTime(piers, [here.x, here.z], [ex, ez]),
         win: near(stands, [here.x, here.z]) <= k.mode.winRange,
         veh: 0,
-        share: { car: 1, bus: 0, win: 0 },
+        share: { car: 1, bus: 0, win: 0, boat: 0 },
       });
     }
   }
@@ -303,10 +341,14 @@ export function plan(s: City): Plan {
       const c = s.cells[key(x, z)];
       slow += minutes(c) * delay(jam.get(key(x, z))?.ratio ?? 0);
     }
-    t.share = modeShares(t.free, Math.max(1, slow / t.free), t.walk, t.win, s.fare);
+    t.share = modeShares(t.free, Math.max(1, slow / t.free), t.walk, t.win, s.fare, {
+      lane: lane,
+      boat: t.boat,
+      toll: t.toll,
+    });
     t.veh = vehicles(t.persons, t.share);
   }
-  const shares: Record<Mode, number> = { car: 0, bus: 0, win: 0 };
+  const shares: Record<Mode, number> = { car: 0, bus: 0, win: 0, boat: 0 };
   let persons = 0;
   for (const t of trips) {
     persons += t.persons;
@@ -355,6 +397,19 @@ export const dayFactor = () =>
   Array.from({ length: time.day }, (_, h) => profile(h + 0.5)).reduce((a, b) => a + b, 0);
 export function fares(s: City, p: Plan) {
   let riders = 0;
-  for (const t of p.trips) riders += t.persons * t.share.bus;
-  return Math.round(riders * dayFactor() * (s.fare ?? k.fare.start));
+  let boats = 0;
+  for (const t of p.trips) {
+    riders += t.persons * t.share.bus;
+    boats += t.persons * t.share.boat;
+  }
+  return Math.round(
+    dayFactor() * (riders * (s.fare ?? k.fare.start) + boats * k.boat.fare),
+  );
+}
+
+// Daily expressway toll income from drivers whose route uses an expressway.
+export function tolls(p: Plan) {
+  let cars = 0;
+  for (const t of p.trips) if (t.toll) cars += (t.persons * t.share.car) / k.occupancy;
+  return Math.round(cars * dayFactor() * k.toll);
 }

@@ -165,6 +165,14 @@ export function buildings(scene: T.Scene) {
         cube(x, 0.49, z, 0.5, 0.7, 0.5, "#348656");
         continue;
       }
+      if (c.kind === "pier") {
+        cube(x, 0.08, z, 0.96, 0.16, 0.96, "#9a7a52");
+        cube(x - 0.3, 0.4, z - 0.3, 0.06, 0.6, 0.06, "#5b4630");
+        cube(x + 0.3, 0.4, z - 0.3, 0.06, 0.6, 0.06, "#5b4630");
+        cube(x, 0.74, z - 0.2, 0.9, 0.06, 0.6, "#2f7fa5");
+        cube(x, 0.22, z + 0.22, 0.7, 0.14, 0.22, "#e8e2cf");
+        continue;
+      }
       if (c.kind === "win" || c.kind === "busstop") {
         const bus = c.kind === "busstop";
         cube(x, 0.05, z, 0.96, 0.1, 0.96, "#c9c3b4");

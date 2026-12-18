@@ -85,6 +85,7 @@ export function hud(
       "signal",
       "win",
       "busstop",
+      "pier",
     ];
   let city = initial,
     metrics = stats(city),

@@ -10,7 +10,7 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
-import { plan as trafficPlan, fares } from "./traffic";
+import { plan as trafficPlan, fares, tolls } from "./traffic";
 import { terrain, district } from "./land";
 export type Tool = keyof typeof r.prices;
 export type Point = [number, number];
@@ -58,6 +58,7 @@ export function create(start = 0, mode = 1, guide = true) {
     lastLand: 0,
     loans: 0,
     fare: traffic.fare.start as number | undefined,
+    policies: [] as string[] | undefined,
   };
 }
 export type City = ReturnType<typeof create>;
@@ -97,6 +98,10 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
   if (traffic.roads.includes(tool))
     positions = positions.filter(([i, j]) => !road(s.cells[key(i, j)]));
   const level = b.locks[tool as keyof typeof b.locks] || 1;
+  const shore = (x: number, z: number) =>
+    [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]].some(([i, j]) =>
+      ["river", "canal", "sea"].includes(terrain(i + 0.5, j + 0.5)),
+    );
   const roadside =
     (tool === "win" || tool === "busstop") &&
     !around(a[0], a[1]).some(([p, q]) => road(s.cells[key(p, q)]));
@@ -139,7 +144,10 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
                     ? "junction"
                     : "taken"
                   : "";
-  const error = blocked || (roadside ? "needRoad" : "");
+  const error =
+    blocked ||
+    (roadside ? "needRoad" : "") ||
+    (tool === "pier" && !shore(a[0], a[1]) ? "needWater" : "");
   return {
     positions,
     error,
@@ -235,13 +243,23 @@ export function stats(s: City, analysis = report(s)) {
     if (c.signal && c.duty) duty++;
   }
   services = police * r.policeMonthly + clinic * r.clinicMonthly;
+  const penalty = (s.policies ?? []).reduce(
+    (n, p) => n + (traffic.policies[p]?.business ?? 0),
+    0,
+  );
   const income = Math.round((people * r.wage * s.rates[0]) / r.percent),
-    business = Math.round((shops * r.sales * s.rates[1]) / r.percent);
+    business = Math.round(
+      ((shops * r.sales * s.rates[1]) / r.percent) * (1 - penalty),
+    );
   const upkeep = Math.round(
     (roads * r.roadAnnual) / r.days +
       services / r.month +
       analysis.supply.cost +
-      duty * traffic.dutyDaily,
+      duty * traffic.dutyDaily +
+      (s.policies ?? []).reduce(
+        (n, p) => n + (traffic.policies[p]?.cost ?? 0),
+        0,
+      ),
   );
   const homesValue = analysis.people.reduce(
     (sum, p) =>
@@ -261,7 +279,8 @@ export function stats(s: City, analysis = report(s)) {
       r.percent,
   );
   const mood = analysis.mood,
-    transit = people ? fares(s, trafficPlan(s)) : 0;
+    flow = people ? trafficPlan(s) : undefined,
+    transit = flow ? fares(s, flow) + tolls(flow) : 0;
   return {
     people,
     shops,
@@ -432,6 +451,11 @@ export function valid(s: City) {
     !Array.isArray(s.land) ||
     s.land.length !== 2 ||
     !s.land.every((n, i) => Number.isFinite(n) && n >= 0 && n <= r.landMax[i]) ||
+    (s.policies !== undefined &&
+      !(
+        Array.isArray(s.policies) &&
+        s.policies.every((p) => Object.hasOwn(traffic.policies, p))
+      )) ||
     (s.fare !== undefined &&
       !(
         Number.isFinite(s.fare) &&

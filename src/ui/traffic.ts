@@ -47,8 +47,22 @@ export function trafficPanel(
         '" value="' +
         (city.fare ?? k.fare.start) +
         '"></label>' +
+      "<h3>" + t.policies + "</h3>" +
+      (["busLane", "flex", "noParking"] as const)
+        .map(
+          (p) =>
+            '<label class="row"><span>' +
+            t[p] +
+            (k.policies[p].cost ? " (" + t.perDay + " " + money(k.policies[p].cost) + ")" : "") +
+            '</span><input type="checkbox" data-policy="' +
+            p +
+            '"' +
+            (city.policies?.includes(p) ? " checked" : "") +
+            "></label>",
+        )
+        .join("") +
       "<h3>" + t.modes + "</h3>" +
-      (["car", "bus", "win"] as const)
+      (["car", "bus", "win", "boat"] as const)
         .map((m) => row(t[m], meter(s.shares[m] * 100)))
         .join("") +
       (s.shares.bus + s.shares.win < 0.01 ? "<p>" + t.needs + "</p>" : "") +
@@ -129,6 +143,9 @@ export function trafficPanel(
       html += "</div>";
     });
     box.innerHTML = html;
+    box.querySelectorAll<HTMLInputElement>("[data-policy]").forEach(
+      (e) => (e.onchange = () => send({ policy: [e.dataset.policy, e.checked] })),
+    );
     const fare = box.querySelector<HTMLInputElement>("#fare");
     if (fare) fare.onchange = () => send({ fare: +fare.value });
     const at = (v: string) => v.split(",").map(Number) as [number, number];

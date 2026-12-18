@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { create, key, valid, build, quote, type City, type Cell } from "./city";
+import { create, key, valid, build, quote, stats, type City, type Cell } from "./city";
 import {
   plan,
   evaluate,
@@ -11,6 +11,7 @@ import {
   colorOf,
   delay,
   fares,
+  tolls,
 } from "./traffic";
 import { cityRules as r, traffic as k } from "../config/balance";
 
@@ -116,7 +117,7 @@ test("wider roads carry more cars before congesting", () => {
 
 test("mode choice follows time and cost", () => {
   const car = modeShares(10, 1, undefined, false);
-  expect(car).toEqual({ car: 1, bus: 0, win: 0 });
+  expect(car).toEqual({ car: 1, bus: 0, win: 0, boat: 0 });
   const mixed = modeShares(10, 1, 2, true);
   expect(mixed.car + mixed.bus + mixed.win).toBeCloseTo(1, 9);
   expect(mixed.bus).toBeGreaterThan(0);
@@ -236,4 +237,59 @@ test("an upgraded road clears a jam that a soi cannot", () => {
       8,
     ).get(key(x, z - 3))!.ratio;
   expect(wide).toBeLessThan(soi / 5);
+});
+
+test("a pier can be placed on every starting district shore", () => {
+  for (const start of [0, 1, 2]) {
+    const s = { ...create(start), level: 3 },
+      [cx, cz] = r.starts[start];
+    let found = false;
+    for (let x = cx - 60; x <= cx + 60 && !found; x++)
+      for (let z = cz - 60; z <= cz + 60 && !found; z++)
+        if (quote(s, { tool: "pier", a: [x, z], b: [x, z] }).error === "") found = true;
+    expect(found, "start " + start).toBe(true);
+  }
+  const far = quote({ ...create(0), level: 3 }, { tool: "pier", a: [r.starts[0][0], r.starts[0][1] - 1], b: [r.starts[0][0], r.starts[0][1] - 1] });
+  expect(far.error).toBe("needWater");
+});
+
+test("river express draws riders off the road and earns fares", () => {
+  const piers = (c: Record<string, Cell>, x: number, z: number) => {
+    for (const [dx, dz] of [
+      [-3, -6],
+      [7, 3],
+    ])
+      c[key(x + dx, z + dz)] = { x: x + dx, z: z + dz, kind: "pier", tier: 0, age: 0 };
+  };
+  const base = town(),
+    boat = town(false, piers);
+  expect(plan(base).shares.boat).toBe(0);
+  expect(plan(boat).shares.boat).toBeGreaterThan(0);
+  expect(fares(boat, plan(boat))).toBeGreaterThan(0);
+  expect(plan(boat).shares.car).toBeLessThan(plan(base).shares.car);
+});
+
+test("expressway tolls come only from drivers who use it", () => {
+  const [x, z] = r.starts[0];
+  const fast = town(false, (c, x, z) => {
+    for (let i = 1; i <= 9; i++)
+      c[key(x + i, z)] = { x: x + i, z, kind: "expressway", tier: 0, age: 0 };
+  });
+  expect(tolls(plan(town()))).toBe(0);
+  expect(tolls(plan(fast))).toBeGreaterThan(0);
+  expect(fast.cells[key(x + 1, z)].kind).toBe("expressway");
+});
+
+test("traffic policies trade road space and business income", () => {
+  const [x, z] = r.starts[0],
+    on = (name: string): City => ({ ...town(), policies: [name] }),
+    main = (s: City) => jam(s, 8).get(key(x + 2, z))!.ratio;
+  expect(main(on("noParking"))).toBeLessThan(main(town()));
+  expect(main(on("busLane"))).toBeGreaterThan(main(town()));
+  expect(jam(on("flex"), 8).get(key(x, z - 3))!.ratio).toBeLessThan(
+    jam(town(), 8).get(key(x, z - 3))!.ratio,
+  );
+  expect(stats(on("noParking")).business).toBeLessThan(stats(town()).business);
+  expect(valid({ ...create(0), policies: ["flex"] })).toBe(true);
+  expect(valid({ ...create(0), policies: ["bogus"] })).toBe(false);
 });
