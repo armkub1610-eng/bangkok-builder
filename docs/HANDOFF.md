@@ -8,6 +8,24 @@ Phases 1 to 7 are shipped and live. Phase 8 is the only phase left. Everything b
 - Commands: `npm install`, `npm run dev` (path `/bangkok-builder/` on port 5173), `npm test` (126 tests must stay green), `npm run build` (runs `tsc --noEmit` then vite).
 - One pull request per task. Update `CHANGELOG.md` (newest entry first, before the first `## `). Keep the game playable after each PR.
 
+## Current status (2026-12-18, latest on main: PR #39)
+
+Claude continued Phase 8 after Codex's first pass. Everything below is merged and deployed; `npm test` passes (145), `npm run build` passes. Nothing is half-done on a branch.
+
+Shipped by Claude after Codex:
+- PR #37 Bangkok street vehicles: tuk-tuks, red-cream buses, yellow-green and pink taxis, motorbike with rider, truck. Code in `src/render/vehicles.ts` (merged-box models, one instanced mesh per look), kinds in `src/sim/vehicles.ts`, day and night shares in `balance.ts traffic.vehicles.mix`.
+- PR #38 land purchase, cash and trees: the city starts with one district and buys neighbours one at a time (finance panel). Rules in `src/sim/territory.ts`, price in `balance.ts territory` (30M x 1.55^bought x (1 + 15% per level)), shading and gold dashed edges in `src/render/territory.ts`, optional `owned` field in saves. Start cash is now 200M / 100M / 40M (easy / normal / hard). New "ปลูกต้นไม้" tool (30,000 THB, raises land value like a park).
+- PR #39 unique shop names: `src/sim/shopnames.ts` (word lists in `th.ts shopWords`, over 110,000 combinations, stable per position, 1 in 9 shops is one of two fictional chains with a fixed name). Signs use a shared atlas texture in `src/render/streets.ts`.
+
+Still open, in priority order:
+1. Empty zoned lot panel only says "waiting for demand"; show the real reason (no road, no power or water, home demand 0 because jobs < people, high tax). See "Known gameplay issue" below.
+2. Visual gap to the references: all towers are identical blue glass (add colour and material variety), no aerial haze, no trains moving on rail, no long-tail boats on the river, palm leaves can block the camera, window lights and neon at night are weak. See the toolkit sections for packages and CC0 sources.
+3. Tree tool is a simple cube tree; swap in the CC0 tree models from `public/models` for it, and let trees be placed on road verges.
+4. Land purchase: price balance has not been playtested over a long game; check the first expansion against income at levels 2 to 4.
+5. Plugins offered to the user but not confirmed as installed: Spi3der (3D modelling skills) and Adobe (image and texture editing).
+
+Rules that bit me: tests must not hardcode start cash (use `r.funds`); `AGENTS.md` and `docs/design.md` now say normal mode starts with 100M; run `node scripts/balance.mjs` after editing design tables.
+
 ## Architecture in one minute
 
 - `src/sim/*`: pure functions. `city.ts` has `create`, `quote`, `step(city, hours)`, `stats`, `valid` (save validation). `services.ts` has `report` (coverage, parts, land value). `clock.ts` runs the worker, handles player actions (`d.xxx` messages) and publishes `{city, speed, save, notice, undo, target}`.
