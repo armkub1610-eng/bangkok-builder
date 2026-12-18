@@ -24,6 +24,8 @@ export function buildings(scene: T.Scene) {
     tint: string,
   ) {
     const i = cityMesh.count++;
+    owners[i] = owner;
+    original[i] = tint;
     cityMesh.setMatrixAt(i, matrix.makeScale(w, h, d).setPosition(x, y, z));
     cityMesh.setColorAt(i, color.set(tint));
   }
@@ -32,6 +34,11 @@ export function buildings(scene: T.Scene) {
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
   }
+  const owners: (Point | undefined)[] = [],
+    original: string[] = [];
+  let highlighted: number[] = [];
+  let markKey = "";
+  let owner: Point | undefined;
   let stamp = "";
   function update(s: City, flood = false) {
     const cells = Object.values(s.cells),
@@ -47,6 +54,9 @@ export function buildings(scene: T.Scene) {
     if (hash === stamp) return;
     stamp = hash;
     cityMesh.count = 0;
+    owner = undefined;
+    highlighted = [];
+    markKey = "";
     const [cx, cz] = r.starts[s.start];
     if (s.start === 1)
       for (let i = 0; i < 7; i++)
@@ -65,6 +75,7 @@ export function buildings(scene: T.Scene) {
         cube(cx + i * 2, 0.9, cz + 6, 1.3, 0.2, 1.3, "#d55a35");
       }
     for (const c of cells) {
+      owner = [c.x, c.z];
       const x = c.x + 0.5,
         z = c.z + 0.5;
       if (road(c)) {
@@ -208,15 +219,44 @@ export function buildings(scene: T.Scene) {
     }
     flush(cityMesh);
   }
-  function mark(points: Point[], bad: boolean) {
+  function mark(points: Point[], bad: boolean, removing = false) {
+    const tag = removing ? points.join("|") : "";
+    if (tag !== markKey) {
+      for (const i of highlighted)
+        cityMesh.setColorAt(i, color.set(original[i]));
+      highlighted = [];
+      markKey = tag;
+      if (tag)
+        for (let i = 0; i < cityMesh.count; i++) {
+          const pos = owners[i];
+          if (pos && points.some(([x, z]) => x === pos[0] && z === pos[1])) {
+            cityMesh.setColorAt(i, color.set("#ff4631"));
+            highlighted.push(i);
+          }
+        }
+      if (cityMesh.instanceColor) cityMesh.instanceColor.needsUpdate = true;
+    }
+    preview.material.depthTest = !removing;
+    preview.material.depthWrite = !removing;
+    preview.material.opacity = removing ? 0.53 : 0.76;
+    preview.renderOrder = removing ? 10 : 0;
     preview.count = 0;
     for (const [x, z] of points.slice(0, preview.instanceMatrix.count))
       preview.setMatrixAt(
         preview.count++,
-        matrix.makeScale(0.94, 0.08, 0.94).setPosition(x + 0.5, 0.17, z + 0.5),
+        matrix
+          .makeScale(0.98, removing ? 0.025 : 0.08, 0.98)
+          .setPosition(x + 0.5, 0.17, z + 0.5),
       );
-    preview.material.color.set(bad ? "#ff514e" : "#ffdd4d");
+    preview.material.color.set(bad || removing ? "#ff514e" : "#ffdd4d");
     flush(preview);
   }
-  return { update, mark };
+  return {
+    update,
+    mark,
+    pick(ray: T.Raycaster) {
+      const hit = ray.intersectObject(cityMesh, false)[0];
+      return hit?.instanceId === undefined ? undefined : owners[hit.instanceId];
+    },
+  };
 }

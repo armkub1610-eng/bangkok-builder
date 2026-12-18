@@ -1,3 +1,4 @@
+import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
 import { time, cityRules as r } from "../config/balance";
 import {
@@ -15,8 +16,13 @@ let city: City,
   speed = time.normal,
   elapsed = 0,
   target = 0;
-const history: { plan: Plan; cost: number; positions: [number, number][] }[] =
-  [];
+const history: {
+  plan: Plan;
+  cost: number;
+  positions: [number, number][];
+  removed?: City["cells"];
+  fixed?: boolean;
+}[] = [];
 function publish(save = false, notice = "") {
   city = reconcile(city);
   const m = stats(city);
@@ -67,29 +73,39 @@ self.onmessage = ({ data: d }) => {
       publish(false, q.error || "poor");
       return;
     }
-    history.push({ plan: { ...plan }, cost: q.cost, positions: q.positions });
+    history.push({
+      plan: { ...plan },
+      cost: q.cost,
+      positions: q.positions,
+      ...("previous" in q ? { removed: q.previous, fixed: city.fixed } : {}),
+    });
     if (history.length > r.undo) history.shift();
     city = next;
-    notice = "built";
+    notice = plan.tool === "demolish" ? "removed" : "built";
     target = 0;
   }
   if (d.undo) {
     const entry = history.pop();
     if (entry) {
-      const { plan, cost, positions } = entry;
-      for (const [x, z] of positions) {
-        const k = key(x, z);
-        if (overlay(plan.tool))
-          city.cells[k].mods = city.cells[k].mods?.filter(
-            (k) => k !== plan.tool,
-          );
-        else if (plan.tool === "signal") delete city.cells[k].signal;
-        else delete city.cells[k];
+      if (entry.removed) {
+        city = restore(city, entry.removed, entry.fixed ?? city.fixed);
+        notice = "restored";
+      } else {
+        const { plan, cost, positions } = entry;
+        for (const [x, z] of positions) {
+          const k = key(x, z);
+          if (overlay(plan.tool))
+            city.cells[k].mods = city.cells[k].mods?.filter(
+              (k) => k !== plan.tool,
+            );
+          else if (plan.tool === "signal") delete city.cells[k].signal;
+          else delete city.cells[k];
+        }
+        if (plan.tool === "water") city.water = false;
+        city.cash += cost;
+        city = step(city, 0);
+        notice = "refunded";
       }
-      if (plan.tool === "water") city.water = false;
-      city.cash += cost;
-      city = step(city, 0);
-      notice = "refunded";
     }
   }
   if (d.skip) {

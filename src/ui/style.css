@@ -435,3 +435,31 @@ button:disabled {
     background: #274f58;
   }
 }
+#demolish {
+  color: #ffb69c;
+  border: 1px solid #ec94665c;
+  background: #58382f;
+}
+#demolish.on,
+#quote.removing #ok {
+  background: #c6402a;
+  color: #fff;
+}
+#quote.removing {
+  border: 1px solid #ff9874;
+  white-space: normal;
+}
+#quote.removing #price {
+  max-width: 370px;
+}
+@media (max-width: 650px) {
+  #quote.removing {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 96vw;
+  }
+  #quote.removing #price {
+    grid-column: 1/-1;
+    text-align: center;
+  }
+}

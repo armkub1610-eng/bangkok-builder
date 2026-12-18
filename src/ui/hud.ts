@@ -70,6 +70,7 @@ export function hud(
 ) {
   const models = buildings(scene),
     tools: Tool[] = [
+      "demolish",
       "soi",
       "road",
       "home",
@@ -96,7 +97,10 @@ export function hud(
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
  <section hidden id="panel"></section><div id="toast" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${tools.map((k) => button(k, t.tools[k])).join("")}${button("undo", "↶ " + t.undo)}</footer>`;
+ <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${tools
+   .filter((k) => k !== "demolish")
+   .map((k) => button(k, t.tools[k]))
+   .join("")}</footer>`;
   const civic = civicPanel(send, select, panel, focus);
   civic.update(city, report(city));
   for (const k of ["services", "reports", "citizens"])
@@ -116,9 +120,30 @@ export function hud(
     bar.hidden = !tool;
     tools.forEach((k) => el(k).classList.toggle("on", k === tool));
     const q = plan && quote(city, plan);
-    models.mark(q?.positions || [], !!q?.error);
+    const removing = tool === "demolish";
+    models.mark(q?.positions || [], !!q?.error, removing);
+    bar.classList.toggle("removing", removing);
+    el("ok").textContent = removing ? t.demolishConfirm : t.confirm;
     el("ok").hidden = !q || !!q.error || q.cost > city.cash;
     el("fast").hidden = !q || !!q.error || q.cost <= city.cash || !!target;
+    if (removing) {
+      el("price").textContent = !q
+        ? t.removeHint
+        : q.error
+          ? t.notice[q.error as keyof typeof t.notice]
+          : "label" in q
+            ? [
+                t.tools[q.label as Tool],
+                q.positions.length + " " + t.tiles,
+                ["soi", "road", "avenue"].includes(q.label) ? t.removeRoad : "",
+                q.displaced ? q.displaced + " " + t.moveOut : "",
+                t.removeFree,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "";
+      return;
+    }
     el("price").textContent = tool
       ? t.tools[tool] +
         " · " +
@@ -148,7 +173,8 @@ export function hud(
       panel("");
       select(tool === k ? undefined : k);
     };
-    el(k).title = money(r.prices[k]);
+    el(k).title =
+      k === "demolish" ? t.removeHint + " (B / Delete)" : money(r.prices[k]);
   });
   el("cancel").onclick = () => {
     if (target) send(time.normal);
@@ -161,7 +187,10 @@ export function hud(
   el("fast").onclick = () => {
     if (plan) send({ fast: quote(city, plan).cost });
   };
-  el("undo").onclick = () => send({ undo: true });
+  el("undo").onclick = () => {
+    select();
+    send({ undo: true });
+  };
   el("skip").onclick = () => send({ skip: true });
   el("center").title = t.center;
   el("center").onclick = () => reset(false);
@@ -213,6 +242,10 @@ export function hud(
       ),
       camera,
     );
+    if (tool === "demolish") {
+      const tile = models.pick(ray);
+      if (tile) return tile;
+    }
     const p = ray.ray.intersectPlane(plane, new T.Vector3());
     if (p && Math.max(Math.abs(p.x), Math.abs(p.z)) < 120)
       return [Math.floor(p.x), Math.floor(p.z)];
@@ -445,11 +478,23 @@ export function hud(
   time.speeds.forEach((v) => (el("speed" + v).onclick = () => send(v)));
   window.addEventListener("keydown", (e) => {
     if (e.target instanceof HTMLInputElement || e.repeat) return;
+    if (
+      (e.code === "KeyB" || e.code === "Delete") &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
+      e.preventDefault();
+      panel("");
+      select("demolish");
+      return;
+    }
     if (e.code === "Escape") {
       panel("");
       select();
     }
     if (e.ctrlKey && e.code === "KeyZ") {
+      select();
       e.preventDefault();
       send({ undo: true });
     }
