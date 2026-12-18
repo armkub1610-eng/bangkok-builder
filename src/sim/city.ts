@@ -8,6 +8,7 @@ import {
   progress,
   tourism,
   events as eventsCfg,
+  trade as tradeCfg,
 } from "../config/balance";
 import { services as b } from "../config/balance";
 import {
@@ -20,6 +21,7 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
+import { trade as tradeOf, validTrade } from "./trade";
 import { dayOfJustice, validJustice, type Justice } from "./justice";
 import { roll, apply, expire, shock, validEvents, type Active, type Logged } from "./events";
 import { tourismText, safetyText } from "../i18n/th";
@@ -97,6 +99,7 @@ export function create(start = 0, mode = 1, guide = true) {
     tourists: undefined as number | undefined,
     lastTourists: undefined as number | undefined,
     justice: undefined as Justice | undefined,
+    ppp: undefined as boolean | undefined,
     events: undefined as Active[] | undefined,
     eventLog: undefined as Logged[] | undefined,
     prep: undefined as string[] | undefined,
@@ -301,9 +304,10 @@ export function stats(s: City, analysis = report(s)) {
     (n, p) => n + (traffic.policies[p]?.business ?? 0),
     0,
   );
+  const commerce = tradeOf(s, shops);
   const income = Math.round((people * r.wage * s.rates[0]) / r.percent),
     business = Math.round(
-      ((shops * r.sales * s.rates[1]) / r.percent) * (1 - penalty) * (1 - (shock(s) ? eventsCfg.kinds.slowdown.cut! * (shock(s)!.prepared ? eventsCfg.prepCut : 1) : 0)),
+      ((shops * r.sales * s.rates[1]) / r.percent) * (1 - penalty) * (1 + (1 - commerce.importShare) * tradeCfg.importMarkup) * (1 - (shock(s) ? eventsCfg.kinds.slowdown.cut! * (shock(s)!.prepared ? eventsCfg.prepCut : 1) : 0)),
     );
   const upkeep = Math.round(
     (roads * r.roadAnnual) / r.days +
@@ -340,7 +344,7 @@ export function stats(s: City, analysis = report(s)) {
     sign = signTax(s, shops);
   const mood = analysis.mood,
     flow = people ? trafficPlan(s) : undefined,
-    transit = flow ? fares(s, flow) + tolls(flow) : 0;
+    transit = flow ? fares(s, flow) + (s.ppp ? 0 : tolls(flow)) : 0;
   return {
     people,
     shops,
@@ -359,12 +363,13 @@ export function stats(s: City, analysis = report(s)) {
     fares: transit,
     rent: lease.total,
     tourism: trip.income + trip.hotelTax,
+    trade: commerce,
     trip,
     leases: lease.list,
     interest,
     sign,
     burdened: analysis.burdened,
-    net: income + business + transit + lease.total + trip.income + trip.hotelTax - upkeep - interest,
+    net: income + business + transit + lease.total + trip.income + trip.hotelTax + commerce.cityIncome - upkeep - interest,
     mood,
     demand: demand(people, shops, s.rates, climate(s.hour).shift),
   };
@@ -593,6 +598,7 @@ export function valid(s: City) {
     !validInsight(s) ||
     !validProgress(s) ||
     !validTourism(s) ||
+    !validTrade(s) ||
     !validJustice(s.justice) ||
     !validEvents(s) ||
     (s.vhour !== undefined &&

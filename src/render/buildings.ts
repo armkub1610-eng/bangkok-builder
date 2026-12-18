@@ -284,6 +284,8 @@ export function buildings(scene: T.Scene) {
                       ? "#d4a017"
                       : ["youth", "justicehub", "court", "crimecourt", "probation", "prison", "jobcenter"].includes(c.kind)
                         ? "#5b6b8c"
+                        : ["farm", "mill", "factory", "warehouse", "riverport"].includes(c.kind)
+                          ? "#c9a227"
                     : c.kind === "police"
                       ? "#34428c"
                     : "#e04241",

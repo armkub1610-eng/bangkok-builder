@@ -1,8 +1,9 @@
 import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
-import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg } from "../config/balance";
+import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg, trade as tradeCfg } from "../config/balance";
 import { borrow, repay, climate } from "./economy";
 import { visualAdvance } from "./model";
+import { plan as trafficPlan, tolls } from "./traffic";
 import {
   build,
   quote,
@@ -179,6 +180,10 @@ self.onmessage = ({ data: d }) => {
       };
   }
   if (typeof d.billboards === "boolean") city = { ...city, billboards: d.billboards };
+  if (d.ppp && !city.ppp && city.level >= 4) {
+    const plan = trafficPlan(city);
+    city = { ...city, ppp: true, cash: city.cash + (city.mode === cityRules.free ? 0 : tolls(plan) * r.days * tradeCfg.ppp.years) };
+  }
   if (d.law && !city.law && city.level >= finance.law.level) {
     if (city.cash >= finance.law.cost || city.mode === r.free) {
       city = { ...city, law: true, hotel: 0, cash: city.mode === r.free ? city.cash : city.cash - finance.law.cost };

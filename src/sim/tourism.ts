@@ -1,4 +1,5 @@
-import { tourism as k, cityRules as r, time } from "../config/balance";
+import { tourism as k, cityRules as r, time, trade as tradeCfg } from "../config/balance";
+import { baht } from "./trade";
 import type { City } from "./city";
 import { report } from "./services";
 import { date } from "./city";
@@ -22,7 +23,7 @@ export function visitors(s: City, info: Info) {
     tax = s.hotel ?? 0,
     drop = Math.max(0, tax - k.taxSoft) * k.taxDrop,
     season = inSeason(s.hour),
-    arrivals = Math.round((k.base + pull) * (season ? k.seasonBoost : 1) * (rating / k.ratingMax) * (1 - drop)),
+    arrivals = Math.round((k.base + pull) * (season ? k.seasonBoost : 1) * (rating / k.ratingMax) * (1 - drop) * (1 - baht(s.hour).shift * tradeCfg.baht.tourists)),
     capacity = Math.floor((rooms(s) * k.occupancy) / k.stay),
     served = Math.min(arrivals, capacity),
     nights = served * k.stay,
