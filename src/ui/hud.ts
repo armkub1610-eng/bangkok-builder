@@ -291,7 +291,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
           ? t.notice[q.error as keyof typeof t.notice]
           : "label" in q
             ? [
-                t.tools[q.label as Tool],
+                q.label === "area" ? t.removeArea : t.tools[q.label as Tool],
                 q.positions.length + " " + t.tiles,
                 traffic.roads.includes(q.label) ? t.removeRoad : "",
                 q.displaced ? q.displaced + " " + t.moveOut : "",
@@ -413,7 +413,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     const p = hit(e);
     if (!p || !tool || tool === "water") return;
     const multi =
-      overlay(tool) || [...traffic.roads, "home", "shop"].includes(tool);
+      overlay(tool) || [...traffic.roads, "home", "shop", "demolish"].includes(tool);
     plan = { tool, a: multi ? anchor || drag || p : p, b: p };
     if (end)
       anchor =

@@ -1,5 +1,12 @@
 # Changelog
 
+## Drag to demolish · 2026-12-18
+
+- The demolish tool now clears an area: drag with the mouse, or on touch tap one corner and then the opposite corner, then confirm. The bar shows how many tiles go and how many residents must move.
+- Empty land and the original main road are skipped; an apartment block is cleared whole; one undo restores the whole area. A single tap still removes one building as before.
+- An area over 900 tiles is refused with a message (`cityRules.demolishMax`).
+- Checked in the dev build on desktop (drag, confirm, undo). Not checked on a phone.
+
 ## Towers by type · 2026-12-18
 
 - Each tall building type now has its own look instead of sharing one generator: luxury condos are white with a balcony and glass rail on every floor, a sky garden half-way up and a rooftop pool; hotels are warm-toned with a stepped lit crown, a tall blade sign, an entrance canopy with a taxi and flags; tech offices are low green-glass blocks with an atrium, solar panels and a dish; office towers keep their mixed glass and gain rooftop plant and a warning mast.
