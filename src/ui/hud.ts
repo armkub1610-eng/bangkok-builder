@@ -138,11 +138,11 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     toast = 0;
   const send = (d: unknown) => worker.postMessage(d);
   const cash = () => (city.mode === r.free ? t.unlimited : money(city.cash));
-  root.innerHTML = `<header><b>◈ ${th.areas[r.starts[city.start][2]]}</b><span id="clock"></span><nav>${time.speeds.map((n) => button("speed" + n, n ? n + "×" : th.pause)).join("")}</nav>${button("cash", cash())}${button("pop", "")}${button("menu", "☰ " + t.menu)}</header>
+  root.innerHTML = `<header><b>◈ ${th.areas[r.starts[city.start][2]]}</b><span id="clock"></span><nav>${time.speeds.map((n) => button("speed" + n, n ? n + "×" : th.pause)).join("")}${button("speedCycle", "")}</nav>${button("cash", cash())}${button("pop", "")}${button("menu", "☰ <span>" + t.menu + "</span>")}</header>
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
  <section hidden id="panel"></section><section hidden id="drawer"></section><div id="toast" hidden></div><div id="tip" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("buildMenu", "🏗 " + mt.title)}${button("infoMenu", "📊 " + mt.info)}${button("home", t.tools.home)}${button("shop", t.tools.shop)}</footer>
+ <footer>${button("demolish", "<i>🧹</i> " + t.tools.demolish)}${button("undo", "↶ <span>" + t.undo + "</span>")}${button("center", "⌖")}${button("buildMenu", "<i>🏗</i> " + mt.title)}${button("infoMenu", "📊 <span>" + mt.info + "</span>")}${button("roadQuick", "<i>🛣</i> " + th.roadQuick)}${button("home", "<i>🏠</i> " + t.tools.home)}${button("shop", "<i>🏪</i> " + t.tools.shop)}</footer>
  <section hidden id="infoDrawer"><div class="row"><h3>${mt.info}</h3>${button("infoClose", "×")}</div><div class="grid">${["services", "reports", "citizens", "traffic", "finance", "advisors", "analytics", "calendar", "tourism", "safety", "trade", "medals", "legend"].map((k) => button(k, { services: ct.services, reports: ct.reports, citizens: ct.citizens, traffic: tt.title, finance: ft.title, advisors: it.title, analytics: at.title, calendar: at.calendar, tourism: tr.title, safety: sf.title, trade: td.title, medals: md.title, legend: bt.legend }[k]!)).join("")}</div></section>
  <div hidden id="spare">${tools
    .filter((k) => !["demolish", "home", "shop"].includes(k))
@@ -281,6 +281,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     const bar = el("quote");
     bar.hidden = !tool;
     tools.forEach((k) => el(k).classList.toggle("on", k === tool));
+    el("roadQuick").classList.toggle("on", tool === "road");
     const q = plan && quote(city, plan);
     const removing = tool === "demolish";
     models.mark(q?.positions || [], !!q?.error, removing);
@@ -319,7 +320,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
               money(q.cost)
           : overlay(tool) ||
               [...traffic.roads, "home", "shop"].includes(tool)
-            ? t.plan
+            ? (matchMedia("(pointer: coarse)").matches ? th.planTouch : t.plan)
             : t.single)
       : "";
   }
@@ -737,6 +738,12 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   for (const id of ["menu", "cash", "pop"])
     el(id).onclick = () => panel(menu === id ? "" : id);
   time.speeds.forEach((v) => (el("speed" + v).onclick = () => send(v)));
+  // Phones get one speed button that steps through pause, 1x, 3x and 10x.
+  el("speedCycle").onclick = () => send(time.speeds[(time.speeds.indexOf(speed) + 1) % time.speeds.length]);
+  el("roadQuick").onclick = () => {
+    panel("");
+    select(tool === "road" ? undefined : "road");
+  };
   window.addEventListener("keydown", (e) => {
     if (e.target instanceof HTMLInputElement || e.repeat) return;
     if (
@@ -830,7 +837,8 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     timeZone: "UTC",
   });
   let frameAt = 0,
-    shown = 0;
+    shown = 0,
+    cycleText = "";
   return {
     sound:(distance:number)=>audio.frame(distance,atmosphere.wet,flow.count(),!speed),detail:models.frame,weather:atmosphere,saving: () => battery,
     update: () => {
@@ -856,6 +864,8 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
         ":" +
         pad((h % 1) * time.minutes) +
         (r.rush.some(([a, b]) => h >= a && h < b) ? " • " + t.rush : "");
+      const cycle = (speed ? "▶ " + speed + "×" : "⏸ " + th.pause) + "<small>" + fmt.format(date(hour)) + " " + pad(h) + ":00</small>";
+      if (cycle !== cycleText) el("speedCycle").innerHTML = cycleText = cycle;
       return vhour;
     },
   };
