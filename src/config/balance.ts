@@ -9,7 +9,7 @@ export const weights=[15,15,15,15,10,10,10,10]
 export const cityRules={
  starts:[[-12,9,12],[96,0,14],[-48,76,21]], roadHalf:9, zoom:25,
  funds:[100000000,50000000,20000000,0],hardDebt:10000000,free:3,
- prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
+ prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,skystation:300000000,monorail:250000000,subway:900000000,airport:2500000000,marina:600000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
  delay:7.5,capacity:[0,4,5,8],radius:6,footfall:20,undo:10,
  wage:400,sales:8000,roadAnnual:.01,policeMonthly:60000,clinicMonthly:100000,
  year:2026,days:365,month:30,april:3,homeValue:1500000,shopValue:3000000,
@@ -26,7 +26,7 @@ export const services={
  ranges:{police:8,fire:10,clinic:10,school:15,park:5,bin:8},
  minutes:{soi:1.5,road:1,main:.65,avenue:.65,boulevard:.5,expressway:.3},
  monthly:{depot:500000,fire:70000,hospital:2000000,station:600000,brigade:500000,school:100000,secondary:250000,park:20000},
- locks:{rowhouse:2,socialflat:2,farm:2,mill:2,factory:3,warehouse:3,riverport:3,youth:2,justicehub:2,court:3,crimecourt:5,probation:3,prison:4,jobcenter:4,hostel:2,hotel:3,luxury:4,temple:2,floating:2,tower:5,parking:3,pier:2,busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
+ locks:{rowhouse:2,socialflat:2,skystation:4,monorail:4,subway:5,airport:5,marina:5,farm:2,mill:2,factory:3,warehouse:3,riverport:3,youth:2,justicehub:2,court:3,crimecourt:5,probation:3,prison:4,jobcenter:4,hostel:2,hotel:3,luxury:4,temple:2,floating:2,tower:5,parking:3,pier:2,busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
  overlays:['walk','lamp','cctv','buried','pipe'],drain:{pipe:1,pump:15,pond:10,levee:5,tunnel:40},
  base:60,maximum:100,storm:80,repair:15000,relief:72,leakYears:30,fill:50000,
  threshold:10000,coverage:70,reward:50000000,flatSize:120,rangeLarge:24,rangeSecondary:40,
@@ -81,14 +81,20 @@ export const progress={names:['ชุมชน','ตำบล','อำเภอ'
 // Tourism: attractions pull tourists, lodging holds them, high season is Nov to Feb.
 export const tourism={rooms:{hostel:40,hotel:200,luxury:400} as Record<string,number>,
  roomPrice:{hostel:600,hotel:2500,luxury:9000} as Record<string,number>,
- attract:{temple:300,floating:600,tower:3000} as Record<string,number>,
+ attract:{temple:300,floating:600,tower:3000,marina:1500} as Record<string,number>,
  base:20,stay:2.5,occupancy:.8,spend:1500,seasonMonths:[10,11,0,1],seasonBoost:1.5,
  taxSoft:2,taxDrop:.15,ratingMin:1,ratingMax:5,ratingWeights:[.4,.3,.3],starBoost:.25,
  festivals:[
   {key:'songkran',month:3,day:13,revenue:30000000,need:{bin:4,police:60,clinic:50,bus:1}},
   {key:'loy',month:10,day:15,revenue:50000000,need:{bin:6,police:70,clinic:60,bus:2}},
   {key:'newyear',month:11,day:31,revenue:80000000,need:{bin:8,police:80,clinic:70,bus:3}}] as {key:string,month:number,day:number,revenue:number,need:Record<string,number>}[],
- alerts:[60,30],lowReadiness:.5,moodHit:3};
+ alerts:[60,30],airportBoost:.5,
+ rail:{radius:25,share:.12,landBoost:.15,fare:20,kinds:['skystation','monorail','subway']},
+ worldEvents:[
+  {key:'concert',month:1,day:14,revenue:300000000,level:5,need:{bin:10,police:80,clinic:70,bus:4}},
+  {key:'grandprix',month:10,day:22,revenue:900000000,level:6,need:{bin:14,police:85,clinic:75,bus:6}},
+  {key:'expo',month:0,day:10,revenue:3000000000,level:7,need:{bin:20,police:90,clinic:80,bus:10}}] as {key:string,month:number,day:number,revenue:number,level:number,need:Record<string,number>}[],
+lowReadiness:.5,moodHit:3};
 // Safety and justice: crime from conditions, then police, court, probation, prison, release.
 export const safety={base:10,dark:6,noSchool:5,noPolice:6,burden:5,cctvCut:.15,cctvMax:.45,youthCut:.2,youthMax:.4,youthRange:15,
  arrestBase:.25,arrestCover:.45,arrestCctv:.15,smallShare:.8,mediation:.3,mediationMax:.6,

@@ -9,10 +9,10 @@ export const categories: Category[] = [
   { id: "utilities", tools: ["water", "plant", "solar", "gas", "buried", "sewage", "pipe", "pump", "pond", "levee", "tunnel"] },
   { id: "waste", tools: ["bin", "truck", "transfer", "recycle", "burn", "dump"] },
   { id: "services", tools: ["police", "station", "fire", "brigade", "clinic", "hospital", "school", "secondary", "park", "cctv"] },
-  { id: "transit", tools: ["win", "busstop", "depot", "pier"] },
+  { id: "transit", tools: ["win", "busstop", "depot", "pier", "skystation", "monorail", "subway"] },
   { id: "industry", tools: ["farm", "mill", "factory", "warehouse", "riverport"] },
   { id: "justice", tools: ["justicehub", "youth", "court", "crimecourt", "probation", "prison", "jobcenter"] },
-  { id: "tourism", tools: ["temple", "floating", "tower", "hostel", "hotel", "luxury"] },
+  { id: "tourism", tools: ["temple", "floating", "tower", "marina", "hostel", "hotel", "luxury", "airport"] },
   { id: "estate", tools: ["flat", "market", "rowhouse", "socialflat", "parking"] },
 ];
 export const levelOf = (k: Tool) => b.locks[k as keyof typeof b.locks] || 1;

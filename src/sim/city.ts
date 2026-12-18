@@ -305,6 +305,14 @@ export function stats(s: City, analysis = report(s)) {
     0,
   );
   const commerce = tradeOf(s, shops);
+  const stations = Object.values(s.cells).filter((c) => tourism.rail.kinds.includes(c.kind)),
+    railFare = Math.round(
+      analysis.people
+        .filter((p) => stations.some((st) => Math.hypot(p.x - st.x, p.z - st.z) <= tourism.rail.radius))
+        .reduce((n, p) => n + p.size, 0) *
+        tourism.rail.share *
+        tourism.rail.fare,
+    );
   const income = Math.round((people * r.wage * s.rates[0]) / r.percent),
     business = Math.round(
       ((shops * r.sales * s.rates[1]) / r.percent) * (1 - penalty) * (1 + (1 - commerce.importShare) * tradeCfg.importMarkup) * (1 - (shock(s) ? eventsCfg.kinds.slowdown.cut! * (shock(s)!.prepared ? eventsCfg.prepCut : 1) : 0)),
@@ -364,12 +372,13 @@ export function stats(s: City, analysis = report(s)) {
     rent: lease.total,
     tourism: trip.income + trip.hotelTax,
     trade: commerce,
+    railFare,
     trip,
     leases: lease.list,
     interest,
     sign,
     burdened: analysis.burdened,
-    net: income + business + transit + lease.total + trip.income + trip.hotelTax + commerce.cityIncome - upkeep - interest,
+    net: income + business + transit + railFare + lease.total + trip.income + trip.hotelTax + commerce.cityIncome - upkeep - interest,
     mood,
     demand: demand(people, shops, s.rates, climate(s.hour).shift),
   };
@@ -504,7 +513,7 @@ export function step(s: City, hours: number): City {
     next.tourists = trail(s.tourists, after.trip.served);
     // Festivals: pay by readiness on the day, warn 60 and 30 days ahead.
     for (const f of festivals(next, outcome)) {
-      const spec = tourism.festivals.find((x) => x.key === f.key)!;
+      const spec = [...tourism.festivals, ...tourism.worldEvents].find((x) => x.key === f.key)!;
       if (f.left === 0) {
         const good = f.readiness >= tourism.lowReadiness,
           pay = Math.round(f.revenue * f.readiness);

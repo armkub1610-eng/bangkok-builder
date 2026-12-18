@@ -23,7 +23,7 @@ export function visitors(s: City, info: Info) {
     tax = s.hotel ?? 0,
     drop = Math.max(0, tax - k.taxSoft) * k.taxDrop,
     season = inSeason(s.hour),
-    arrivals = Math.round((k.base + pull) * (season ? k.seasonBoost : 1) * (rating / k.ratingMax) * (1 - drop) * (1 - baht(s.hour).shift * tradeCfg.baht.tourists)),
+    arrivals = Math.round((k.base + pull) * (season ? k.seasonBoost : 1) * (rating / k.ratingMax) * (1 - drop) * (1 - baht(s.hour).shift * tradeCfg.baht.tourists) * (count(s, ["airport"]).length ? 1 + k.airportBoost : 1)),
     capacity = Math.floor((rooms(s) * k.occupancy) / k.stay),
     served = Math.min(arrivals, capacity),
     nights = served * k.stay,
@@ -57,7 +57,7 @@ export function daysUntil(hour: number, month: number, day: number) {
   return 366;
 }
 export function festivals(s: City, info: Info) {
-  return k.festivals.map((f) => ({
+  return [...k.festivals, ...k.worldEvents.filter((w) => w.level <= s.level)].map((f) => ({
     key: f.key,
     left: daysUntil(s.hour, f.month, f.day),
     readiness: readiness(s, info, f.need),
