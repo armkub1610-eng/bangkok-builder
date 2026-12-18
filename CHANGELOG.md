@@ -1,5 +1,16 @@
 # Changelog
 
+## Phase 6 finished: beach, island, attractions, tour buses · 2026-12-18
+
+- 6 more city attractions: ถนนสตรีทฟู้ดยามค่ำ, ตลาดนัดสุดสัปดาห์, ถนนแบ็กแพ็คเกอร์, สนามมวย, สวนสนุกและสวนน้ำ, ศูนย์ประชุมนานาชาติ.
+- Sea and beach: ทางเดินไม้ป่าชายเลน, หาดทราย (place it on the coast or next to existing sand), ร้านค้าริมหาด, เรือเฟอร์รี่, สะพานข้ามทะเลไปเกาะ. Sand pulls tourists in proportion to beach cleanliness (the environment score) and is lost at one tile a year unless a mangrove walk or sea wall (levee) is within 3 tiles. News reports each loss.
+- New lodging: บังกะโลริมหาด and รีสอร์ตริมหาด count rooms only within 2 tiles of sand; พูลวิลล่าบนเกาะเทียน can be built on the island and counts rooms once a ferry or bridge exists. A bridge brings +30% tourists but lowers the city's star rating by 0.3 for crowding.
+- สถานีรถทัวร์นักท่องเที่ยว: +150 day-trip arrivals per station that spend money without needing rooms.
+- เทศกาลดนตรีริมหาด: ฿20 million for 3 days of double tourist arrivals (button in the tourism panel once there is sand).
+- New build errors in Thai: needs coast, needs beach, needs ferry.
+- Not built: real rail tracks and trains (stations only), a sea wall tool separate from the levee, a separate island map for ferries to sail to, the island music festival with its own readiness bar.
+- Tests: src/sim/beach.test.ts.
+
 ## Phase 5 finished: medals, challenges and the ending · 2026-12-18
 
 - New เหรียญและฉากจบ panel with 13 medals, each paying ฿2 million: first 1,000 people, 50,000 people, 10 and 100 rail stations, no debt, a full year with no flood, 1 million tourists a year, balance index 70, low crime, clean air before winter, 5 more below.

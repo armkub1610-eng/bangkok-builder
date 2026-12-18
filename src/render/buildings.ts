@@ -286,8 +286,14 @@ export function buildings(scene: T.Scene) {
                         ? "#5b6b8c"
                         : ["farm", "orchid", "shrimp", "mill", "factory", "textile", "carplant", "techoffice", "warehouse", "riverport", "railyard", "deepport", "cargo"].includes(c.kind)
                           ? "#c9a227"
-                          : ["skystation", "monorail", "subway", "airport", "marina"].includes(c.kind)
+                          : ["skystation", "monorail", "subway", "airport", "marina", "ferry", "bridge", "busstation"].includes(c.kind)
                             ? "#2f8fbf"
+                            : c.kind === "beach"
+                              ? "#e8d8a0"
+                              : ["mangrove", "beachshop", "bungalow", "resort", "poolvilla"].includes(c.kind)
+                                ? "#e58aa6"
+                                : ["streetfood", "weekend", "backpack", "boxing", "themepark", "conference"].includes(c.kind)
+                                  ? "#d9772b"
                     : c.kind === "police"
                       ? "#34428c"
                     : "#e04241",

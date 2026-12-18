@@ -495,7 +495,7 @@ export function hud(
     civic.draw(menu);
     if (menu === "advisors" && !el("data").contains(document.activeElement)) drawAdvisors(city, report(city), metrics);
     if (menu === "analytics" || menu === "calendar") drawAnalytics(menu, city, report(city), metrics);
-    if (menu === "tourism") drawTourism(city, report(city), metrics);
+    if (menu === "tourism") drawTourism(city, report(city), metrics, send);
     if (menu === "safety") drawSafety(city, report(city), metrics, send);
     if (menu === "trade") drawTrade(city, metrics, send);
     if (menu === "medals") drawMedals(city);

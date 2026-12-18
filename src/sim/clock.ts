@@ -1,6 +1,6 @@
 import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
-import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg, trade as tradeCfg } from "../config/balance";
+import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg, trade as tradeCfg, tourism as tourismCfg } from "../config/balance";
 import { borrow, repay, climate, renovate } from "./economy";
 import { visualAdvance } from "./model";
 import { plan as trafficPlan, tolls } from "./traffic";
@@ -187,6 +187,8 @@ self.onmessage = ({ data: d }) => {
   }
   if (d.deal && !(city.deal && city.deal > city.hour) && city.level >= 4 && (city.cash >= tradeCfg.dealCost || city.mode === r.free))
     city = { ...city, deal: city.hour + tradeCfg.dealYears * r.days * time.day, cash: city.mode === r.free ? city.cash : city.cash - tradeCfg.dealCost };
+  if (d.beachFest && city.hour >= (city.beachFest ?? 0) && Object.values(city.cells).some((c) => c.kind === "beach") && (city.cash >= tourismCfg.beach.fest.cost || city.mode === r.free))
+    city = { ...city, beachFest: city.hour + tourismCfg.beach.fest.days * time.day, cash: city.mode === r.free ? city.cash : city.cash - tourismCfg.beach.fest.cost };
   if (typeof d.green === "boolean") city = { ...city, greenBelt: d.green };
   if (d.law && !city.law && city.level >= finance.law.level) {
     if (city.cash >= finance.law.cost || city.mode === r.free) {
