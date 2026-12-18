@@ -170,7 +170,7 @@ export function landFn(s: City, flood = false) {
     dumps: Point[] = [];
   for (const c of Object.values(s.cells)) {
     if (c.kind === "park" || c.kind === "pond") parks.push([c.x, c.z]);
-    if (c.kind === "dump" || c.kind === "burn") dumps.push([c.x, c.z]);
+    if (c.kind === "dump" || c.kind === "burn" || c.kind === "factory") dumps.push([c.x, c.z]);
   }
   const near = (list: Point[], x: number, z: number, range: number) =>
     list.some(([a, c]) => Math.hypot(a - x, c - z) <= range);
@@ -242,7 +242,7 @@ export function report(s: City) {
           Number(bad("waste")) * a.trash -
           Number(bad("wire")) * a.wire -
           Number(bad("sewage")) * a.dirty -
-          Number(!!supply.count.gas || !!supply.count.dump) * a.pollution -
+          Number(!!supply.count.gas || !!supply.count.dump || !!supply.count.factory) * a.pollution -
           hazePenalty(s),
       ),
       a.basic +

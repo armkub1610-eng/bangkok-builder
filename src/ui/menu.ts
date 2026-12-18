@@ -10,6 +10,7 @@ export const categories: Category[] = [
   { id: "waste", tools: ["bin", "truck", "transfer", "recycle", "burn", "dump"] },
   { id: "services", tools: ["police", "station", "fire", "brigade", "clinic", "hospital", "school", "secondary", "park", "cctv"] },
   { id: "transit", tools: ["win", "busstop", "depot", "pier"] },
+  { id: "industry", tools: ["farm", "mill", "factory", "warehouse", "riverport"] },
   { id: "justice", tools: ["justicehub", "youth", "court", "crimecourt", "probation", "prison", "jobcenter"] },
   { id: "tourism", tools: ["temple", "floating", "tower", "hostel", "hotel", "luxury"] },
   { id: "estate", tools: ["flat", "market", "rowhouse", "socialflat", "parking"] },

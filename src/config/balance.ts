@@ -9,7 +9,7 @@ export const weights=[15,15,15,15,10,10,10,10]
 export const cityRules={
  starts:[[-12,9,12],[96,0,14],[-48,76,21]], roadHalf:9, zoom:25,
  funds:[100000000,50000000,20000000,0],hardDebt:10000000,free:3,
- prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
+ prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
  delay:7.5,capacity:[0,4,5,8],radius:6,footfall:20,undo:10,
  wage:400,sales:8000,roadAnnual:.01,policeMonthly:60000,clinicMonthly:100000,
  year:2026,days:365,month:30,april:3,homeValue:1500000,shopValue:3000000,
@@ -26,7 +26,7 @@ export const services={
  ranges:{police:8,fire:10,clinic:10,school:15,park:5,bin:8},
  minutes:{soi:1.5,road:1,main:.65,avenue:.65,boulevard:.5,expressway:.3},
  monthly:{depot:500000,fire:70000,hospital:2000000,station:600000,brigade:500000,school:100000,secondary:250000,park:20000},
- locks:{rowhouse:2,socialflat:2,youth:2,justicehub:2,court:3,crimecourt:5,probation:3,prison:4,jobcenter:4,hostel:2,hotel:3,luxury:4,temple:2,floating:2,tower:5,parking:3,pier:2,busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
+ locks:{rowhouse:2,socialflat:2,farm:2,mill:2,factory:3,warehouse:3,riverport:3,youth:2,justicehub:2,court:3,crimecourt:5,probation:3,prison:4,jobcenter:4,hostel:2,hotel:3,luxury:4,temple:2,floating:2,tower:5,parking:3,pier:2,busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
  overlays:['walk','lamp','cctv','buried','pipe'],drain:{pipe:1,pump:15,pond:10,levee:5,tunnel:40},
  base:60,maximum:100,storm:80,repair:15000,relief:72,leakYears:30,fill:50000,
  threshold:10000,coverage:70,reward:50000000,flatSize:120,rangeLarge:24,rangeSecondary:40,
@@ -106,6 +106,13 @@ export const events={smallEvery:14,bigPerYear:2,
   slowdown:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:true,hours:720,prep:4000000,cut:.2}
  } as Record<string,{months:number[],big:boolean,hours:number,prep:number,emergency?:boolean,penalty?:number,cost?:number,cut?:number}>,
  prepCut:.5,keep:20};
+// Trade: farms and mills make rice, factories and warehouses make goods, shops buy them. What the
+// city cannot supply is imported at +20%; the surplus is exported through a river port.
+export const trade={farm:{item:'rice',yield:25},mill:{capacity:200},factory:{item:'goods',yield:30},warehouse:{capacity:300},
+ demand:{rice:3,goods:2},price:{rice:40,goods:120},importMarkup:.2,rawShare:.5,harvestMonths:[10,11],harvestBoost:.3,
+ portFee:20,portCapacity:500,exportTax:.1,exportJobs:.02,
+ baht:{steps:[-.15,-.08,0,.08,.15],export:1,tourists:.5},
+ ppp:{years:10},items:['rice','goods']};
 export const finance={
  rentals:{
   market:{units:40,rent:3000,people:2000,radius:10},

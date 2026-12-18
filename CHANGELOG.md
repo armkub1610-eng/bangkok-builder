@@ -1,5 +1,16 @@
 # Changelog
 
+## Phase 4 part 2: production chains, trade, baht, PPP · 2026-12-18
+
+- New เกษตรและอุตสาหกรรม build tab: นาข้าว, โรงสี (L2), โรงงาน, คลังสินค้า, ท่าเรือแม่น้ำ (L3). Farms make rice (a mill is needed or the rice loses half its value; the Nov-Dec harvest gives +30%; a flood destroys the crop). Factories make goods; a warehouse is needed to export them.
+- Shops need rice and goods. What the city cannot supply is imported at +20% cost. The surplus is exported through a river port, which pays the city an export tax and a fee per unit. Local supply raises shop income up to +20%, and factories pollute (lower environment score and land value nearby).
+- New ดุลการค้า screen: per item made, needed, imported, exported, costs and income, daily trade balance, and what the city earns.
+- Baht exchange events each quarter (a pure function of the date): a strong baht makes imports cheaper and exports and tourists fewer; a weak baht does the opposite.
+- PPP: from level 4 the city can hand its toll roads to a private company for 10 years of toll income paid up front, and stops collecting tolls.
+- Numbers in balance `trade`. Old saves load.
+- Not built yet: trucks and boats moving the goods on the roads (so no traffic effect yet), the other import channels (rail, deep sea port, air cargo), sister-city deals, fisheries, orchids, textiles, car parts, digital exports, green-belt zoning.
+- Tests: src/sim/trade.test.ts.
+
 ## Phase 7: safety, justice and disasters · 2026-12-18
 
 - Crime now comes from city conditions: dark streets, no school, no police coverage and rent burden raise it; CCTV and youth centres cut it. Only icons and numbers, no violent imagery.
