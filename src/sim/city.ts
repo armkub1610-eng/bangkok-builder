@@ -32,7 +32,7 @@ import { tourismText, safetyText, medalText } from "../i18n/th";
 import { visitors, trail, festivals, validTourism, erode } from "./tourism";
 import { promote, popularity, sample, trim, validProgress, type Sample, type Election } from "./progress";
 import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
-import { scorecard, dayOfGovernor, grant, closeYear, validGovernor, type Governor } from "./governor";
+import { scorecard, dayOfGovernor, grant, closeYear, validGovernor, growthBlock, verdictOf, type Governor, type Verdict } from "./governor";
 import { labour } from "./progress";
 import { governorText } from "../i18n/th";
 import {
@@ -127,6 +127,7 @@ export function create(start = 0, mode = 1, guide = true, open = false) {
     news: undefined as News[] | undefined,
     weekPeople: undefined as number | undefined,
     governor: undefined as Governor | undefined,
+    verdict: undefined as Verdict | undefined,
   };
 }
 export type City = ReturnType<typeof create>;
@@ -504,6 +505,15 @@ export function step(s: City, hours: number): City {
         m.people >= r.footfall
           ? 3
           : 2;
+    // Growth order: jobs first, then health, safety and schools, before each higher tier.
+    if (c.kind === "home" && tier > c.tier && tier > 1) {
+      const streets = frontage(s, c),
+        has: Record<string, boolean> = { jobs: true };
+      for (const need of ["clinic", "police", "school"]) has[need] = streets.some((n) => analysis.maps[need].has(key(n.x, n.z)));
+      let reach = Math.max(c.tier, 1);
+      while (reach < tier && !growthBlock(reach, has, m.people)) reach++;
+      tier = reach;
+    }
     // Households that cannot afford the rent stop upgrading and slowly move out.
     if (late.has(k)) {
       if (tier > c.tier) tier = c.tier;
@@ -606,10 +616,12 @@ export function step(s: City, hours: number): City {
       next.polls = trim(s.polls, pop, progress.poll.keep);
     }
     if (dayNo > 0 && dayNo % (progress.poll.electionYears * r.days) === 0) {
-      const pop = popularity(after.mood, balance.index),
-        won = pop >= progress.poll.win;
+      // The vote is on the governor scorecard; the pass mark depends on the difficulty.
+      const verdict = verdictOf(s.mode, scorecard(next, outcome, after).approval, dayNo),
+        pop = verdict.approval,
+        won = verdict.won;
       next.elections = trim(s.elections, { day: dayNo, won, popularity: pop } as Election, 50);
-      if (won && s.mode !== r.free) next.cash += progress.poll.prize;
+      if (s.mode !== r.free) next.verdict = verdict;
       if (!won) next.budget = undefined;
       next.news = keep(next.news, [{ day: dayNo, paper: 1, text: won ? "ผลเลือกตั้ง: ผู้ว่าฯ ได้ไปต่อ คะแนนนิยม " + pop + "%" : "ผลเลือกตั้ง: ผู้ว่าฯ คะแนนนิยม " + pop + "% งบประมาณถูกสภารีเซ็ตเป็น 100%" }]);
     }

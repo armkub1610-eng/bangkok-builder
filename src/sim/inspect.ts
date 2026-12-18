@@ -1,4 +1,5 @@
 import { cityRules as r } from "../config/balance";
+import { growthBlock } from "./governor";
 import { climate } from "./economy";
 import { demand, type Cell, type City, stats } from "./city";
 import {
@@ -30,6 +31,14 @@ export type Reason =
   | "services"
   | "delay"
   | "connect";
+function stalled(s: City, c: Cell, a: ReturnType<typeof report>, people: number) {
+  const streets = frontage(s, c),
+    has: Record<string, boolean> = {
+      jobs: Object.values(s.cells).some((b) => b.kind === "shop" && b.tier && Math.hypot(c.x - b.x, c.z - b.z) <= r.radius),
+    };
+  for (const need of ["clinic", "police", "school"]) has[need] = streets.some((n) => a.maps[need].has(n.x + "," + n.z));
+  return growthBlock(c.tier, has, c.tier === 1 ? Infinity : people);
+}
 function vacancy(
   s: City,
   c: Cell,
@@ -60,6 +69,8 @@ function vacancy(
 }
 export type Info = {
   reason?: Reason;
+  // What a home still lacks before the next tier (growth order).
+  stall?: string;
   look: Look;
   people: number;
   jobs: number;
@@ -86,6 +97,7 @@ export function inspect(
   return {
     look: l,
     reason: l === "empty" ? vacancy(s, c, analysis, m) : undefined,
+    stall: c.kind === "home" && c.tier > 0 && c.tier < 3 ? stalled(s, c, analysis, m.people) : undefined,
     people,
     jobs: shopLike ? r.shopJobs : 0,
     incomeTax: Math.round((people * r.wage * s.rates[0]) / r.percent),

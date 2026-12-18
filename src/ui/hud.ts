@@ -5,6 +5,8 @@ import { civicText as ct, trafficText as tt } from "../i18n/th";
 import { trafficPanel } from "./traffic";
 import { territory } from "../render/territory";
 import { isOpen } from "../sim/territory";
+import { scorecard, kpis, passMark, electionIn, lastYear, retryFine } from "../sim/governor";
+import { governorText as gt } from "../i18n/th";
 import { financePanel } from "./finance";
 import { insightPanel } from "./insight";
 import { analyticsPanel } from "./analytics";
@@ -140,6 +142,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   const cash = () => (city.mode === r.free ? t.unlimited : money(city.cash));
   root.innerHTML = `<header><b>◈ ${th.areas[r.starts[city.start][2]]}</b><span id="clock"></span><nav>${time.speeds.map((n) => button("speed" + n, n ? n + "×" : th.pause)).join("")}${button("speedCycle", "")}</nav>${button("cash", cash())}${button("pop", "")}${button("menu", "☰ <span>" + t.menu + "</span>")}</header>
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
+ <button hidden id="term"></button><div hidden id="verdict"></div>
  <section hidden id="panel"></section><section hidden id="drawer"></section><div id="toast" hidden></div><div id="tip" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
  <footer>${button("demolish", "<i>🧹</i> " + t.tools.demolish)}${button("undo", "↶ <span>" + t.undo + "</span>")}${button("center", "⌖")}${button("buildMenu", "<i>🏗</i> " + mt.title)}${button("infoMenu", "📊 <span>" + mt.info + "</span>")}${button("roadQuick", "<i>🛣</i> " + th.roadQuick)}${button("home", "<i>🏠</i> " + t.tools.home)}${button("shop", "<i>🏪</i> " + t.tools.shop)}</footer>
@@ -801,6 +804,33 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     rails.set(city);
     details();
     const n = stage(city, metrics);
+    // Last year of the term: countdown and the six results. After the vote: the result and the choice.
+    const dayNow = Math.floor(city.hour / time.day),
+      strip = el("term"),
+      showTerm = city.mode !== r.free && !city.verdict && lastYear(dayNow);
+    strip.hidden = !showTerm;
+    if (showTerm) {
+      const card = scorecard(city, info, metrics);
+      strip.innerHTML = gt.countdown.replace("{days}", String(electionIn(dayNow))).replace("{now}", String(card.approval)).replace("{need}", String(passMark(city.mode))) +
+        "<span>" + kpis.map((k) => "<i" + (card.scores[k] < passMark(city.mode) ? ' class="low"' : "") + ">" + gt.kpi[k] + " " + card.scores[k] + "</i>").join("") + "</span>";
+    }
+    const box = el("verdict"),
+      v = city.verdict,
+      vid = v ? v.day + "" + v.won : "";
+    if (vid !== box.dataset.id) {
+      box.dataset.id = vid;
+      box.hidden = !v;
+      if (v) {
+        if (speed) send(0);
+        const fill = (s: string, m = 0) => s.replace("{now}", String(v.approval)).replace("{need}", String(v.need)).replace("{money}", money(m));
+        box.innerHTML = "<article><h2>" + (v.won ? gt.wonTitle : gt.lostTitle) + "</h2><p>" + fill(v.won ? gt.wonText : gt.lostText, progressTable.poll.prize) + "</p>" +
+          (v.won ? button("termAccept", gt.wonButton) : button("termRetry", fill(gt.retryButton, retryFine(city.cash))) + button("termSandbox", gt.sandboxButton)) + "</article>";
+        for (const [id, choice] of [["termAccept", "accept"], ["termRetry", "retry"], ["termSandbox", "sandbox"]]) {
+          const b = document.getElementById(id);
+          if (b) b.onclick = () => send({ term: choice });
+        }
+      }
+    }
     el("cash").textContent = cash();
     el("pop").textContent =
       metrics.people + " " + t.people + " · ☺ " + metrics.mood;

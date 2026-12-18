@@ -1,4 +1,5 @@
-import { progress as p } from "../config/balance";
+import { progress as p, cityRules as r, services as sv, world as w } from "../config/balance";
+import { district } from "./land";
 import type { City, Cell } from "./city";
 import { labour } from "./progress";
 
@@ -25,15 +26,68 @@ const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 // Results before any complaint-letter penalty. `parts` are the city-wide happiness parts
 // (housing, work, commute, environment, safety, health, education, leisure).
-export function rawScores(people: number, shops: number, output: number, parts: number[]): Scores {
+// `strain` (0 to 1) is the share of jobs that industry cannot fill: it cuts income and adds pollution.
+export function rawScores(people: number, shops: number, output: number, parts: number[], strain = 0): Scores {
+  const dirt = strain * g.work.pollution;
   return {
-    income: people ? clamp((100 * output) / people / g.incomeTarget) : 0,
+    income: people ? clamp(((100 * output) / people / g.incomeTarget) * (1 - strain * g.work.outputLoss)) : 0,
     jobs: people ? clamp(100 - labour(people, shops).unemployment) : 0,
     safety: clamp(parts[4] ?? 0),
-    health: clamp(parts[5] ?? 0),
+    health: clamp((parts[5] ?? 0) - dirt),
     education: clamp(parts[6] ?? 0),
-    clean: clamp(parts[3] ?? 0),
+    clean: clamp((parts[3] ?? 0) - dirt),
   };
+}
+// Workers and jobs in each district. Jobs are shops plus industry; a district is "short" when
+// industry asks for more workers than live there (with some slack), and "idle" when workers
+// outnumber jobs.
+export type Work = { district: number; workforce: number; jobs: number; industry: number; excess: number; state: "short" | "idle" | "even" };
+export function districtWork(cells: Record<string, Cell>): Work[] {
+  const rows = new Map<number, { people: number; jobs: number; industry: number }>();
+  for (const c of Object.values(cells)) {
+    const people = c.kind === "home" ? r.capacity[c.tier] : c.kind === "flat" && c.tier ? sv.flatSize / 4 : 0,
+      shop = (c.kind === "shop" && c.tier) || (c.kind === "home" && c.tier === 3) ? r.shopJobs : (r.retail[c.kind] ?? 0) * r.shopJobs,
+      industry = g.work.jobs[c.kind] ?? 0;
+    if (!people && !shop && !industry) continue;
+    const d = district(c.x + 0.5, c.z + 0.5),
+      row = rows.get(d) ?? { people: 0, jobs: 0, industry: 0 };
+    row.people += people;
+    row.jobs += shop + industry;
+    row.industry += industry;
+    rows.set(d, row);
+  }
+  return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([d, row]) => {
+    const workforce = Math.round(row.people * p.labour.share),
+      excess = Math.min(row.industry, Math.max(0, Math.round(row.jobs - workforce * (1 + g.work.slack))));
+    return { district: d, workforce, jobs: row.jobs, industry: row.industry, excess, state: excess > 0 ? "short" : row.jobs < workforce ? "idle" : "even" };
+  });
+}
+export function strainOf(work: Work[]) {
+  const jobs = work.reduce((n, x) => n + x.jobs, 0);
+  return jobs ? Math.min(1, work.reduce((n, x) => n + x.excess, 0) / jobs) : 0;
+}
+// Growth order: the first thing a home still lacks before it can reach the next tier.
+export function growthBlock(tier: number, has: Record<string, boolean>, people = Infinity) {
+  if (people < g.growthFrom) return undefined;
+  return (g.growth[tier + 1] ?? []).find((need) => !has[need]);
+}
+// Elections: approval needed by difficulty, days left, the result, and what the player chooses after.
+export type Verdict = { day: number; won: boolean; approval: number; need: number };
+export const passMark = (mode: number) => g.election.pass[mode] ?? g.election.pass[1];
+const term = p.poll.electionYears * r.days;
+export const electionIn = (day: number) => term - (day % term);
+export const lastYear = (day: number) => electionIn(day) <= r.days;
+export const verdictOf = (mode: number, approval: number, day: number): Verdict => ({ day, won: approval >= passMark(mode), approval, need: passMark(mode) });
+export const retryFine = (cash: number) => Math.max(g.election.fineMin, Math.round(Math.max(0, cash) * g.election.fineShare));
+// accept: take the prize and serve again. retry: pay the fine and start the term again.
+// sandbox: keep the city and play on without money limits or elections.
+export function settle(s: City, choice: "accept" | "retry" | "sandbox"): City {
+  const v = s.verdict;
+  if (!v) return s;
+  const done = { ...s, verdict: undefined };
+  if (v.won) return { ...done, cash: s.cash + p.poll.prize };
+  if (choice === "sandbox") return { ...done, mode: r.free };
+  return { ...done, cash: s.cash - retryFine(s.cash) };
 }
 // Temples and parks add a little approval on top of the six results.
 export const bonusOf = (cells: Record<string, Cell>) =>
@@ -45,13 +99,15 @@ export const penalised = (raw: Scores, gov?: Governor): Scores =>
 
 type Totals = { people: number; shops: number; output: number };
 export function scorecard(s: City, info: { parts: number[] }, m: Totals) {
-  const raw = rawScores(m.people, m.shops, m.output, info.parts),
+  const work = districtWork(s.cells),
+    raw = rawScores(m.people, m.shops, m.output, info.parts, strainOf(work)),
     scores = penalised(raw, s.governor),
     bonus = bonusOf(s.cells),
     week = s.governor?.week;
   return {
     raw,
     scores,
+    work,
     bonus,
     approval: approvalOf(scores, bonus),
     // +1 rising, -1 falling, 0 steady, against the snapshot taken up to a week ago.
@@ -107,6 +163,8 @@ export const weakest = (scores: Scores, count = 3) => [...kpis].sort((a, b) => s
 
 export function validGovernor(s: { governor?: unknown }) {
   const gov = s.governor as Governor | undefined;
+  const v = (s as { verdict?: Verdict }).verdict;
+  if (v !== undefined && !(v && typeof v === "object" && Number.isFinite(v.day) && typeof v.won === "boolean" && Number.isFinite(v.approval) && Number.isFinite(v.need))) return false;
   if (gov === undefined) return true;
   if (!gov || typeof gov !== "object" || Array.isArray(gov)) return false;
   const num = (n: unknown, hi = 100) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= hi,
