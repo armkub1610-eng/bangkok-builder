@@ -1,3 +1,4 @@
+import {modelFleet} from "./models"
 import * as T from "three";
 import { traffic as k, time } from "../config/balance";
 import type { City, Point } from "../sim/city";
@@ -35,7 +36,7 @@ const num = (x: number, z: number) => ((x + 512) << 10) | (z + 512);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 export function trafficView(scene: T.Scene) {
-  const box = new T.BoxGeometry();
+  const fleet=modelFleet(scene);const box = new T.BoxGeometry();
   const tint = new T.InstancedMesh(
     box,
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }),
@@ -104,7 +105,7 @@ export function trafficView(scene: T.Scene) {
   }
   return {
     set(s: City, p: Plan, rain: boolean) {
-      city = s;
+      city = s;fleet.set(s);
       plan = p;
       storm = rain;
       bucket = NaN;
@@ -125,6 +126,7 @@ export function trafficView(scene: T.Scene) {
     },
     // The visual clock (hours) decides demand and moves the vehicles; paused means no movement.
     frame(vhour: number, _dt: number, camera: T.Camera) {
+      const detailed=quality>0&&!saver&&body.visible;fleet.frame(camera,vhour,detailed);fleet.cars.begin();
       const dv = last === undefined ? 0 : clamp(vhour - last, 0, 0.5);
       last = vhour;
       const b = Math.floor((vhour % time.day) * 4);
@@ -166,6 +168,7 @@ export function trafficView(scene: T.Scene) {
         const [w, hgt, len] = dims[g.kind],
           far = camera.position.distanceTo(pos) > k.vehicles.dotDistance,
           grow = fade(g.p, g.path.length);
+        if(detailed&&!far&&g.kind==='car'&&fleet.cars.put(pos.x,.1,pos.z,Math.atan2(dx,dz),grow))continue
         size.set(far ? 0.3 : w, far ? 0.3 : hgt, far ? 0.3 : len).multiplyScalar(grow);
         pos.y = size.y / 2 + 0.1;
         quat.setFromAxisAngle(up, Math.atan2(dx, dz));
@@ -185,7 +188,7 @@ export function trafficView(scene: T.Scene) {
         );
         i++;
       }
-      body.count = i;
+      fleet.cars.end();body.count = i;
       body.instanceMatrix.needsUpdate = true;
       if (body.instanceColor) body.instanceColor.needsUpdate = true;
     },
