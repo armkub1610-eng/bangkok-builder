@@ -40,6 +40,17 @@ Suggested split (one PR each, game playable after each):
 7. Balance pass: use `scripts/balance.mjs` and the pacing target above, then run the whole test suite.
 8. Console warnings: load the live site and the dev server, fix every warning.
 
+## Known gameplay issue to fix first (reported by the player)
+
+A zoned empty lot shows only "ที่ว่างรอสร้าง · รอความต้องการ" in the building info panel, whatever the real reason. The player cannot tell why a house does not appear. The causes, in the order `step()` in `src/sim/city.ts` checks them:
+
+1. No road touches the lot (the cell is reset to empty each tick).
+2. No power or no water (also shown by the red "!" markers on the map).
+3. Demand for that zone is 0. Home demand = `baseDemand + min(15, jobs - people) / 4 - tax * taxPenalty - baht shift`, where `jobs = shops * shopJobs`. A city with 755 people and few shops has far fewer jobs than people, so home demand falls to 0 and no new houses appear. Shop demand works the other way round.
+4. Delay: after demand returns the building appears after `cityRules.delay`.
+
+To do: make `src/sim/inspect.ts` (`inspect`) and `src/ui/info.ts` return the specific reason for an empty zoned lot (no road, no power, no water, demand 0 because jobs are short so build shops, demand 0 because tax is high) in Thai from `src/i18n/th.ts` (`buildingText`), with one suggested action. Add a Vitest test per reason. The same panel is the best place for the hint, because the player taps the lot to ask "why not".
+
 ## Hard rules (from AGENTS.md)
 
 - All UI text Thai (Noto Sans Thai), strings only in `src/i18n/th.ts`; currency THB.
