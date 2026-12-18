@@ -103,3 +103,28 @@ test("old saves load and bad progress fields are rejected", () => {
   expect(validProgress({ polls: Array(99).fill(1) })).toBe(false);
   expect(validProgress({ history: [{ day: 1, people: 2, mood: 500, index: 3, cash: 1 }] })).toBe(false);
 });
+
+import { labour, growth } from "./progress";
+import { cityRules as rules, progress as pc } from "../config/balance";
+test("unemployment is the share of the workforce without a job", () => {
+  expect(labour(0, 0).unemployment).toBe(0);
+  const short = labour(1000, 10);
+  expect(short.workforce).toBe(Math.round(1000 * pc.labour.share));
+  expect(short.jobs).toBe(10 * rules.shopJobs);
+  expect(short.unemployment).toBeCloseTo((1 - short.jobs / short.workforce) * 100, 1);
+  // More jobs than workers: nobody is unemployed.
+  expect(labour(100, 100).unemployment).toBe(0);
+  // A mall employs like many shops, so adding one lowers unemployment.
+  expect(labour(1000, 10 + rules.retail.mallmid).unemployment).toBeLessThan(short.unemployment);
+});
+test("growth compares output with an earlier sample and scales to a year", () => {
+  const h = (day: number, output?: number) => ({ day, people: 1, mood: 50, index: 50, cash: 0, output });
+  expect(growth(undefined, 100, 10)).toBeUndefined();
+  // Old saves have samples without output.
+  expect(growth([h(0)], 100, 10)).toBeUndefined();
+  expect(growth([h(0, 100)], 110, rules.days)).toEqual({ rate: 10, days: rules.days });
+  expect(growth([h(0, 100)], 90, rules.days)?.rate).toBe(-10);
+  expect(growth([h(0, 100)], 100, 7)).toEqual({ rate: 0, days: 7 });
+  // A huge jump in a young city is capped, not compounded into nonsense.
+  expect(growth([h(0, 1)], 1e9, 7)?.rate).toBe(pc.labour.growthCap);
+});

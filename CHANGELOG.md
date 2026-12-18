@@ -1,5 +1,57 @@
 # Changelog
 
+## Free-mode saves with negative cash load again · 2026-12-18
+
+- A free-mode city whose cash had dropped below zero was rejected on load and the game went back to the start screen. Free mode now accepts any finite cash; other modes are unchanged.
+- Added `docs/PROMPT-visual.md` (prompt for continuing the visual work) and in-game screenshots in `docs/progress/`.
+
+## Convenience store, malls and economy figures · 2026-12-18
+
+- New build category "ค้าปลีกและห้าง" with three buildings the player places directly: convenience store (฿2M), small mall (฿30M, city level 2) and medium mall (฿90M, city level 4). Each has its own look: striped fascia and parked motorbikes on the store; glass atrium, entrance canopy, advert screens and a lit rooftop sign on the malls; a glass corner tower on the medium mall. All names are invented.
+- They trade and employ like 3, 14 and 36 small shops (`cityRules.retail`), so they raise jobs, housing demand and business tax through the existing formulas.
+- Analytics panel has a new "เศรษฐกิจ" section: unemployment rate, jobs against workforce, jobs from retail, daily output and growth, with an output chart. Workforce is 62% of residents; jobs are shops × 12.
+- Growth is the plain change in daily output against the sample a year back (or the oldest one in a younger city, labelled with the number of days), capped at ±999%. History samples now store output; old saves load unchanged and show "waiting for data" until the next weekly sample.
+- Not done: each mall is one tile, the large mall from the reference image is not built, and unemployment does not yet feed happiness or crime.
+
+## Pictures in the build menu · 2026-12-18
+
+- Every button in the build menu now shows a small picture of the building it makes, drawn with the same code as the city so it always matches. Roads show a short stretch; add-ons (lamp, walkway, pipe) show on a road.
+- Pictures are drawn once when a category is first opened and then kept.
+
+## Trains on the rail and boats on the river · 2026-12-18
+
+- Three-car trains now run on the elevated rail. Each connected line that joins at least two stations gets one train per 12 track tiles, shuttling end to end. Windows light up at night.
+- Long-tail boats with striped canopies and orange-striped express boats run the river in both directions, with wakes. 4, 9 or 14 boats by quality preset; battery saver halves them.
+- Both follow the visual clock, so they stop when the game is paused. Route finding is a pure function (`lines` in `src/sim/rail.ts`) with a test.
+- Not done: trains do not stop at stations, branch lines only run trains on their longest route, boats pass under bridges without slowing.
+
+## Billboards and LED screens · 2026-12-18
+
+- One tower podium in three carries an LED screen and one tower in four a large billboard on its front or side wall. They are self-lit and glow at night.
+- 12 adverts with invented brands and slogans (`th.ts adWords`), painted once into a shared atlas, so all screens are one draw call.
+- Not done: screens do not change adverts over time, and there are no free-standing billboards beside roads.
+
+## Night lights and neon · 2026-12-18
+
+- Tower glass keeps a faint blue glow after dark instead of turning black between lit rooms.
+- Lit rooms now vary: mostly warm, some cool white offices and a few blue TV glows.
+- Neon: a tube under every shop sign, a glowing band on tower podiums, roof-line outlines on half the towers and a corner tube on a quarter. One tower in three carries a lit rooftop sign with a fictional name.
+- Street lamps throw a warm pool on dry roads at night (medium and high quality); before, the road only lit up when wet.
+- Values live in `balance.ts visual.night`. Not done: LED screens and billboards, neon in the low quality preset is unchanged (it is cheap, so it stays on).
+
+## Aerial haze and reflective glass · 2026-12-18
+
+- Distant towers now fade towards a pale horizon colour (aerial haze). The haze is thicker at sunset, in rain and on PM2.5 days, and eases off as the drone climbs so the whole-city view stays clear.
+- Tower glass reflects the sky: glass is metallic and smooth, lit by the HDR sky already loaded on medium and high quality. On low quality there is no sky map, so glass stays flat.
+- Values live in `balance.ts visual.haze` and `visual.glass`.
+- Known: at night the glass is nearly black between lit windows.
+
+## Tower variety · 2026-12-18
+
+- Towers, hotels and offices no longer share one blue glass look. Each picks one of 7 facades from its position (blue, green, bronze, pale sky and charcoal glass, beige concrete grid, white residential), plus its own footprint, setbacks and crown (plant room, spire, stepped pyramid or helipad roof). Tower height now ranges from 12 to 27 storeys.
+- Glass and frame layers are tinted per instance, so the variety adds no draw calls.
+- Not done yet from the reference comparison: aerial haze, moving trains, river boats, stronger night windows and neon.
+
 ## Unique fictional shop names · 2026-12-18
 
 - Every independent shop now has its own name built from Thai prefix, middle and suffix words (over 110,000 combinations), stable per position so saves always show the same sign. Roughly one shop in nine is a franchise of one of two fictional convenience chains, and a chain keeps the same name in every branch.

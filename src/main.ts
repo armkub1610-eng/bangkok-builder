@@ -108,6 +108,7 @@ function start(city: import("./sim/city").City) {
     controls.photo,
   );
   controls.reset();
+  const hazeTint = new T.Color("#e8eef2");
   const night = new T.Color("#484778"),
     day = new T.Color("#abe0f5"),
     sunset = new T.Color("#ffab77");
@@ -149,11 +150,15 @@ function start(city: import("./sim/city").City) {
     ui.weather.frame(target, hour, light, ui.saving() ? 0 : quality);
     const haze = ui.weather.haze,
       rain = ui.weather.wet;
-    fog.density = haze ? 0.015 : rain ? 0.012 : 0.0055;
+    // Aerial haze: far towers fade towards the horizon colour. The density eases off as the
+    // drone climbs so the whole-city view stays readable.
+    const reach = Math.min(1, v.haze.near / Math.max(1, camera.position.distanceTo(target)));
+    fog.density =
+      (haze ? v.haze.smog : rain ? v.haze.wet : v.haze.clear + v.haze.dusk * warm) * reach;
     if (haze || rain) sky.lerp(new T.Color(haze ? "#c6aa8b" : "#7d92a6"), 0.55);
     sun.target.position.copy(target);
     sun.castShadow = !ui.saving() && quality > 0 && light > 0.1 && !rain;
-    fog.color.copy(sky);
+    fog.color.copy(sky).lerp(hazeTint, v.haze.tint * light);
     ambient.intensity = 1.12 + light * 0.62;
     ambient.color.copy(night).lerp(day, 0.38 + 0.62 * light);
     sun.intensity = 0.3 + light * 2.45;
