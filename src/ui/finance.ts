@@ -1,7 +1,7 @@
 import { financeText as t, ui } from "../i18n/th";
 import { finance as f, cityRules as r } from "../config/balance";
 import type { City, Tool, stats as statsFn } from "../sim/city";
-import { buyable, landPrice } from "../sim/territory";
+import { buyable, landPrice, isOpen } from "../sim/territory";
 import { climate, loanLimit, loanRate, outstanding, rating, worn, renovationCost } from "../sim/economy";
 
 type Metrics = ReturnType<typeof statsFn>;
@@ -109,7 +109,7 @@ export function financePanel(
     const next = buyable(city),
       price = landPrice(city);
     html += "<h3>" + t.parcels + "</h3><p>" + t.parcelHelp + "</p>" +
-      (next.length
+      (isOpen(city) ? "<p>" + t.parcelOpen + "</p>" : next.length
         ? next.map((d) => '<button data-parcel="' + d + '"' + (city.cash < price ? " disabled" : "") + ">" + t.parcel + " " + (d + 1) + " · " + money(price) + "</button>").join("")
         : "<p>" + t.parcelDone + "</p>");
     html += "<h3>" + t.land + "</h3><p>" + t.landHelp + "</p>" +

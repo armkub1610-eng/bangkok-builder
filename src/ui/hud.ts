@@ -4,6 +4,7 @@ import { civicPanel } from "./civic";
 import { civicText as ct, trafficText as tt } from "../i18n/th";
 import { trafficPanel } from "./traffic";
 import { territory } from "../render/territory";
+import { isOpen } from "../sim/territory";
 import { financePanel } from "./finance";
 import { insightPanel } from "./insight";
 import { analyticsPanel } from "./analytics";
@@ -75,6 +76,8 @@ export function launch(start: (s: City) => void) {
     options(t.starts) +
     '</select><select id="mode">' +
     options(t.modes) +
+    '</select><select id="area">' +
+    options(t.areaModes) +
     '</select><label><input type="checkbox" id="guide" checked> ' +
     t.guide +
     "</label>" +
@@ -87,6 +90,7 @@ export function launch(start: (s: City) => void) {
         +el<HTMLSelectElement>("site").value,
         +el<HTMLSelectElement>("mode").value,
         el<HTMLInputElement>("guide").checked,
+        el<HTMLSelectElement>("area").value === "0",
       ),
     );
 }
@@ -653,12 +657,15 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
           button("photo",th.photo)+button("audio",audio.enabled?th.mute:th.sound)+button("battery", th.battery) + '<p id="fps"></p>' +
           button("island", th.go) +
           button("return", t.center) +
+          (isOpen(city) ? "" : button("openmap", t.openMap)) +
           "<p>" +
           th.help +
           "</p><p>" +
           th.touch +
           "</p>",
       );
+      const opener = document.getElementById("openmap");
+      if (opener) opener.onclick = () => { if (confirm(t.openMapConfirm)) { send({ openmap: true }); panel(""); } };
       installButton(el('install'));el('audio').onclick=async(e)=>{const btn=e.currentTarget as HTMLElement;try{btn.textContent=await audio.toggle()?th.mute:th.sound}catch{notify(th.audioFailed)}}
  el("q"+quality).classList.add("on");el("battery").classList.toggle("on", battery);
       el("battery").onclick = () =>
@@ -830,6 +837,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
       const now = performance.now();
       flow.frame(vhour, Math.min(100, now - (frameAt || now)), camera);
       rails.frame(vhour, quality, battery);
+      shade.frame(camera.position.y);
       frameAt = now;
       if (menu === "traffic" && now - shown > 1500) {
         shown = now;

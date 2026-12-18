@@ -1,6 +1,7 @@
 // World lengths in tiles, camera angles in radians.
 // Buying more districts: price of the next one = base x growth^(districts already bought) x (1 + level x levelShare).
-export const territory={base:30000000,growth:1.55,levelShare:.15}
+// waterTools may stand on a water tile that touches land; labels: district names fade in between these camera heights.
+export const territory={base:30000000,growth:1.55,levelShare:.15,waterTools:['bridge','pier','ferry','marina'] as string[],labels:{near:60,far:130,alpha:.6,width:30,lift:1}}
 export const world={size:240,district:48,start:12,riverWidth:10,canalWidth:2.4,coast:85,islandX:42,islandZ:101,seed:726,river:[12,17,5,8],west:[-12,4,11],east:[14,5,14],shore:[5,18,2,5],islandRadius:[14,8],texture:2048,homeX:7}
 export const view={portraitFit:0.66,near:2,far:425,initial:71,pitch:0.78,yaw:0.38,fov:45,minPitch:0.16,maxPitch:1.51,turn:0.006,pan:0.85,wheel:0.001,ratios:[0.8,1.35,2],batteryFps:30,lod:140}
 // Housing, jobs, travel, environment, safety, health, education, leisure.

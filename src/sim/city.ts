@@ -48,7 +48,8 @@ import {
 } from "./economy";
 import { plan as trafficPlan, fares, tolls } from "./traffic";
 import { terrain, district } from "./land";
-import { owns } from "./territory";
+import { owns, isOpen } from "./territory";
+import { territory as landRules } from "../config/balance";
 export type Tool = keyof typeof r.prices;
 export type Point = [number, number];
 export type Cell = {
@@ -73,7 +74,7 @@ export const around = (x: number, z: number): Point[] => [
   [x, z - 1],
   [x, z + 1],
 ];
-export function create(start = 0, mode = 1, guide = true) {
+export function create(start = 0, mode = 1, guide = true, open = false) {
   const [cx, cz] = r.starts[start],
     cells: Record<string, Cell> = {};
   for (let x = cx - r.roadHalf; x <= cx + r.roadHalf; x++)
@@ -100,6 +101,7 @@ export function create(start = 0, mode = 1, guide = true) {
     loanBook: undefined as Loan[] | undefined,
     budget: undefined as Record<string, number> | undefined,
     owned: undefined as number[] | undefined,
+    open: (open || undefined) as boolean | undefined,
     billboards: undefined as boolean | undefined,
     law: undefined as boolean | undefined,
     hotel: undefined as number | undefined,
@@ -171,6 +173,17 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
     [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]].some(([i, j]) =>
       ["river", "canal", "sea"].includes(terrain(i + 0.5, j + 0.5)),
     );
+  // Land takes every tool. Water takes only the water tools, and only beside land. The island
+  // takes pool villas always and everything else once the map is open.
+  const ground = (i: number, j: number) => {
+    const t = terrain(i + 0.5, j + 0.5);
+    if (t === "island") return isle || isOpen(s);
+    if (isle) return false;
+    if (t === "land") return true;
+    return landRules.waterTools.includes(tool) &&
+      [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].some(([p, q]) => ["land", "island"].includes(terrain(p + 0.5, q + 0.5)));
+  };
+  const onIsland = positions.some(([i, j]) => terrain(i + 0.5, j + 0.5) === "island");
   const roadside =
     (tool === "win" || tool === "busstop") &&
     !around(a[0], a[1]).some(([p, q]) => road(s.cells[key(p, q)]));
@@ -197,7 +210,7 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
               ? "locked"
               : positions.some(
                     ([i, j]) =>
-                      terrain(i + 0.5, j + 0.5) !== (isle ? "island" : "land") ||
+                      !ground(i, j) ||
                       (i >= 4 && i < 10 && j === 1) ||
                       (i >= 11 && i <= 24 && j >= -8 && j <= 8),
                   )
@@ -220,7 +233,7 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
     ((tool === "ferry" || tool === "bridge") && !shore(a[0], a[1]) ? "needWater" : "") ||
     (tool === "beach" && !shore(a[0], a[1]) && !beachNear(a[0], a[1]) ? "needCoast" : "") ||
     (["bungalow", "resort", "beachshop"].includes(tool) && !beachNear(a[0], a[1]) ? "needBeach" : "") ||
-    (isle && !has("ferry", "bridge") ? "needFerry" : "");
+    ((isle || onIsland) && !has("ferry", "bridge") ? "needFerry" : "");
   return {
     positions,
     error,
@@ -669,6 +682,7 @@ export function valid(s: City) {
     !r.starts[s.start] ||
     !Number.isInteger(s.mode) ||
     r.funds[s.mode] === undefined ||
+    (s.open !== undefined && typeof s.open !== "boolean") ||
     (s.owned !== undefined && !(Array.isArray(s.owned) && s.owned.length > 0 && s.owned.length < 100 && s.owned.every(Number.isInteger))) ||
     !s.cells ||
     typeof s.cells !== "object" ||
