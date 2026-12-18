@@ -1,5 +1,9 @@
 # Changelog
 
+## Bangkok streets and civic silhouettes · 2026-12-18
+
+- Model industrial, court, hospitality, elevated rail and waterfront profiles, illuminated windows, fictional Thai storefronts, flags, kerbs, spirit houses and carts.
+
 ## Visual sun, street glow and storm surfaces · 2026-12-18
 
 - Follow visual time, add directional shadows, lamp halos, haze, rain, water and reflected highlights.

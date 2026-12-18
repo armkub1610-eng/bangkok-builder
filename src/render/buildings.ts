@@ -1,8 +1,9 @@
+import {streets} from "./streets"
 import * as T from "three";
 import { type City, type Point, road, key } from "../sim/city";
 import { cityRules as r } from "../config/balance";
 export function buildings(scene: T.Scene) {
-  const geometry = new T.BoxGeometry(),
+  const detail=streets(scene);const geometry = new T.BoxGeometry(),
     material = new T.MeshLambertMaterial();
   const cityMesh = new T.InstancedMesh(geometry, material, 30000);
   cityMesh.castShadow=cityMesh.receiveShadow=true;
@@ -54,7 +55,7 @@ export function buildings(scene: T.Scene) {
         s.water;
     if (hash === stamp) return;
     stamp = hash;
-    cityMesh.count = 0;
+    cityMesh.count = 0;detail.clear();
     owner = undefined;
     highlighted = [];
     markKey = "";
@@ -79,7 +80,9 @@ export function buildings(scene: T.Scene) {
       owner = [c.x, c.z];
       const x = c.x + 0.5,
         z = c.z + 0.5;
-      if (road(c)) {
+      const along=road(s.cells[key(c.x+1,c.z)])||road(s.cells[key(c.x-1,c.z)])||s.cells[key(c.x+1,c.z)]?.kind==='track'||s.cells[key(c.x-1,c.z)]?.kind==='track'
+ if(detail.draw(c,cube,along))continue
+ if (road(c)) {
         if (c.mods?.includes("walk"))
           cube(x, 0.13, z - 0.4, 1, 0.12, 0.18, "#e5dabe");
         if (c.mods?.includes("pipe"))
@@ -103,7 +106,7 @@ export function buildings(scene: T.Scene) {
           !c.mods?.includes("buried") &&
           road(s.cells[key(c.x + 1, c.z)])
         )
-          cube(x + 0.88, 1.42, z + 0.38, 1, 0.02, 0.02, "#253340");
+          for(const dy of [0,.065,.1])cube(x+.88,1.42-dy,z+.38,1,.014,.016,"#253340");
         // The weather layer draws the wet road surface.
         if (c.kind === "expressway") {
           cube(x, 0.62, z, 1, 0.12, 0.92, "#8c949b");
@@ -308,7 +311,7 @@ export function buildings(scene: T.Scene) {
         cube(x, 1.6, z, 0.17, 0.05, 0.55, "white");
       }
     }
-    flush(cityMesh);
+    detail.flush();flush(cityMesh);
   }
   function mark(points: Point[], bad: boolean, removing = false) {
     const tag = removing ? points.join("|") : "";
@@ -343,7 +346,7 @@ export function buildings(scene: T.Scene) {
     flush(preview);
   }
   return {
-    update,
+    frame:detail.frame,update,
     mark,
     pick(ray: T.Raycaster) {
       const hit = ray.intersectObject(cityMesh, false)[0];

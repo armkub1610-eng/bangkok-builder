@@ -91,7 +91,7 @@ function start(city: import("./sim/city").City) {
       .copy(night)
       .lerp(day, light)
       .lerp(sunset, warm * 0.84);
- ui.weather.frame(target,hour,light,ui.saving()?0:quality)
+ ui.detail(light,camera.position.distanceTo(target)<v.detail);ui.weather.frame(target,hour,light,ui.saving()?0:quality)
  const haze=ui.weather.haze,rain=ui.weather.wet
  fog.density=haze?.015:rain?.009:.0028
  if(haze||rain)sky.lerp(new T.Color(haze?'#c6aa8b':'#7d92a6'),.55)

@@ -1,3 +1,4 @@
+export const streetNames=["ครัวริมนที","ตลาดลมใต้","ม่วงนคร"]
 export const th = {
   title: "บางกอก บิลเดอร์",
   home: "พระนคร",
