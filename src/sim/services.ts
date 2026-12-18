@@ -7,6 +7,8 @@ import {
 } from "../config/balance";
 import type { City, Cell, Point } from "./city";
 import { happiness, timeOfDay } from "./model";
+import { justicePenalty } from "./justice";
+import { hazePenalty } from "./events";
 export const civicState = () => ({
   waterOff: false,
   powerOff: false,
@@ -240,13 +242,15 @@ export function report(s: City) {
           Number(bad("waste")) * a.trash -
           Number(bad("wire")) * a.wire -
           Number(bad("sewage")) * a.dirty -
-          Number(!!supply.count.gas || !!supply.count.dump) * a.pollution,
+          Number(!!supply.count.gas || !!supply.count.dump) * a.pollution -
+          hazePenalty(s),
       ),
       a.basic +
         Number(access.police) * a.police +
         Number(access.fire) * a.fire +
         Number(!bad("dark")) * a.light +
-        Number(has("cctv")) * a.camera,
+        Number(has("cctv")) * a.camera -
+        justicePenalty(s.justice, s),
       access.clinic ? a.good : a.unserved,
       access.school ? a.good : a.noSchool,
       access.park ? a.good : a.unserved,

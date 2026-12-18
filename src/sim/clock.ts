@@ -1,6 +1,6 @@
 import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
-import { time, cityRules as r, traffic, finance } from "../config/balance";
+import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg } from "../config/balance";
 import { borrow, repay, climate } from "./economy";
 import { visualAdvance } from "./model";
 import {
@@ -221,6 +221,11 @@ self.onmessage = ({ data: d }) => {
     notice = next === city ? "poor" : "resolved";
     city = next;
   }
+  if (typeof d.prep === "string" && Object.hasOwn(eventsCfg.kinds, d.prep) && !city.prep?.includes(d.prep)) {
+    const price = city.mode === cityRules.free ? 0 : eventsCfg.kinds[d.prep].prep;
+    if (city.cash >= price) city = { ...city, cash: city.cash - price, prep: [...(city.prep ?? []), d.prep] };
+    else notice = "poor";
+  }
   if (d.rate) {
     const [type, i, n] = d.rate;
     const values = type === "land" ? city.land : city.rates;
@@ -248,8 +253,14 @@ setInterval(() => {
       level = city.level,
       loans = city.loans,
       old = city;
+    let emergency = false;
     city = step(city, 0.5);
     elapsed -= 0.5;
+    if (city.alertDay !== old.alertDay && city.alertDay !== undefined && speed > time.normal) {
+      speed = time.normal;
+      target = 0;
+      emergency = true;
+    }
     if (
       day !== Math.floor(city.hour / time.day) ||
       level !== city.level ||
@@ -257,11 +268,14 @@ setInterval(() => {
       Object.values(state(city).relief).some(
         (end) => old.hour < end && city.hour >= end,
       ) ||
+      emergency ||
       Object.entries(city.cells).some(([k, c]) => old.cells[k].tier !== c.tier)
     )
       publish(
         day !== Math.floor(city.hour / time.day) || level !== city.level,
-        level !== city.level
+        emergency
+          ? "emergency"
+          : level !== city.level
           ? city.level === 3
             ? "districtLevel"
             : "level"

@@ -7,6 +7,7 @@ import {
   insight,
   progress,
   tourism,
+  events as eventsCfg,
 } from "../config/balance";
 import { services as b } from "../config/balance";
 import {
@@ -19,7 +20,9 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
-import { tourismText } from "../i18n/th";
+import { dayOfJustice, validJustice, type Justice } from "./justice";
+import { roll, apply, expire, shock, validEvents, type Active, type Logged } from "./events";
+import { tourismText, safetyText } from "../i18n/th";
 import { visitors, trail, festivals, validTourism } from "./tourism";
 import { promote, popularity, sample, trim, validProgress, type Sample, type Election } from "./progress";
 import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
@@ -93,6 +96,11 @@ export function create(start = 0, mode = 1, guide = true) {
     livable: undefined as number | undefined,
     tourists: undefined as number | undefined,
     lastTourists: undefined as number | undefined,
+    justice: undefined as Justice | undefined,
+    events: undefined as Active[] | undefined,
+    eventLog: undefined as Logged[] | undefined,
+    prep: undefined as string[] | undefined,
+    alertDay: undefined as number | undefined,
     popularity: undefined as number | undefined,
     history: undefined as Sample[] | undefined,
     polls: undefined as number[] | undefined,
@@ -295,7 +303,7 @@ export function stats(s: City, analysis = report(s)) {
   );
   const income = Math.round((people * r.wage * s.rates[0]) / r.percent),
     business = Math.round(
-      ((shops * r.sales * s.rates[1]) / r.percent) * (1 - penalty),
+      ((shops * r.sales * s.rates[1]) / r.percent) * (1 - penalty) * (1 - (shock(s) ? eventsCfg.kinds.slowdown.cut! * (shock(s)!.prepared ? eventsCfg.prepCut : 1) : 0)),
     );
   const upkeep = Math.round(
     (roads * r.roadAnnual) / r.days +
@@ -478,6 +486,16 @@ export function step(s: City, hours: number): City {
       next.cash += insight.reward;
       next.news = keep(next.news, [{ day: dayNo, paper: 0, text: "เมืองน่าอยู่! ได้รับรางวัล Livable City ฿" + insight.reward.toLocaleString("th-TH") }]);
     }
+    next.justice = dayOfJustice(next, outcome, s.justice);
+    const expired = expire(next);
+    next.events = expired.events;
+    next.civic = expired.civic ?? next.civic;
+    const kind = roll(dayNo, s.start);
+    if (kind) {
+      const hit = apply(next, kind, dayNo, outcome);
+      Object.assign(next, hit);
+      next.news = keep(next.news, [{ day: dayNo, paper: 2, text: "เหตุการณ์: " + safetyText.names[kind] + (hit.eventLog?.at(-1)?.prepared ? " (เตรียมรับมือไว้แล้ว)" : "") }]);
+    }
     next.tourists = trail(s.tourists, after.trip.served);
     // Festivals: pay by readiness on the day, warn 60 and 30 days ahead.
     for (const f of festivals(next, outcome)) {
@@ -575,6 +593,8 @@ export function valid(s: City) {
     !validInsight(s) ||
     !validProgress(s) ||
     !validTourism(s) ||
+    !validJustice(s.justice) ||
+    !validEvents(s) ||
     (s.vhour !== undefined &&
       !(Number.isFinite(s.vhour) && s.vhour >= 0 && s.vhour <= 1e9)) ||
     ![s.hour, s.cash, s.debt, s.lastLand, s.loans].every(

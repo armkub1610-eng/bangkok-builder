@@ -1,5 +1,16 @@
 # Changelog
 
+## Phase 7: safety, justice and disasters · 2026-12-18
+
+- Crime now comes from city conditions: dark streets, no school, no police coverage and rent burden raise it; CCTV and youth centres cut it. Only icons and numbers, no violent imagery.
+- Justice pipeline each day: incidents, police response and arrests (coverage and CCTV), court capacity and backlog, probation, prison capacity and overcrowding, release and reoffending (a crowded prison raises it, a job training centre lowers it). A stuck backlog or crowded prison lowers the safety score.
+- 7 new justice buildings in a ความปลอดภัยและศาล build tab: ศูนย์ยุติธรรมชุมชน (L2), ศูนย์เยาวชนและลานกีฬา (L2), ศาลแขวง (L3), สำนักงานคุมประพฤติ (L3), เรือนจำ (L4), ศูนย์ฝึกอาชีพผู้พ้นโทษ (L4), ศาลอาญา (L5). Prisons are not yet forced to be far from housing.
+- New ความปลอดภัย panel with the safety numbers and a prepare button for each event.
+- Random events, deterministic per save: about one small event every 2 weeks and 1 to 2 big ones a year, by season: heavy rain flood (Jul-Oct), PM2.5 haze (Dec-Mar), heat-wave blackout (Apr-May), fire, road sinkhole, burst pipe, economic slowdown. Paying for preparation in advance halves the damage or avoids it. Emergencies (flood, heat, fire) drop the game to 1x with a notice. News lists each event.
+- Numbers are in balance `safety` and `events`. Old saves load; all new fields are optional and validated.
+- Not built yet: river and sea surge, rail breakdowns, district-level crime numbers, safety policies (night patrol, tourist-scam crackdown), response time by distance.
+- Tests: src/sim/safety.test.ts.
+
 ## Phase 6 part 1: tourism and festivals · 2026-12-18
 
 - New tourism buildings in a ท่องเที่ยว build tab: วัดเก่าแก่, ตลาดน้ำ (level 2), ตึกชมวิว (level 5) as attractions, and โฮสเทล (level 2), โรงแรม (level 3), โรงแรม 5 ดาว (level 4) as lodging.
