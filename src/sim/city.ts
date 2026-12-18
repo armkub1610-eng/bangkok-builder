@@ -22,7 +22,7 @@ import {
   validCivic,
   type Civic,
 } from "./services";
-import { demolition } from "./demolition";
+import { demolishArea } from "./demolition";
 import { linked, trains } from "./rail";
 import { earned, award, validMedals } from "./medals";
 import { trade as tradeOf, validTrade, sprawl, informal } from "./trade";
@@ -131,7 +131,7 @@ export type City = ReturnType<typeof create>;
 export const date = (hour: number) =>
   new Date(Date.UTC(r.year, 0, 1 + Math.floor(hour / time.day)));
 export function quote(s: City, { tool, a, b: end }: Plan) {
-  if (tool === "demolish") return demolition(s, a);
+  if (tool === "demolish") return demolishArea(s, a, end);
   let positions: Point[] = [];
   const [x, z] = a,
     [u, v] = end;
@@ -232,7 +232,7 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
 }
 export function build(s: City, p: Plan) {
   if (p.tool === "demolish") {
-    const q = demolition(s, p.a);
+    const q = demolishArea(s, p.a, p.b);
     return q.error ? null : q.next;
   }
   const { positions, cost, error } = quote(s, p);

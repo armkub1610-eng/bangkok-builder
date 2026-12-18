@@ -86,6 +86,40 @@ export function demolition(city: City, point: Point) {
     next: { ...city, cells, fixed: lamp ? false : city.fixed },
   };
 }
+// Dragging the tool clears every tile in the rectangle from a to b in one action. Empty tiles
+// and the original main road are skipped, an apartment is cleared whole, and one undo puts
+// everything back. A single tile behaves exactly as before.
+export function demolishArea(city: City, a: Point, b: Point) {
+  if (a[0] === b[0] && a[1] === b[1]) return demolition(city, a);
+  const x0 = Math.min(a[0], b[0]),
+    x1 = Math.max(a[0], b[0]),
+    z0 = Math.min(a[1], b[1]),
+    z1 = Math.max(a[1], b[1]),
+    previous: Record<string, Cell> = {},
+    seen = new Set<string>(),
+    positions: Point[] = [];
+  let next = city,
+    displaced = 0;
+  if ((x1 - x0 + 1) * (z1 - z0 + 1) > rules.demolishMax)
+    return { positions, error: "tooBig", cost: 0, label: "area", displaced, previous, next };
+  for (let x = x0; x <= x1; x++)
+    for (let z = z0; z <= z1; z++) {
+      const c = next.cells[key(x, z)];
+      if (!c || c.kind === "main") continue;
+      const q = demolition(next, [x, z]);
+      if (q.error) continue;
+      // Keep the first record of each tile: that is how it looked before the drag.
+      for (const [k, old] of Object.entries(q.previous)) if (!(k in previous)) previous[k] = old;
+      for (const p of q.positions)
+        if (!seen.has(key(...p))) {
+          seen.add(key(...p));
+          positions.push(p);
+        }
+      displaced += q.displaced;
+      next = q.next;
+    }
+  return { positions, error: positions.length ? "" : "nothing", cost: 0, label: "area", displaced, previous, next };
+}
 export function restore(
   city: City,
   previous: Record<string, Cell>,

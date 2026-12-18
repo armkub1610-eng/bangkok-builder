@@ -1,5 +1,11 @@
 # Changelog
 
+## Drag to demolish · 2026-12-18
+
+- The demolish tool now clears an area: drag with the mouse, or on touch tap one corner and then the opposite corner, then confirm. The bar shows how many tiles go and how many residents must move.
+- Empty land and the original main road are skipped; an apartment block is cleared whole; one undo restores the whole area. A single tap still removes one building as before.
+- An area over 900 tiles is refused with a message (`cityRules.demolishMax`).
+- Checked in the dev build on desktop (drag, confirm, undo). Not checked on a phone.
 ## Governor scorecard, complaint letters and the annual grant (task I, part 1) · 2026-12-18
 
 - Governor scorecard in the analytics panel: six results from 0 to 100% with trend arrows (income per head 25%, employment 20%, safety 15%, health 15%, education 15%, cleanliness 10%) and the weighted total. Tap a result to see what it measures and how to raise it. Temples and parks add up to +5. It reads the same data as happiness.
