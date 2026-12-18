@@ -603,3 +603,37 @@ svg.chart { width: 100%; height: 42px; display: block; margin-bottom: 6px; }
 #data details > summary { list-style: none; cursor: pointer; min-height: 44px; }
 #data details > summary::-webkit-details-marker { display: none; }
 #data details > small { display: block; margin: -2px 0 10px; opacity: .8; }
+
+/* Phone layout: one-row top bar, five thumb-sized actions that fit without scrolling, and
+   round side buttons for undo, recentre and city data. */
+footer i { font-style: normal; }
+#speedCycle, #roadQuick { display: none; }
+@media (max-width: 650px) {
+  header { flex-wrap: nowrap; gap: 4px; padding: 6px; justify-content: space-between; }
+  #clock, nav button:not(#speedCycle), #menu span { display: none; }
+  #speedCycle { display: block; min-width: 86px; min-height: 48px; line-height: 1.15; padding: 4px 8px; }
+  #speedCycle small { display: block; font-size: 10px; opacity: .75; white-space: nowrap; }
+  #cash, #pop { min-height: 48px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
+  #menu { min-width: 48px; min-height: 48px; }
+  aside { top: 66px; }
+  #panel { top: 64px; max-height: calc(100dvh - 140px); }
+  footer { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; overflow: visible; bottom: 6px; }
+  footer button { min-width: 0; min-height: 58px; padding: 4px 2px; font-size: 12px; line-height: 1.2; }
+  footer i { display: block; font-size: 22px; line-height: 1.1; }
+  #roadQuick { display: block; }
+  #buildMenu { order: 1; }
+  #roadQuick { order: 2; }
+  #home { order: 3; }
+  #shop { order: 4; }
+  #demolish { order: 5; }
+  #undo, #center, #infoMenu {
+    position: absolute; right: 2px; width: 50px; height: 50px; min-height: 50px; padding: 0;
+    border-radius: 50%; font-size: 20px; background: rgba(18, 44, 56, .92); box-shadow: 0 3px 10px #0006;
+  }
+  #undo span, #infoMenu span { display: none; }
+  #infoMenu { bottom: calc(100% + 76px); }
+  #center { bottom: calc(100% + 132px); }
+  #undo { bottom: calc(100% + 188px); }
+  #undo:disabled { display: none; }
+  #quote { bottom: 82px; }
+}

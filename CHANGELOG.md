@@ -1,5 +1,14 @@
 # Changelog
 
+## Phone layout that is easier to play · 2026-12-18
+
+- Bottom bar on phones: five large actions that fit without scrolling (build menu, road, homes, shops, demolish). Before, homes and shops were off-screen until the bar was scrolled.
+- Undo, recentre and city data are round buttons on the right edge; undo shows only when there is something to undo.
+- Top bar on phones is one row instead of two: one speed button that steps through pause, 1x, 3x, 10x and shows the date, then cash, people and the menu.
+- On touch screens the build bar says "tap the start, then tap the end" instead of mentioning the mouse.
+- Desktop layout is unchanged apart from icons on the bottom buttons. All phone buttons are 44 px or larger (checked at 375x812).
+- Checked in a 375x812 emulated viewport on desktop. Not checked on a real phone, in landscape, or with real two-finger gestures. No change to frame rate or game rules.
+
 ## Build anywhere on the map · 2026-12-18
 
 - New-game option "ขนาดพื้นที่": open map (default; all 25 districts, the coast and the island) or buy districts by city level (the old rules, as a challenge). Sandbox is always open.
