@@ -21,7 +21,7 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
-import { trade as tradeOf, validTrade } from "./trade";
+import { trade as tradeOf, validTrade, sprawl, informal } from "./trade";
 import { dayOfJustice, validJustice, type Justice } from "./justice";
 import { roll, apply, expire, shock, validEvents, type Active, type Logged } from "./events";
 import { tourismText, safetyText } from "../i18n/th";
@@ -100,6 +100,8 @@ export function create(start = 0, mode = 1, guide = true) {
     lastTourists: undefined as number | undefined,
     justice: undefined as Justice | undefined,
     ppp: undefined as boolean | undefined,
+    deal: undefined as number | undefined,
+    greenBelt: undefined as boolean | undefined,
     events: undefined as Active[] | undefined,
     eventLog: undefined as Logged[] | undefined,
     prep: undefined as string[] | undefined,
@@ -378,6 +380,7 @@ export function stats(s: City, analysis = report(s)) {
     interest,
     sign,
     burdened: analysis.burdened,
+    informal: informal(analysis.burdened),
     net: income + business + transit + railFare + lease.total + trip.income + trip.hotelTax + commerce.cityIncome - upkeep - interest,
     mood,
     demand: demand(people, shops, s.rates, climate(s.hour).shift),
@@ -500,6 +503,11 @@ export function step(s: City, hours: number): City {
       next.cash += insight.reward;
       next.news = keep(next.news, [{ day: dayNo, paper: 0, text: "เมืองน่าอยู่! ได้รับรางวัล Livable City ฿" + insight.reward.toLocaleString("th-TH") }]);
     }
+    if (dayNo > 0 && dayNo % r.days === 0)
+      for (const id of sprawl(next).slice(0, 1)) {
+        next.cells[id] = { ...next.cells[id], kind: "home", tier: 0, age: 0 };
+        next.news = keep(next.news, [{ day: dayNo, paper: 1, text: "ชาวนาขายที่ให้หมู่บ้านจัดสรร นาข้าวกลายเป็นย่านที่อยู่อาศัย (ตั้งผังเมืองสีเขียวเพื่อกันไว้)" }]);
+      }
     next.justice = dayOfJustice(next, outcome, s.justice);
     const expired = expire(next);
     next.events = expired.events;

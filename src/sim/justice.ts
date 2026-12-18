@@ -1,5 +1,6 @@
-import { safety as k, cityRules as r } from "../config/balance";
+import { safety as k, cityRules as r, trade as tradeCfg } from "../config/balance";
 import type { City } from "./city";
+import { informal } from "./trade";
 import type { report as reportFn } from "./services";
 
 type Info = ReturnType<typeof reportFn>;
@@ -30,6 +31,7 @@ export function crimeRate(s: City, info: Info) {
         (p.access.school ? 0 : k.noSchool) +
         (p.access.police ? 0 : k.noPolice) +
         (p.burdened ? k.burden : 0));
+  risk += informal(info.burdened) * tradeCfg.informal.crime;
   const cctv = clamp(count(s, "cctv") * k.cctvCut, 0, k.cctvMax),
     youth = clamp(count(s, "youth") * k.youthCut, 0, k.youthMax);
   return (risk / people) * (1 - cctv) * (1 - youth);

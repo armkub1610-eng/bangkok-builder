@@ -48,7 +48,7 @@ export function trafficPanel(
         (city.fare ?? k.fare.start) +
         '"></label>' +
       "<h3>" + t.policies + "</h3>" +
-      (["busLane", "flex", "noParking"] as const)
+      (["busLane", "flex", "noParking", "truckBan"] as const)
         .map(
           (p) =>
             '<label class="row"><span>' +
