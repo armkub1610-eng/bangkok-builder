@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 6 last pieces: rail tracks, sea wall, venue festivals · 2026-12-18
+
+- รางรถไฟฟ้า (฿500,000 per tile, level 4): a station now works only when track tiles join it to at least one other station. Unconnected stations earn no fares and add no land value. The finance numbers show how many trains run (one per 12 track tiles).
+- เขื่อนกันคลื่น (฿6 million, level 3): a proper sea wall against beach erosion, in the tourism tab.
+- Three new festivals that appear only when you own the venue: ศึกมวยชิงแชมป์โลก (needs a boxing stadium), เทศกาลดนตรีเกาะเทียน (needs a ferry or bridge), ประกวดนางงามนานาชาติ (needs the conference centre, level 5). Same readiness bars and 60/30 day alerts.
+- Not built: trains drawn moving on the track (the count is a number only) and a separate island map.
+- Tests added in src/sim/rail.test.ts.
+
 ## Phase 6 finished: beach, island, attractions, tour buses · 2026-12-18
 
 - 6 more city attractions: ถนนสตรีทฟู้ดยามค่ำ, ตลาดนัดสุดสัปดาห์, ถนนแบ็กแพ็คเกอร์, สนามมวย, สวนสนุกและสวนน้ำ, ศูนย์ประชุมนานาชาติ.

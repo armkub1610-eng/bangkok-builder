@@ -23,6 +23,7 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
+import { linked, trains } from "./rail";
 import { earned, award, validMedals } from "./medals";
 import { trade as tradeOf, validTrade, sprawl, informal } from "./trade";
 import { dayOfJustice, validJustice, type Justice } from "./justice";
@@ -320,7 +321,8 @@ export function stats(s: City, analysis = report(s)) {
     0,
   );
   const commerce = tradeOf(s, shops);
-  const stations = Object.values(s.cells).filter((c) => tourism.rail.kinds.includes(c.kind)),
+  const working = linked(s),
+    stations = Object.values(s.cells).filter((c) => working.has(key(c.x, c.z))),
     railFare = Math.round(
       analysis.people
         .filter((p) => stations.some((st) => Math.hypot(p.x - st.x, p.z - st.z) <= tourism.rail.radius))
@@ -388,6 +390,7 @@ export function stats(s: City, analysis = report(s)) {
     tourism: trip.income + trip.hotelTax,
     trade: commerce,
     railFare,
+    trains: trains(s),
     trip,
     leases: lease.list,
     interest,

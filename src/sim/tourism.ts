@@ -74,7 +74,7 @@ export function daysUntil(hour: number, month: number, day: number) {
   return 366;
 }
 export function festivals(s: City, info: Info) {
-  return [...k.festivals, ...k.worldEvents.filter((w) => w.level <= s.level)].map((f) => ({
+  return [...k.festivals, ...k.worldEvents.filter((w) => w.level <= s.level && (!w.venue || w.venue.some((v) => count(s, [v]).length)))].map((f) => ({
     key: f.key,
     left: daysUntil(s.hour, f.month, f.day),
     readiness: readiness(s, info, f.need),

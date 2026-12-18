@@ -18,14 +18,18 @@ const base = (level = 5, ...extra: Cell[]) => {
 };
 
 test("a rail station lifts land value around it and earns fares", () => {
-  const plain = base(), rail = base(5, cell(cx + 3, cz - 2, "skystation"));
+  const plain = base(), rail = base(5, cell(cx + 3, cz - 2, "skystation"), cell(cx + 4, cz - 2, "track"), cell(cx + 5, cz - 2, "subway"));
   const land = (s: City) => landFn(s)(cx - 1, cz - 2);
   expect(land(rail)).toBeCloseTo(land(plain) + k.rail.landBoost, 6);
   expect(land(put(plain, cell(cx + 80, cz, "subway")))).toBe(land(plain));
   expect(stats(rail).railFare).toBeGreaterThan(0);
   expect(stats(plain).railFare).toBe(0);
   expect(stats(rail).land).toBeGreaterThan(stats(plain).land);
-  for (const kind of ["monorail", "subway"]) expect(stats(base(5, cell(cx + 3, cz - 2, kind as Cell["kind"]))).railFare).toBeGreaterThan(0);
+  for (const kind of ["monorail", "subway"]) expect(stats(base(5, cell(cx + 3, cz - 2, kind as Cell["kind"]), cell(cx + 4, cz - 2, "track"), cell(cx + 5, cz - 2, "skystation"))).railFare).toBeGreaterThan(0);
+  // A lone station with no track works for nothing.
+  expect(stats(base(5, cell(cx + 3, cz - 2, "skystation"))).railFare).toBe(0);
+  expect(land(base(5, cell(cx + 3, cz - 2, "skystation")))).toBeCloseTo(land(plain), 6);
+  expect(stats(rail).trains).toBe(1);
 });
 
 test("an airport raises tourist arrivals; a marina is an attraction", () => {
@@ -48,4 +52,16 @@ test("new buildings are in the menu and saves load", () => {
   const tools = categories.flatMap((c) => c.tools);
   for (const t of ["skystation", "monorail", "subway", "airport", "marina"]) expect(tools).toContain(t);
   expect(valid(JSON.parse(JSON.stringify(create(0))))).toBe(true);
+});
+
+test("track joins stations in a line; a gap breaks it; venue festivals need their venue", async () => {
+  const { linked } = await import("./rail");
+  const line = base(5, cell(cx, cz - 7, "skystation"), cell(cx + 1, cz - 7, "track"), cell(cx + 2, cz - 7, "track"), cell(cx + 3, cz - 7, "monorail"));
+  expect(linked(line).size).toBe(2);
+  const gap = base(5, cell(cx, cz - 7, "skystation"), cell(cx + 1, cz - 7, "track"), cell(cx + 3, cz - 7, "track"), cell(cx + 4, cz - 7, "monorail"));
+  expect(linked(gap).size).toBe(0);
+  const keys = (s: City) => festivals(s, report(s)).map((f) => f.key);
+  expect(keys(base(5))).not.toContain("boxfight");
+  expect(keys(base(5, cell(cx + 8, cz - 7, "boxing")))).toContain("boxfight");
+  expect(keys(base(5, cell(cx + 8, cz - 7, "ferry")))).toContain("islandfest");
 });
