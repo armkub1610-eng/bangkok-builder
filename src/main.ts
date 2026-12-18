@@ -1,5 +1,7 @@
 import * as T from "three";
 import { view, time, cityRules as r } from "./config/balance";
+import {timeOfDay} from "./sim/model"
+import {visual as v} from "./config/balance"
 import { th } from "./i18n/th";
 import { makeMap } from "./render/map";
 import { drone } from "./render/drone";
@@ -20,7 +22,12 @@ function start(city: import("./sim/city").City) {
   scene.fog = fog;
   const ambient = new T.HemisphereLight(0xfffbee, 0x9fb4bf),
     sun = new T.DirectionalLight(0xffebbc);
-  scene.add(ambient, sun);
+  scene.add(ambient,sun,sun.target)
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+ sun.castShadow=true;sun.shadow.mapSize.setScalar(v.shadow)
+ const span=v.shadowRange
+ Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:180})
+ sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00025
   makeMap(scene, focus[2]);
   const glow = new T.PointLight(0xffb735, 0, 24);
   glow.position.set(16, 5, 1);
@@ -75,7 +82,7 @@ function start(city: import("./sim/city").City) {
     if (ui.saving() && dt < time.second / view.batteryFps - 1) return;
     prev = now;
     hour = ui.update();
-    controls.update(Math.min(dt, 100));
+    const target=controls.update(Math.min(dt,100));hour=timeOfDay({hour,vhour:hour});
     const phase = (hour / time.day) * Math.PI * 2,
       alt = -Math.cos(phase);
     const light = T.MathUtils.smoothstep(alt, -0.55, 0.55),
@@ -83,18 +90,24 @@ function start(city: import("./sim/city").City) {
     sky
       .copy(night)
       .lerp(day, light)
-      .lerp(sunset, warm * 0.76);
+      .lerp(sunset, warm * 0.84);
+ ui.weather.frame(target,hour,light,ui.saving()?0:quality)
+ const haze=ui.weather.haze,rain=ui.weather.wet
+ fog.density=haze?.015:rain?.009:.0028
+ if(haze||rain)sky.lerp(new T.Color(haze?'#c6aa8b':'#7d92a6'),.55)
+ sun.target.position.copy(target)
+ sun.castShadow=!ui.saving()&&quality>0&&light>.1&&!rain;
     fog.color.copy(sky);
     ambient.intensity = 1.1 + light * 0.85;
     ambient.color.copy(night).lerp(day, 0.38 + 0.62 * light);
     sun.intensity = 0.3 + light * 1.65;
-    sun.position.set(Math.sin(phase), Math.max(0.25, alt), 0.42);
+    sun.position.set(Math.sin(phase),Math.max(.16,alt),-.42).normalize().multiplyScalar(85).add(target);if(rain)sun.intensity*=.32;
     sun.color.set("#fff0cd").lerp(sunset, warm);
     glow.intensity = (1 - light) * 130;
     dome.position.copy(camera.position);
     dome.material.uniforms.zenith.value
       .set("#101633")
-      .lerp(new T.Color("#499bed"), light);
+      .lerp(new T.Color("#499bed"), light).lerp(new T.Color("#9264ac"),warm*.8);
     renderer.render(scene, camera);
   });
 }

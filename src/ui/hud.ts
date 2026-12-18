@@ -26,6 +26,7 @@ import { financeText as ft } from "../i18n/th";
 import { trafficView } from "../render/traffic";
 import { plan as trafficPlan } from "../sim/traffic";
 import { overlay, report, state as civicOf } from "../sim/services";
+import {weather} from "../render/weather";
 import * as T from "three";
 import { th, ui as t } from "../i18n/th";
 import { cityRules as r, time, traffic } from "../config/balance";
@@ -94,7 +95,7 @@ export function hud(
   initial: City,
   focus: (x: number, z: number) => void,
 ) {
-  const models = buildings(scene),
+  const atmosphere=weather(scene);const models = buildings(scene),
     flow = trafficView(scene),
     heatMap = heatView(scene),
     tools: Tool[] = [
@@ -750,7 +751,7 @@ export function hud(
         notify(t.notice.failed);
       }
     if (d.notice) notify(t.notice[d.notice as keyof typeof t.notice]);
-    models.update(city, info.supply.flood);
+    atmosphere.set(city,info.supply.flood);models.update(city, info.supply.flood);
     flow.set(city, trafficPlan(city), !!civicOf(city).storm);
     details();
     const n = stage(city, metrics);
@@ -792,7 +793,7 @@ export function hud(
   let frameAt = 0,
     shown = 0;
   return {
-    saving: () => battery,
+    weather:atmosphere,saving: () => battery,
     update: () => {
       const now = performance.now();
       flow.frame(vhour, Math.min(100, now - (frameAt || now)), camera);
