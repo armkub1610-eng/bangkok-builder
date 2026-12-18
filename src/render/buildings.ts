@@ -5,6 +5,10 @@ import { cityRules as r } from "../config/balance";
 export function buildings(scene: T.Scene) {
   const detail=streets(scene);const geometry = new T.BoxGeometry(),
     material = new T.MeshLambertMaterial();
+  const plaster=new T.TextureLoader().load(import.meta.env.BASE_URL+'painted_plaster_wall.webp')
+  plaster.colorSpace=T.SRGBColorSpace
+  material.map=plaster
+  material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb *= mix(vec3(1.), texture2D(map, vMapUv).rgb, .19);')}
   const cityMesh = new T.InstancedMesh(geometry, material, 30000);
   cityMesh.castShadow=cityMesh.receiveShadow=true;
   const preview = new T.InstancedMesh(
@@ -25,6 +29,7 @@ export function buildings(scene: T.Scene) {
     d: number,
     tint: string,
   ) {
+    if(cityMesh.count>=cityMesh.instanceMatrix.count)return;
     const i = cityMesh.count++;
     owners[i] = owner;
     original[i] = tint;
@@ -80,10 +85,14 @@ export function buildings(scene: T.Scene) {
       owner = [c.x, c.z];
       const x = c.x + 0.5,
         z = c.z + 0.5;
-      const along=road(s.cells[key(c.x+1,c.z)])||road(s.cells[key(c.x-1,c.z)])||s.cells[key(c.x+1,c.z)]?.kind==='track'||s.cells[key(c.x-1,c.z)]?.kind==='track'
- if(detail.draw(c,cube,along))continue
+      const along=[-1,1].some(d=>{
+        const other=s.cells[key(c.x+d,c.z)]
+        return c.kind==='track'||c.kind==='skystation'?other?.kind==='track'||other?.kind==='skystation':road(other)
+      })
+ const across=(d:number)=>road(s.cells[key(c.x+(along?0:d),c.z+(along?d:0))])
+ if(detail.draw(c,cube,along,across))continue
  if (road(c)) {
-        if (c.mods?.includes("walk"))
+        if (c.mods?.includes("walk")&&!across(-1))
           cube(x, 0.13, z - 0.4, 1, 0.12, 0.18, "#e5dabe");
         if (c.mods?.includes("pipe"))
           cube(x, 0.14, z + 0.4, 0.9, 0.09, 0.09, "#45bad4");
@@ -129,7 +138,7 @@ export function buildings(scene: T.Scene) {
             "#ffdf85",
           );
         if (c.kind === "main")
-          for (const sign of [-1, 1])
+          for (const sign of [-1, 1]) if(!across(sign))
             cube(x, 0.098, z + sign * 0.39, 1, 0.02, 0.055, "#ffffff");
         if (c.signal || (s.fixed && c.x === cx && c.z === cz)) {
           cube(x + 0.32, 0.51, z + 0.32, 0.07, 1, 0.07, "#293843");
@@ -169,7 +178,10 @@ export function buildings(scene: T.Scene) {
       }
       if (c.kind === "park" || c.kind === "pond") {
         cube(x, 0.1, z, 1, 0.2, 1, c.kind === "park" ? "#75bc4a" : "#56bed4");
-        cube(x, 0.49, z, 0.5, 0.7, 0.5, "#348656");
+        if(c.kind==='park'){
+          cube(x,.212,z+.29,1,.015,.18,"#c5b594")
+          
+        }
         continue;
       }
       if (c.kind === "pier") {
@@ -202,7 +214,7 @@ export function buildings(scene: T.Scene) {
         0.98,
         0.11,
         0.98,
-        home ? "#58d987" : shop ? "#45b8f2" : "#ffeeae",
+        c.tier ? "#b3aa98" : home ? "#58d987" : shop ? "#45b8f2" : "#ffeeae",
       );
       if (!c.tier && (home || shop)) continue;
       // Each residential tier and the shop has its own silhouette (roof shape, height and
@@ -217,17 +229,14 @@ export function buildings(scene: T.Scene) {
         continue;
       }
       if (home && c.tier === 2) {
-        cube(x, 0.61, z, 0.8, 1, 0.66, "#f3cfc4");
-        cube(x, 1.14, z, 0.88, 0.07, 0.74, "#8d8f94");
-        cube(x, 1.2, z + 0.34, 0.88, 0.1, 0.05, "#8d8f94");
-        cube(x, 0.66, z + 0.42, 0.62, 0.05, 0.16, "#6b7078");
-        cube(x, 0.74, z + 0.5, 0.62, 0.1, 0.02, "#6b7078");
-        for (const f of [0.36, 0.86])
-          for (const sx of [-0.2, 0.2]) cube(x + sx, f, z + 0.34, 0.2, 0.2, 0.03, "#34576a");
+        // Keep the selectable core inside both dressed facades and at distant LOD.
+        cube(x, .58,z,.65,.96,.62,"#baa69b");
+        cube(x,1.07,z,.69,.055,.66,"#818b90");
+        for(const f of [.39,.78])cube(x,f,z+.315,.49,.17,.012,"#476477");
         continue;
       }
       if (home && c.tier === 3) {
-        cube(x, 0.9, z, 0.92, 1.5, 0.8, "#ffd96a");
+        cube(x, 0.9, z, 0.92, 1.5, 0.8, ["#d2b18b","#e6dccc","#adb8b1","#c09882"][Math.abs(c.x)%4]);
         cube(x, 1.68, z, 0.98, 0.08, 0.86, "#9a6a52");
         cube(x - 0.28, 1.84, z - 0.1, 0.22, 0.24, 0.22, "#c8ccd0");
         cube(x, 0.3, z + 0.4, 0.74, 0.34, 0.03, "#1f3b4d");
@@ -242,8 +251,7 @@ export function buildings(scene: T.Scene) {
         cube(x, 0.36, z, 0.9, 0.5, 0.78, "#b2e3f6");
         cube(x, 0.66, z, 0.98, 0.07, 0.86, "#157f9c");
         cube(x, 0.28, z + 0.4, 0.7, 0.3, 0.03, "#1f3b4d");
-        for (let i = 0; i < 6; i++)
-          cube(x - 0.4 + i * 0.16, 0.5, z + 0.52, 0.16, 0.06, 0.28, i % 2 ? "#ffffff" : "#ff9a1f");
+        for(const [i,col] of ['#007a75','#ffb740','#fff7c4'].entries())cube(x,.57+i*.028,z+.48,.98,.028,.1,col)
         cube(x + 0.3, 0.9, z + 0.3, 0.3, 0.26, 0.05, "#ffc638");
         cube(x + 0.3, 0.72, z + 0.3, 0.04, 0.12, 0.04, "#364754");
         continue;

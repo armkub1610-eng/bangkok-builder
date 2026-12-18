@@ -1,5 +1,9 @@
 # Changelog
 
+## Bangkok streets and skyline preview · 2026-12-18
+
+- Add street photo mode, five HDR skies, reflective surfaces, SSAO on high, compressed CC0 models, footsteps, shop interiors, rail roofs and tree occlusion. Include seven staged scene captures for comparison.
+
 ## Phase 8 QA and rendering fixes · 2026-12-18
 
 - Fix development manifest paths and split renderer bundles. Align street lighting and parked bikes, add high-quality night bloom and document device and population limits.

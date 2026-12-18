@@ -25,10 +25,9 @@ export function weather(scene: T.Scene) {
   );
   const film = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new T.MeshPhongMaterial({
-      color: 0x518eac,
-      specular: 0xe9edff,
-      shininess: 22,
+    new T.MeshStandardMaterial({
+      color: 0x394f58,
+      metalness:.5,roughness:.19,
       transparent: true,
       opacity: 0.45,
       depthWrite: false,
