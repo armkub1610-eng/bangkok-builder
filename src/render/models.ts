@@ -169,8 +169,6 @@ export function modelFleet(scene: T.Scene) {
             continue;
           }
           if (c.kind === "home") {
-            if (c.tier === 2)
-              offices[Math.abs(c.x + c.z) % 2].put(x, 0.095, z, 0);
             continue;
           }
           if (c.kind === "park") {

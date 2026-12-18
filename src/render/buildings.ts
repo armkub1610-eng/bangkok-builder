@@ -1,7 +1,8 @@
 import {streets} from "./streets"
 import * as T from "three";
 import { type City, type Point, road, key } from "../sim/city";
-import { cityRules as r } from "../config/balance";
+import { cityRules as r, visual } from "../config/balance";
+import { variant } from "./signatures";
 export function buildings(scene: T.Scene) {
   const detail=streets(scene);const geometry = new T.BoxGeometry(),
     material = new T.MeshLambertMaterial();
@@ -9,7 +10,7 @@ export function buildings(scene: T.Scene) {
   plaster.colorSpace=T.SRGBColorSpace
   material.map=plaster
   material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb *= mix(vec3(1.), texture2D(map, vMapUv).rgb, .19);')}
-  const cityMesh = new T.InstancedMesh(geometry, material, 30000);
+  const cityMesh = new T.InstancedMesh(geometry, material, visual.cubes);
   cityMesh.castShadow=cityMesh.receiveShadow=true;
   const preview = new T.InstancedMesh(
     geometry,
@@ -92,11 +93,9 @@ export function buildings(scene: T.Scene) {
  const across=(d:number)=>road(s.cells[key(c.x+(along?0:d),c.z+(along?d:0))])
  if(detail.draw(c,cube,along,across))continue
  if (road(c)) {
-        if (c.mods?.includes("walk")&&!across(-1))
-          cube(x, 0.13, z - 0.4, 1, 0.12, 0.18, "#e5dabe");
         if (c.mods?.includes("pipe"))
           cube(x, 0.14, z + 0.4, 0.9, 0.09, 0.09, "#45bad4");
-        if (c.mods?.includes("lamp") || c.mods?.includes("cctv")) {
+        if (c.mods?.includes("cctv")) {
           cube(x - 0.35, 0.65, z - 0.3, 0.05, 1.3, 0.05, "#364754");
           cube(
             x - 0.35,
@@ -105,7 +104,7 @@ export function buildings(scene: T.Scene) {
             0.24,
             0.15,
             0.17,
-            c.mods.includes("lamp") ? "#ffdd59" : "#acdefb",
+            "#acdefb",
           );
         }
         if (s.water && !c.mods?.includes("buried") && c.x % 3 === 0)
@@ -118,29 +117,15 @@ export function buildings(scene: T.Scene) {
           for(const dy of [0,.065,.1])cube(x+.88,1.42-dy,z+.38,1,.014,.016,"#253340");
         // The weather layer draws the wet road surface.
         if (c.kind === "expressway") {
-          cube(x, 0.62, z, 1, 0.12, 0.92, "#8c949b");
-          cube(x, 0.7, z - 0.44, 1, 0.1, 0.04, "#f0f0f0");
-          cube(x, 0.7, z + 0.44, 1, 0.1, 0.04, "#f0f0f0");
-          cube(x, 0.3, z, 0.18, 0.6, 0.18, "#6f777d");
+          // The detail layer adds piers, barriers, lamps and the parking underneath.
+          cube(x, 0.62, z, 1, 0.12, 1, "#8c949b");
           continue;
         }
         const horizontal =
           road(s.cells[key(c.x + 1, c.z)]) || road(s.cells[key(c.x - 1, c.z)]);
         cube(x, 0.045, z, 1, 0.09, 1, "#485159");
-        if (c.kind !== "soi")
-          cube(
-            x,
-            0.096,
-            z,
-            horizontal ? 0.58 : 0.055,
-            0.012,
-            horizontal ? 0.055 : 0.58,
-            "#ffdf85",
-          );
-        if (c.kind === "main")
-          for (const sign of [-1, 1]) if(!across(sign))
-            cube(x, 0.098, z + sign * 0.39, 1, 0.02, 0.055, "#ffffff");
-        if (c.signal || (s.fixed && c.x === cx && c.z === cz)) {
+        // Lane markings, kerbs, pavements, lamps and signals are drawn by the detail layer.
+        if (!c.signal && s.fixed && c.x === cx && c.z === cz) {
           cube(x + 0.32, 0.51, z + 0.32, 0.07, 1, 0.07, "#293843");
           cube(
             x + 0.32,
@@ -149,7 +134,7 @@ export function buildings(scene: T.Scene) {
             0.23,
             0.26,
             0.23,
-            c.signal ? "#ff3924" : "#fff094",
+            "#fff094",
           );
         }
         continue;
@@ -247,7 +232,7 @@ export function buildings(scene: T.Scene) {
       if (home && c.tier === 3) {
         cube(x, 0.9, z, 0.92, 1.5, 0.8, ["#d2b18b","#e6dccc","#adb8b1","#c09882"][Math.abs(c.x)%4]);
         cube(x, 1.68, z, 0.98, 0.08, 0.86, "#9a6a52");
-        cube(x - 0.28, 1.84, z - 0.1, 0.22, 0.24, 0.22, "#c8ccd0");
+        if (!variant(c.x, c.z)) cube(x - 0.28, 1.84, z - 0.1, 0.22, 0.24, 0.22, "#c8ccd0");
         cube(x, 0.3, z + 0.4, 0.74, 0.34, 0.03, "#1f3b4d");
         for (let i = 0; i < 5; i++)
           cube(x - 0.4 + i * 0.2, 0.5, z + 0.52, 0.2, 0.07, 0.3, i % 2 ? "#ffffff" : "#d9362b");
@@ -257,12 +242,14 @@ export function buildings(scene: T.Scene) {
         continue;
       }
       if (shop) {
-        cube(x, 0.36, z, 0.9, 0.5, 0.78, "#b2e3f6");
-        cube(x, 0.66, z, 0.98, 0.07, 0.86, "#157f9c");
+        cube(x, 0.36, z, 0.9, 0.5, 0.78, ["#e9dcc3", "#d9e3d0", "#ecd3c0", "#d3dde3"][Math.abs(c.x * 3 + c.z) % 4]);
+        cube(x, 0.66, z, 0.98, 0.07, 0.86, "#a9a59a");
         cube(x, 0.28, z + 0.4, 0.7, 0.3, 0.03, "#1f3b4d");
         for(const [i,col] of ['#007a75','#ffb740','#fff7c4'].entries())cube(x,.57+i*.028,z+.48,.98,.028,.1,col)
-        cube(x + 0.3, 0.9, z + 0.3, 0.3, 0.26, 0.05, "#ffc638");
-        cube(x + 0.3, 0.72, z + 0.3, 0.04, 0.12, 0.04, "#364754");
+        if (!variant(c.x, c.z)) {
+          cube(x + 0.3, 0.9, z + 0.3, 0.3, 0.26, 0.05, "#ffc638");
+          cube(x + 0.3, 0.72, z + 0.3, 0.04, 0.12, 0.04, "#364754");
+        }
         continue;
       }
       const h = home ? 0.52 * c.tier : shop ? 0.77 : 1.32;

@@ -1,5 +1,15 @@
 # Changelog
 
+## Roads, houses, townhouses and shops: distinct models and variants · 2026-12-18
+
+- Roads now differ at a glance: the lane is narrow with patched asphalt, drain covers and potted plants and no centre line; the 2-lane road has a dashed yellow line; the 4-lane avenue has a double yellow line and dashed lane dividers; the 6-lane boulevard has a planted median with trees and double-arm lamps; the expressway stands on round piers with crash barriers, lamps and parking in the shade below. Kerbs are striped red and white.
+- Road add-ons: the pavement is tiled on both sides with a tactile strip, trees in grates and benches; the street lamp is a tall pole with an arm and a flag; the traffic signal is a mast arm with a three-lamp head, a stop line and a zebra crossing. All follow the direction of the road.
+- Tier 1 homes have 3 different houses (wooden stilt house, concrete bungalow with carport, two-storey modern house), each on a lot with a gate or path, a vehicle and trees. Tier 2 homes are terraces of three units in 3 styles (shared tiled roof, modern flat roof with tanks, a gable per unit). Shops and tier 3 shophouses get 3 rooftops each (flat with stair hut and washing, tiled roof with balconies or a living floor, roof terrace with pergola). Neighbouring tiles never use the same variant.
+- The two CC0 office models are no longer placed on tier 2 homes.
+- Building boxes limit raised from 30,000 to 60,000; past a budget the smallest parts are left out.
+- Screens: `docs/screens/round-3/`. Recognisability check with labels hidden: all 20 pictures read correctly; the 2-lane and 4-lane roads are close at menu size.
+- Not done: towers, people, moving parts, LOD levels, bus bays, toll booths. Not checked at night, on a phone, or for FPS; large cities now draw more boxes.
+
 ## Signature models, round 2: transport, farming, industry, justice, tourism · 2026-12-18
 
 - 26 more building types have their own model and lot: drainage tunnel intake, levee, tour-coach station, airport, cargo airport, rice farm, orchid farm, shrimp farm, car-parts plant, river port, deep-sea port, rail yard, justice hub, youth sports ground, probation office, job-training workshop, temple (tiered roof and chedi), floating market, street-food street, backpacker street, boxing arena, theme park, beach shop, bungalows, resort and pool villa.

@@ -13,6 +13,18 @@ const paving = "#c9c4b6",
   grass = "#7fb857",
   glass = "#3f5b6b",
   white = "#f3f1ea";
+// What a caller may add for models that depend on more than the tile: the road direction and
+// neighbours, add-ons, the building tier and which variant to draw.
+type Extra = {
+  kind?: string;
+  v?: number;
+  along?: boolean;
+  across?: (d: number) => boolean;
+  mods?: readonly string[];
+  signal?: boolean;
+};
+// Three variants laid out so that tiles next to each other never get the same one.
+export const variant = (x: number, z: number) => (((x + 2 * z) % 3) + 3) % 3;
 
 export function signatures(scene: T.Scene) {
   const cap = visual.signature,
@@ -27,12 +39,15 @@ export function signatures(scene: T.Scene) {
     m = new T.Matrix4(),
     tint = new T.Color(),
     stacks: [number, number, number][] = [];
+  // Boxes drawn since the last clear: past the budget, models leave out their smallest parts.
+  let used = 0;
   for (const o of [drums, balls]) o.castShadow = o.receiveShadow = true;
   puffs.frustumCulled = false;
   scene.add(drums, balls, puffs);
   function clear() {
     drums.count = balls.count = puffs.count = 0;
     stacks.length = 0;
+    used = 0;
   }
   clear();
   function flush() {
@@ -57,10 +72,13 @@ export function signatures(scene: T.Scene) {
     puffs.instanceMatrix.needsUpdate = true;
     puffs.material.opacity = 0.25 + 0.3 * day;
   }
-  function draw(k: string, x: number, z: number, n: number, cube: Box, light: Light): boolean {
+  function draw(k: string, x: number, z: number, n: number, cube: Box, light: Light, o: Extra = {}): boolean {
     // All helpers take offsets from the tile centre and a bottom height, not a centre height.
-    const B = (dx: number, y: number, dz: number, w: number, h: number, d: number, c: string) =>
-        cube(x + dx, y + h / 2, z + dz, w, h, d, c),
+    const rich = used < cap.fine,
+      B = (dx: number, y: number, dz: number, w: number, h: number, d: number, c: string) => {
+        used++;
+        cube(x + dx, y + h / 2, z + dz, w, h, d, c);
+      },
       D = (dx: number, y: number, dz: number, r: number, h: number, c: string) => {
         if (drums.count >= cap.drums) return;
         drums.setColorAt(drums.count, tint.set(c));
@@ -1173,6 +1191,318 @@ export function signatures(scene: T.Scene) {
         palm(0.4, 0.06, 1.1);
         S(0.4, G + 0.06, -0.36, 0.08, "#4f9a45");
         return true;
+      }
+      case "street": {
+        // u runs along the road and v across it, so one description serves both directions.
+        const kind = o.kind ?? "road",
+          along = !!o.along,
+          across = o.across ?? (() => false),
+          mods = o.mods ?? [],
+          R = (u: number, y: number, v: number, lu: number, h: number, lv: number, c: string) =>
+            along ? B(u, y, v, lu, h, lv, c) : B(v, y, u, lv, h, lu, c),
+          RD = (u: number, y: number, v: number, r: number, h: number, c: string) => (along ? D(u, y, v, r, h, c) : D(v, y, u, r, h, c)),
+          RS = (u: number, y: number, v: number, r: number, c: string, q = 1) => (along ? S(u, y, v, r, c, q) : S(v, y, u, r, c, q)),
+          dashes = (v: number, y: number, c: string, len = 0.16, wide = 0.022) => {
+            for (let i = 0; i < 3; i++) R(-0.33 + i * 0.33, y, v, len, 0.004, wide, c);
+          },
+          Y = 0.096,
+          junction = across(-1) || across(1),
+          yellow = "#f2c94c",
+          line = "#f3f1ea",
+          post = "#51606b",
+          walk = mods.includes("walk");
+        if (kind === "expressway") {
+          // Deck on round piers with a cross-head, crash barriers, a centre divider and lamps;
+          // the shade underneath is used for parking.
+          RD(0, 0.02, 0, 0.1, 0.5, "#9aa1a6");
+          R(0, 0.5, 0, 0.22, 0.06, 0.74, "#8c949b");
+          for (const d of [-1, 1]) if (!across(d)) R(0, 0.68, d * 0.47, 1, 0.09, 0.05, "#e9e6de");
+          R(0, 0.68, 0, 1, 0.05, 0.03, "#c9c6ba");
+          if (rich) for (const d of [-1, 1]) dashes(d * 0.23, 0.681, line);
+          if (n % 2) {
+            R(0.3, 0.73, 0, 0.02, 0.5, 0.02, post);
+            R(0.3, 1.21, 0, 0.02, 0.02, 0.4, post);
+            for (const d of [-1, 1]) R(0.3, 1.19, d * 0.19, 0.06, 0.02, 0.05, "#ffe9a8");
+          }
+          R(0, 0.02, 0, 1, 0.03, 0.9, "#8f9396");
+          if (rich && n % 3 === 0)
+            for (const d of [-1, 1]) {
+              R(0.28, 0.06, d * 0.27, 0.22, 0.07, 0.11, ["#e9e6de", "#3f8fc0", "#d6262b", "#22272b"][(n + d + 4) % 4]);
+              R(0.26, 0.13, d * 0.27, 0.11, 0.04, 0.1, glass);
+            }
+          return false;
+        }
+        // Kerb: red-white on roads, plain concrete in a lane; it sits inside the pavement if any.
+        const edge = walk ? 0.3 : 0.476;
+        for (const d of [-1, 1]) {
+          if (across(d)) continue;
+          if (kind === "soi" && !walk) {
+            R(0, 0.09, d * 0.41, 1, 0.014, 0.18, "#8f8a7d");
+            continue;
+          }
+          if (rich && kind !== "soi") for (let i = 0; i < 4; i++) R(-0.375 + i * 0.25, 0.09, d * edge, 0.25, 0.05, 0.045, i % 2 ? "#f6f1df" : "#d23a2c");
+          else R(0, 0.09, d * edge, 1, 0.05, 0.045, kind === "soi" ? "#a9a59a" : "#e3ddca");
+          if (!walk) continue;
+          // Tiled pavement with a tactile strip, a tree in a grate and a bench.
+          R(0, 0.09, d * 0.41, 1, 0.04, 0.18, "#d8cfbc");
+          R(0, 0.13, d * 0.36, 1, 0.003, 0.028, "#e9c53f");
+          if (rich) for (let i = 0; i < 4; i++) R(-0.375 + i * 0.25, 0.13, d * 0.43, 0.006, 0.002, 0.12, "#b9b09c");
+          if ((n + d + 4) % 2 === 0) {
+            R(0.22, 0.13, d * 0.43, 0.1, 0.003, 0.1, "#5a5d60");
+            R(0.22, 0.13, d * 0.43, 0.025, 0.2, 0.025, "#6b4a2f");
+            RS(0.22, 0.42, d * 0.43, 0.12, ["#4f9a45", "#3f8a4a", "#5fa84c"][n % 3], 0.9);
+          } else if (rich && n % 3 === 0) {
+            R(-0.2, 0.13, d * 0.45, 0.18, 0.035, 0.05, "#8a5f3c");
+            R(-0.2, 0.165, d * 0.475, 0.18, 0.05, 0.012, "#8a5f3c");
+          }
+        }
+        if (!junction) {
+          if (kind === "soi") {
+            // Narrow lane: no centre line, patched asphalt, a drain cover, potted plants.
+            R(-0.3 + (n % 3) * 0.2, Y, 0.08, 0.24, 0.003, 0.2, "#3b4249");
+            if (n % 2) R(0.18, Y, -0.14, 0.16, 0.003, 0.14, "#555d64");
+            R(0.3, Y, -0.24, 0.1, 0.004, 0.06, "#7d858a");
+            if (rich && !walk && n % 3 === 0) {
+              R(-0.3, 0.104, 0.42, 0.05, 0.05, 0.05, "#b8553a");
+              RS(-0.3, 0.19, 0.42, 0.045, "#4f9a45");
+              R(0.1, 0.104, -0.43, 0.05, 0.04, 0.05, "#8a4a32");
+              RS(0.1, 0.18, -0.43, 0.04, "#5fa84c");
+            }
+          } else if (kind === "road") dashes(0, Y, yellow, 0.18, 0.028);
+          else if (kind === "boulevard") {
+            // Planted median with alternating trees and double-arm lamps, three lanes each way.
+            R(0, 0.09, 0, 1, 0.05, 0.11, "#c9c4b6");
+            R(0, 0.14, 0, 1, 0.012, 0.075, "#5fa84c");
+            if (n % 2) {
+              R(0, 0.14, 0, 0.022, 0.8, 0.022, post);
+              R(0, 0.92, 0, 0.022, 0.022, 0.4, post);
+              for (const d of [-1, 1]) R(0, 0.9, d * 0.19, 0.06, 0.02, 0.05, "#ffe9a8");
+            } else {
+              R(0, 0.15, 0, 0.025, 0.2, 0.025, "#6b4a2f");
+              RS(0, 0.44, 0, 0.13, ["#4f9a45", "#3f8a4a", "#5fa84c"][n % 3], 0.9);
+              if (rich) for (const u of [-0.3, 0.3]) RS(u, 0.17, 0, 0.045, "#3f8a4a", 0.8);
+            }
+            for (const d of [-1, 1]) for (const v of [0.18, 0.31]) dashes(d * v, Y, line);
+          } else {
+            // Four lanes: double yellow centre line and one dashed divider each way.
+            for (const d of [-1, 1]) {
+              R(0, Y, d * 0.025, 1, 0.004, 0.018, yellow);
+              dashes(d * 0.22, Y, line);
+            }
+          }
+        }
+        if (mods.includes("lamp")) {
+          // Tall pole with a curved arm over the carriageway and a small flag.
+          R(-0.35, 0.09, -0.45, 0.06, 0.07, 0.06, "#3f4a52");
+          R(-0.35, 0.16, -0.45, 0.028, 1.0, 0.028, post);
+          R(-0.35, 1.14, -0.4, 0.024, 0.024, 0.1, post);
+          R(-0.35, 1.17, -0.3, 0.024, 0.024, 0.14, post);
+          R(-0.35, 1.15, -0.2, 0.07, 0.025, 0.1, "#ffe9a8");
+          if (rich) for (const [i, c] of ["#c8102e", "#ffffff", "#1c2f6b", "#1c2f6b", "#ffffff", "#c8102e"].entries()) R(-0.29, 0.78 + i * 0.018, -0.45, 0.1, 0.018, 0.006, c);
+        }
+        if (o.signal) {
+          // Signal on a mast arm with a three-lamp head, a stop line and a zebra crossing.
+          R(0.4, 0.09, 0.44, 0.04, 0.95, 0.04, "#2f3a42");
+          R(0.4, 0.98, 0.22, 0.03, 0.03, 0.46, "#2f3a42");
+          for (const v of [0.02, 0.44]) {
+            R(0.4, v ? 0.6 : 0.76, v, 0.07, 0.24, 0.07, "#1f2529");
+            for (const [i, c] of ["#3ad15a", "#f2c94c", "#ff3924"].entries()) R(0.362, (v ? 0.62 : 0.78) + i * 0.07, v, 0.012, 0.05, 0.05, c);
+          }
+          R(0.22, Y, 0, 0.03, 0.004, 0.84, line);
+          for (let i = 0; i < 6; i++) R(0.33, Y, -0.35 + i * 0.14, 0.12, 0.004, 0.07, line);
+        }
+        return false;
+      }
+      case "house": {
+        // Tier 1 home, three different houses on a dressed lot.
+        const v = o.v ?? 0,
+          wall = ["#f1e6cf", "#e6ddd0", "#dfe8dc", "#f0dcd0"][n % 4],
+          paint = ["#d6262b", "#e9e6de", "#3f8fc0", "#22272b", "#b9c0c4"][n % 5],
+          // A car parked nose-out on the drive.
+          carZ = (dx: number, dz: number, body: string) => {
+            B(dx, G + 0.02, dz, 0.12, 0.075, 0.26, body);
+            B(dx, G + 0.095, dz - 0.02, 0.11, 0.045, 0.13, glass);
+            for (const s of [-1, 1]) B(dx, G, dz + s * 0.085, 0.13, 0.035, 0.05, "#22272b");
+          };
+        if (v === 0) {
+          // Wooden house on stilts: veranda, steep tiled gable, steps, water jar, scooter below.
+          lot("#86b05c");
+          B(0.2, G, 0.4, 0.14, 0.006, 0.16, "#b89a6a");
+          for (const dx of [-0.26, 0, 0.26]) for (const dz of [-0.32, -0.08, 0.15]) B(dx, G, dz, 0.03, 0.16, 0.03, "#5a3d28");
+          B(0, G + 0.16, -0.09, 0.62, 0.03, 0.54, "#8a5f3c");
+          B(0, G + 0.19, -0.16, 0.56, 0.24, 0.36, n % 2 ? "#a9784a" : "#9a6a42");
+          if (rich) for (const y of [0.25, 0.31, 0.37]) B(0, G + y, 0.022, 0.56, 0.008, 0.006, "#7a5234");
+          B(0.12, G + 0.19, 0.026, 0.09, 0.18, 0.008, "#4a3322");
+          win(-0.14, G + 0.26, 0.026, 0.12, 0.1);
+          for (const dx of [-0.29, 0.29]) B(dx, G + 0.19, 0.16, 0.025, 0.24, 0.025, "#5a3d28");
+          B(-0.1, G + 0.19, 0.17, 0.4, 0.07, 0.012, "#6b4a2f");
+          for (const [i, deep] of [0.78, 0.58, 0.38, 0.16].entries()) B(0, G + 0.43 + i * 0.05, -0.09, 0.7, 0.05, deep, i % 2 ? "#a04f33" : "#b55a3a");
+          for (let i = 0; i < 3; i++) B(0.2, G + (2 - i) * 0.05, 0.21 + i * 0.05, 0.12, 0.03, 0.05, "#8a5f3c");
+          D(-0.38, G, 0.26, 0.045, 0.09, "#8a4a32");
+          B(-0.08, G, -0.08, 0.05, 0.07, 0.16, paint);
+          B(-0.08, G + 0.07, -0.03, 0.07, 0.03, 0.03, "#22272b");
+          palm(0.4, -0.36, 0.8);
+          tree(-0.4, -0.32, 1);
+          if (rich) {
+            for (const dx of [-0.42, -0.14]) B(dx, G, 0.42, 0.012, 0.2, 0.012, "#7f8a8f");
+            for (const [i, c] of ["#e86f5a", "#f3f1ea", "#4fb0a8"].entries()) B(-0.36 + i * 0.08, G + 0.11, 0.42, 0.06, 0.08, 0.006, c);
+          }
+          return true;
+        }
+        if (v === 1) {
+          // Concrete bungalow: hip roof, carport with a car, garden wall and gate, water tank.
+          lot("#bdb7a6");
+          B(-0.26, G, 0.3, 0.4, 0.008, 0.28, grass);
+          fence("#e6e0d0", 0.09);
+          B(-0.28, G, 0.47, 0.4, 0.09, 0.02, "#e6e0d0");
+          B(0.2, G, 0.47, 0.34, 0.07, 0.012, "#51606b");
+          B(-0.1, G, -0.12, 0.6, 0.26, 0.5, wall);
+          for (const [i, [w, deep]] of ([[0.72, 0.62], [0.56, 0.46], [0.38, 0.28], [0.18, 0.1]] as [number, number][]).entries())
+            B(-0.1, G + 0.26 + i * 0.05, -0.12, w, 0.05, deep, i % 2 ? "#b8553a" : "#c8643f");
+          B(-0.02, G, 0.134, 0.09, 0.19, 0.008, "#6b4a2f");
+          win(-0.26, G + 0.08, 0.134, 0.14, 0.11);
+          B(0.33, G + 0.2, 0.1, 0.28, 0.02, 0.42, "#d9d6cf");
+          for (const dz of [-0.08, 0.29]) B(0.45, G, dz, 0.016, 0.2, 0.016, "#7f8a8f");
+          carZ(0.33, 0.12, paint);
+          for (const s of [-1, 1]) B(-0.42 + s * 0.03, G, -0.36, 0.012, 0.2, 0.012, "#7f8a8f");
+          D(-0.42, G + 0.2, -0.36, 0.05, 0.1, "#3f8fc0");
+          B(-0.405, G + 0.1, -0.05, 0.03, 0.06, 0.1, "#c8ccd0");
+          tree(-0.36, 0.3, 1.1);
+          if (rich) for (const dx of [-0.16, -0.08]) S(dx, G + 0.03, 0.2, 0.035, "#e86fb8");
+          return true;
+        }
+        // Two-storey modern house: flat roofs, roof terrace over the garage, hedge and driveway.
+        lot("#86b866");
+        B(0.26, G, 0.3, 0.3, 0.008, 0.36, "#c9c6ba");
+        B(-0.06, G, -0.14, 0.7, 0.24, 0.46, white);
+        B(-0.16, G + 0.24, -0.18, 0.5, 0.22, 0.38, wall);
+        B(-0.16, G + 0.46, -0.16, 0.58, 0.03, 0.46, "#5a6570");
+        B(0.2, G + 0.24, -0.14, 0.2, 0.012, 0.44, "#a9784a");
+        B(0.2, G + 0.25, 0.08, 0.2, 0.07, 0.008, "#7fb6d6");
+        B(0.295, G + 0.25, -0.14, 0.008, 0.07, 0.44, "#7fb6d6");
+        B(-0.2, G + 0.03, 0.094, 0.3, 0.17, 0.008, glass);
+        light(x - 0.2, G + 0.115, z + 0.104, 0.28, 0.15);
+        B(0.06, G, 0.094, 0.08, 0.19, 0.008, "#8a5f3c");
+        win(-0.16, G + 0.3, 0.014, 0.3, 0.11);
+        B(0.2, G, 0.094, 0.18, 0.18, 0.008, "#aeb4b8");
+        carZ(0.26, 0.3, paint);
+        B(-0.28, G, 0.45, 0.4, 0.07, 0.05, "#4f8a45");
+        tree(-0.38, 0.26, 1.2);
+        B(0.06, G, 0.42, 0.02, 0.09, 0.02, "#51606b");
+        B(0.06, G + 0.09, 0.42, 0.05, 0.035, 0.04, "#c8372d");
+        if (rich) {
+          B(-0.2, G + 0.49, -0.26, 0.2, 0.012, 0.16, "#22303a");
+          B(0.38, G + 0.02, -0.36, 0.08, 0.1, 0.06, "#c8ccd0");
+        }
+        return true;
+      }
+      case "townhouse": {
+        // Tier 2 home: a terrace of three narrow units, each with a gate, carport and balcony.
+        const v = o.v ?? 0,
+          pastel = ["#f0dcc8", "#dfe8dc", "#f3e6b8", "#e6d3d9", "#d6e2ec", "#eadfce"],
+          accent = ["#e2783b", "#2f7f9c", "#8a6fd0"],
+          cars = ["#e9e6de", "#3f8fc0", "#d6262b", "#22272b", "#b9c0c4"],
+          tile = ["#b8553a", "#8a563b", "#5a7fa0"][n % 3],
+          floors = v === 1 ? 3 : 2,
+          fh = 0.22,
+          H = floors * fh;
+        lot("#b9b2a2");
+        for (let u = 0; u < 3; u++) {
+          const dx = -0.32 + u * 0.32,
+            col = v === 1 ? (u % 2 ? "#eceae4" : "#dcdad2") : pastel[(n + u * 2) % pastel.length];
+          B(dx, G, -0.16, 0.31, H, 0.5, col);
+          B(dx - 0.08, G, 0.094, 0.07, 0.16, 0.008, "#6b4a2f");
+          win(dx + 0.06, G + 0.06, 0.094, 0.1, 0.1);
+          for (let f = 1; f < floors; f++) {
+            win(dx, G + f * fh + 0.05, 0.094, 0.18, 0.11);
+            B(dx, G + f * fh - 0.01, 0.13, 0.27, 0.02, 0.08, "#d9d6cf");
+            if (rich) B(dx, G + f * fh + 0.01, 0.168, 0.27, 0.055, 0.008, v === 1 ? "#7fb6d6" : "#51606b");
+          }
+          if (u) B(dx - 0.16, G, 0.1, 0.014, H, 0.03, "#bdb7a8");
+          if (v === 1) {
+            // Modern flat-roofed row: a coloured fin per unit and water tanks on the roof.
+            B(dx + 0.13, G + fh, 0.105, 0.02, H - fh, 0.03, accent[(n + u) % 3]);
+            D(dx + 0.06, G + H + 0.03, -0.3, 0.04, 0.09, "#3f8fc0");
+            if (rich) B(dx - 0.06, G + H + 0.03, -0.1, 0.1, 0.06, 0.08, "#c8ccd0");
+          }
+          if (v === 2)
+            // Each unit has its own gable facing the street.
+            for (let i = 0; i < 4; i++) B(dx, G + H + i * 0.045, -0.16, 0.31 - i * 0.085, 0.045, 0.52, i % 2 ? tile : "#a04f33");
+          // Front yard: carport on posts, a car or a scooter, gate between piers.
+          B(dx, G + 0.17, 0.34, 0.27, 0.012, 0.2, v === 1 ? "#aeb4b8" : "#8fa6b3");
+          for (const s of [-1, 1]) B(dx + s * 0.125, G, 0.43, 0.012, 0.17, 0.012, "#7f8a8f");
+          if ((n + u) % 3) {
+            B(dx + 0.03, G + 0.02, 0.33, 0.11, 0.07, 0.22, cars[(n + u * 2) % cars.length]);
+            B(dx + 0.03, G + 0.09, 0.32, 0.1, 0.04, 0.11, glass);
+          } else {
+            B(dx + 0.05, G, 0.34, 0.04, 0.06, 0.14, cars[(n + u) % cars.length]);
+            if (rich) S(dx - 0.08, G + 0.05, 0.38, 0.04, "#4f9a45");
+          }
+          B(dx, G, 0.478, 0.2, 0.07, 0.01, "#51606b");
+          B(dx - 0.155, G, 0.478, 0.03, 0.1, 0.02, "#e6e0d0");
+        }
+        if (v === 0) for (const [i, deep] of [0.62, 0.46, 0.28, 0.1].entries()) B(0, G + H + i * 0.045, -0.16, 0.98, 0.045, deep, i % 2 ? "#a04f33" : tile);
+        if (v === 1) B(0, G + H, -0.16, 0.96, 0.03, 0.52, "#8f999d");
+        return true;
+      }
+      case "shoptop": {
+        // Variation above the shopfront for shops and three-storey shophouses.
+        const v = o.v ?? 0,
+          tall = o.kind === "home",
+          top = tall ? 1.72 : 0.695,
+          tile = ["#b8553a", "#8a563b", "#9c4a32"][n % 3];
+        if (v === 0) {
+          // Flat roof: stair hut, air-conditioner units, a satellite dish and washing on a line.
+          if (tall) {
+            B(0.26, top, -0.2, 0.28, 0.2, 0.3, "#d9d2c2");
+            B(0.26, top + 0.2, -0.2, 0.32, 0.025, 0.34, "#9a6a52");
+            for (const dx of [-0.36, 0.06]) B(dx, top, 0.24, 0.012, 0.18, 0.012, "#7f8a8f");
+            if (rich) for (const [i, c] of ["#e86f5a", "#f3f1ea", "#4fb0a8", "#f0c64a"].entries()) B(-0.3 + i * 0.09, top + 0.08, 0.24, 0.07, 0.09, 0.006, c);
+          } else {
+            B(-0.28, top, -0.2, 0.2, 0.1, 0.16, "#c8ccd0");
+            B(-0.02, top, -0.24, 0.12, 0.08, 0.1, "#c8ccd0");
+          }
+          S(tall ? -0.3 : 0.1, top + 0.07, -0.02, 0.06, "#dfe6ea", 0.5);
+        } else if (v === 1) {
+          if (tall) {
+            // Pitched tiled roof and a balcony with plants on each upper floor.
+            for (const [i, deep] of [0.86, 0.66, 0.44, 0.2].entries()) B(0, top + i * 0.06, 0, 0.98, 0.06, deep, i % 2 ? "#a04f33" : tile);
+            for (const y of [0.84, 1.28]) {
+              B(0, y, 0.455, 0.84, 0.025, 0.1, "#e9e6de");
+              B(0, y + 0.025, 0.5, 0.84, 0.07, 0.008, "#51606b");
+              if (rich) for (const dx of [-0.34, 0.32]) S(dx, y + 0.07, 0.46, 0.04, "#4f9a45");
+            }
+          } else {
+            // A living floor above the shop with shuttered windows, a balcony and a tiled roof.
+            B(0, top, -0.06, 0.88, 0.36, 0.6, ["#f0dcc8", "#dfe8dc", "#f3e6b8", "#e6d3d9"][n % 4]);
+            for (const dx of [-0.22, 0.22]) {
+              win(dx, top + 0.1, 0.242, 0.16, 0.17);
+              if (rich) for (const s of [-1, 1]) B(dx + s * 0.105, top + 0.1, 0.244, 0.04, 0.17, 0.008, "#3f7f6a");
+            }
+            B(0, top, 0.33, 0.9, 0.02, 0.16, "#d9d6cf");
+            B(0, top + 0.02, 0.405, 0.9, 0.07, 0.008, "#51606b");
+            for (const [i, deep] of [0.74, 0.54, 0.32, 0.1].entries()) B(0, top + 0.36 + i * 0.05, -0.06, 0.96, 0.05, deep, i % 2 ? "#a04f33" : tile);
+          }
+        } else {
+          // Roof terrace: railing, a pergola with slats, planters, and parasols over the shop.
+          B(0, top, 0.4, 0.94, 0.08, 0.012, "#51606b");
+          for (const s of [-1, 1]) B(s * 0.47, top, 0, 0.012, 0.08, 0.8, "#51606b");
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(-0.18 + sx * 0.2, top, -0.14 + sz * 0.16, 0.022, 0.24, 0.022, "#8a5f3c");
+          for (let i = 0; i < (rich ? 5 : 2); i++) B(-0.18, top + 0.24, -0.3 + i * (rich ? 0.08 : 0.32), 0.48, 0.016, 0.03, "#a9784a");
+          for (const dx of [-0.4, 0.4]) {
+            B(dx, top, 0.3, 0.1, 0.05, 0.14, "#8a563b");
+            S(dx, top + 0.09, 0.3, 0.06, "#4f9a45", 0.8);
+          }
+          if (tall) {
+            B(0.28, top, -0.22, 0.24, 0.14, 0.2, "#c8ccd0");
+            D(0.28, top + 0.14, -0.22, 0.06, 0.1, "#3f8fc0");
+          } else {
+            B(0.26, top, 0.04, 0.012, 0.2, 0.012, "#d9d9d6");
+            S(0.26, top + 0.2, 0.04, 0.14, ["#e2783b", "#2f7f9c", "#d6262b"][n % 3], 0.3);
+            B(0.26, top + 0.07, 0.04, 0.1, 0.012, 0.1, "#dfe6ea");
+          }
+        }
+        return false;
       }
     }
     return false;

@@ -1,6 +1,6 @@
 import { displayWindow } from "./store";
 import { surfaces } from "./surfaces";
-import { signatures } from "./signatures";
+import { signatures, variant } from "./signatures";
 import * as T from "three";
 import { shopName } from "../sim/shopnames";
 import { adWords } from "../i18n/th";
@@ -290,19 +290,9 @@ export function streets(scene: T.Scene) {
       k = c.kind,
       n = Math.abs(c.x * 17 + c.z * 13);
     if (k === "park" || k === "pond") skin.garden(x, z, k === "pond");
-    if (["main", "avenue", "boulevard", "road", "soi"].includes(k)) {
-      skin.asphalt(x, z);
-      for (const d of [-1, 1])
-        if (!across(d))
-          cube(
-            x + (horizontal ? 0 : d * 0.476),
-            0.12,
-            z + (horizontal ? d * 0.476 : 0),
-            horizontal ? 1 : 0.05,
-            0.06,
-            horizontal ? 0.05 : 1,
-            n % 2 ? "#f9f5df" : "#db3829",
-          );
+    if (["main", "avenue", "boulevard", "road", "soi", "expressway"].includes(k)) {
+      if (k !== "expressway") skin.asphalt(x, z);
+      sig.draw("street", x, z, n, cube, light, { kind: k, along: horizontal, across, mods: c.mods, signal: c.signal });
       if (k === "main" && n % 9 === 0 && !across(-1)) {
         cube(x - 0.39, 0.72, z - 0.39, 0.018, 1.4, 0.018, "#566068");
         for (const [i, col] of [
@@ -317,8 +307,12 @@ export function streets(scene: T.Scene) {
       }
       return false;
     }
+    const v = variant(c.x, c.z);
+    if (k === "home" && c.tier === 1) return sig.draw("house", x, z, n, cube, light, { v });
+    if (k === "home" && c.tier === 2) return sig.draw("townhouse", x, z, n, cube, light, { v });
     if ((k === "shop" && c.tier) || (k === "home" && c.tier === 3)) {
       skin.storefront(x, z);
+      sig.draw("shoptop", x, z, n, cube, light, { v, kind: k });
       put(c.x, c.z, m.makeTranslation(x, k === "shop" ? 0.7 : 0.72, z + 0.51));
       // Neon tube under the sign and, on some shops, a vertical tube at the corner.
       const tone = neonTones[n % neonTones.length],
@@ -364,11 +358,6 @@ export function streets(scene: T.Scene) {
           );
       }
     }
-    if (k === "home" && c.tier === 1)
-      for (const side of [-1, 1])
-        light(x + side * 0.2, 0.42, z + 0.324, 0.12, 0.12);
-    if (k === "home" && c.tier === 2)
-      light(x - 0.2, 0.86, z + 0.466, 0.18, 0.17);
     if (k === "flat" && c.tier)
       for (let i = 0; i < 5; i++)
         light(x + 0.5, 0.4 + i * 0.6, z + 1.37, 1.3, 0.17);
