@@ -6,6 +6,8 @@ import {
   state,
   report,
   personal,
+  complaintStats,
+  duration,
   type Issue,
   type Resident,
 } from "../sim/services";
@@ -59,6 +61,7 @@ export function civicPanel(
   select: (k: Tool) => void,
   open: (s: string) => void,
   focus: (x: number, z: number) => void,
+  suggest: (k: Tool, p: Resident) => void = (k) => select(k),
 ) {
   let home = 0,
     person = 0,
@@ -215,19 +218,11 @@ export function civicPanel(
             .join(" · ");
       } else html += t.noPeople;
     } else {
-      const total = info.issues.size + u.closed;
+      const cs = complaintStats(u, Object.keys(u.opened).length);
       html =
-        row(
-          t.resolved,
-          u.closed +
-            " / " +
-            total +
-            " · " +
-            Math.round((100 * u.closed) / Math.max(1, total)) +
-            "%",
-        ) +
-        row(t.duration, (u.hours / Math.max(1, u.closed)).toFixed(1)) +
-        row(t.good, Math.round((u.good * 100) / Math.max(1, u.closed)) + "%") +
+        row(t.resolved, cs.closed + " / " + cs.total + " · " + cs.share + "%") +
+        row(t.duration, cs.closed ? duration(cs.average) : "-") +
+        row(t.good, cs.satisfaction + "%") +
         "<p>" +
         t.repair +
         "</p>";
@@ -240,7 +235,7 @@ export function civicPanel(
             "repair:" + k,
             ui.repair + " " + money(city.mode === r.free ? 0 : b.repair),
           ) +
-          btn("build:" + remedy[k], ui.tools[remedy[k]]);
+          btn("fix:" + k, ui.tools[remedy[k]]);
       html +=
         title(t.wish) +
         Object.entries(info.votes)
@@ -258,6 +253,11 @@ export function civicPanel(
       if (op === "build") {
         open("");
         select(value as Tool);
+        return;
+      }
+      if (op === "fix") {
+        open("");
+        suggest(remedy[value as Issue], info.issues.get(value as Issue)!);
         return;
       }
       if (op === "toggle") {

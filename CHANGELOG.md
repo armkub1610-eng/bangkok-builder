@@ -1,5 +1,15 @@
 # Changelog
 
+## Build menu and complaint app · 2026-12-18
+
+- New bottom build drawer with Thai categories: ถนนและทางเท้า, สาธารณูปโภค, ขยะ, บริการเมือง, ขนส่งมวลชน, ที่อยู่และทรัพย์สิน. Every buildable tool is listed in one place at all times. Items are locked only by city level (balance `services.locks`), shown with a lock icon and the level needed, never by complaints. It is a bottom sheet on phones and a centred sheet on desktop.
+- Complaint app (ฟ้องเมือง): "ดูจุด" moves the camera, the fix button (for example "จุดทิ้งขยะ") closes the panel and opens the matching tool with the nearest valid spot already chosen and the camera moved there, "ส่งทีมซ่อม" stays a 72-hour temporary fix.
+- A complaint now closes only when its real cause is gone. The repair team no longer counts as closing it, so it is not counted twice when the relief ends.
+- Stats: average resolve time is in game hours and shown as days and hours. Satisfaction is the share of all complaints that were resolved, weighted by how fast (full credit within 24 hours, falling to 30% at 96 hours, never zero), so 7 of 11 resolved is no longer 0%. Weights are in balance (`satisfyFloor`, `satisfySlow`).
+- Old saves load: the new `score` field is optional and old closed complaints get the floor weight.
+- Not built: crossings (no crossing tool exists in the game yet).
+- Tests: src/sim/complaints.test.ts.
+
 ## Readable buildings · 2026-12-18
 
 - Each building tier has its own silhouette: wooden house (orange gabled roof, 1 floor), townhouse (2 floors, flat roof, balcony), shophouse (3 floors, shop front, striped awning, sign, rooftop tank), 5-floor apartment block (rooftop plant), small shop (one floor, striped awning, yellow sign).

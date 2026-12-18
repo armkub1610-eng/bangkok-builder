@@ -17,6 +17,7 @@ export const civicState = () => ({
   closed: 0,
   hours: 0,
   good: 0,
+  score: undefined as number | undefined,
   opened: {} as Record<string, number>,
   relief: {} as Record<string, number>,
 });
@@ -294,20 +295,54 @@ export function report(s: City) {
     mood: supply.pop ? Math.round(happiness(average)) : r.mood,
   };
 }
+// Weight of one resolved complaint by how fast it was fixed (in game hours): full credit within
+// repairGood hours, falling to satisfyFloor at satisfySlow times that, never zero.
+export function speedWeight(hours: number) {
+  const fast = b.repairGood,
+    slow = fast * b.satisfySlow;
+  if (hours <= fast) return 1;
+  const t = Math.min(1, (hours - fast) / (slow - fast));
+  return 1 - (1 - b.satisfyFloor) * t;
+}
+// Old saves have no score: treat their slow fixes as the floor weight.
+export const scoreOf = (u: Civic) => u.score ?? u.good + (u.closed - u.good) * b.satisfyFloor;
+// Complaint statistics: resolved share, average resolve time in game hours, satisfaction (0 to
+// 100) as the speed weighted share of all complaints, resolved or still open.
+export function complaintStats(u: Civic, open: number) {
+  const total = u.closed + open;
+  return {
+    total,
+    closed: u.closed,
+    share: total ? Math.round((100 * u.closed) / total) : 0,
+    average: u.closed ? u.hours / u.closed : 0,
+    satisfaction: total ? Math.round((100 * scoreOf(u)) / total) : 100,
+  };
+}
+// "2 วัน 5 ชม." style text for game hours (24 hours to a day).
+export function duration(hours: number) {
+  const h = Math.round(hours),
+    d = Math.floor(h / 24);
+  return (d ? d + " วัน " : "") + (h % 24) + " ชม.";
+}
+// A complaint closes only when its real cause is gone. A repair team gives relief for a while
+// and hides the pin, but the complaint stays open until the facility is built.
 export function reconcile(s: City) {
   const u = state(s),
     open = { ...u.opened },
-    current = report(s).issues;
-  let { closed, hours, good } = u;
+    temporary = Object.values(u.relief).some((t) => t > s.hour),
+    current = temporary ? report({ ...s, civic: { ...u, relief: {} } }).issues : report(s).issues;
+  let { closed, hours, good } = u,
+    score = scoreOf(u);
   for (const [k, start] of Object.entries(open))
     if (!current.has(k as Issue)) {
       closed++;
       hours += s.hour - start;
       if (s.hour - start <= b.repairGood) good++;
+      score += speedWeight(s.hour - start);
       delete open[k];
     }
   for (const k of current.keys()) open[k] ??= s.hour;
-  return { ...s, civic: { ...u, opened: open, closed, hours, good } };
+  return { ...s, civic: { ...u, opened: open, closed, hours, good, score } };
 }
 export function repair(s: City, k: Issue) {
   const price = s.mode === r.free ? 0 : b.repair;
@@ -337,6 +372,7 @@ export function validCivic(u: Civic | undefined) {
     [u.fill, u.waste, u.pipes, u.closed, u.hours, u.good].every(
       (n) => Number.isFinite(n) && n >= 0,
     ) &&
+    (u.score === undefined || (Number.isFinite(u.score) && u.score >= 0 && u.score <= u.closed + 1e-6)) &&
     [u.opened, u.relief].every(
       (o) =>
         o &&

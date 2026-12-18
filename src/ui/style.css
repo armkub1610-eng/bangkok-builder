@@ -507,3 +507,45 @@ svg.icon {
   flex: none;
   margin-right: 8px;
 }
+#drawer {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: 74px;
+  max-height: 52dvh;
+  overflow: auto;
+  z-index: 5;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #102d37;
+  box-shadow: 0 -4px 24px #0008;
+}
+#drawer[hidden] {
+  display: none;
+}
+#drawer .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+#drawer .grid button {
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#drawer small {
+  opacity: 0.8;
+}
+#drawer button:disabled {
+  opacity: 0.55;
+}
+@media (min-width: 900px) {
+  #drawer {
+    left: 50%;
+    right: auto;
+    width: min(760px, 70vw);
+    transform: translateX(-50%);
+  }
+}

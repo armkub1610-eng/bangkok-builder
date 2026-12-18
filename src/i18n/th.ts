@@ -265,8 +265,8 @@ export const civicText = {
   district: "ภาพรวมเขต",
   visit: "ดูจุด",
   resolved: "แก้แล้ว",
-  duration: "เวลาเฉลี่ย (ชม.)",
-  good: "พอใจ",
+  duration: "เวลาแก้เฉลี่ย",
+  good: "ความพึงพอใจ (ยิ่งแก้เร็วยิ่งได้คะแนน)",
   perMonth: "บาท/เดือน",
   level: "ระดับ",
   next: "อำเภอ • เปิดโรงพยาบาล สถานีตำรวจ สถานีดับเพลิง และถนน 4 เลน",
@@ -394,6 +394,18 @@ export const financeText = {
   quick: "ถ้าเงินไม่พอ ลองกู้ระยะสั้นหรือสร้างตลาดสดเก็บค่าเช่า",
 };
 // Building names, info panel and legend.
+export const menuText = {
+  roads: "ถนนและทางเท้า",
+  utilities: "สาธารณูปโภค",
+  waste: "ขยะ",
+  services: "บริการเมือง",
+  transit: "ขนส่งมวลชน",
+  estate: "ที่อยู่และทรัพย์สิน",
+  level: "ระดับ",
+  lock: "🔒",
+  title: "ก่อสร้าง",
+  roadsHint: "ซอย ถนน ทางเท้า ไฟถนน และสัญญาณไฟจราจร",
+} as const;
 export const buildingText = {
   names: {
     wood: "บ้านเดี่ยวไม้",
