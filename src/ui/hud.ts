@@ -1,6 +1,9 @@
 import { civicPanel } from "./civic";
-import { civicText as ct } from "../i18n/th";
-import { overlay, report } from "../sim/services";
+import { civicText as ct, trafficText as tt } from "../i18n/th";
+import { trafficPanel } from "./traffic";
+import { trafficView } from "../render/traffic";
+import { plan as trafficPlan } from "../sim/traffic";
+import { overlay, report, state as civicOf } from "../sim/services";
 import * as T from "three";
 import { th, ui as t } from "../i18n/th";
 import { cityRules as r, time } from "../config/balance";
@@ -69,6 +72,7 @@ export function hud(
   focus: (x: number, z: number) => void,
 ) {
   const models = buildings(scene),
+    flow = trafficView(scene),
     tools: Tool[] = [
       "demolish",
       "soi",
@@ -79,6 +83,8 @@ export function hud(
       "police",
       "clinic",
       "signal",
+      "win",
+      "busstop",
     ];
   let city = initial,
     metrics = stats(city),
@@ -97,13 +103,13 @@ export function hud(
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
  <section hidden id="panel"></section><div id="toast" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${tools
+ <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${tools
    .filter((k) => k !== "demolish")
    .map((k) => button(k, t.tools[k]))
    .join("")}</footer>`;
   const civic = civicPanel(send, select, panel, focus);
   civic.update(city, report(city));
-  for (const k of ["services", "reports", "citizens"])
+  for (const k of ["services", "reports", "citizens", "traffic"])
     el(k).onclick = () => {
       select();
       panel(menu === k ? "" : k);
@@ -303,8 +309,11 @@ export function hud(
   canvas.addEventListener("pointercancel", () => (down = drag = undefined));
   const row = (a: string, b: string) =>
     '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
+  const drawTraffic = trafficPanel(send, select, focus, () => panel(""));
   function details() {
     civic.draw(menu);
+    if (menu === "traffic")
+      drawTraffic(city, hour, !!civicOf(city).storm);
     const m = metrics;
     if (menu === "cash")
       el("data").innerHTML = [
@@ -357,6 +366,7 @@ export function hud(
         services: ct.services,
         reports: ct.reports,
         citizens: ct.citizens,
+        traffic: tt.title,
         cash: t.money,
         pop: t.demand,
         menu: t.manage,
@@ -422,7 +432,10 @@ export function hud(
       );
       el("battery").classList.toggle("on", battery);
       el("battery").onclick = () =>
+        {
         el("battery").classList.toggle("on", (battery = !battery));
+        flow.saver(battery);
+      };
       th.quality.forEach(
         (_, i) =>
           (el("q" + i).onclick = () => {
@@ -527,6 +540,7 @@ export function hud(
       }
     if (d.notice) notify(t.notice[d.notice as keyof typeof t.notice]);
     models.update(city, info.supply.flood);
+    flow.set(city, trafficPlan(city), !!civicOf(city).storm);
     details();
     const n = stage(city, metrics);
     el("cash").textContent = cash();
@@ -561,9 +575,18 @@ export function hud(
     year: "2-digit",
     timeZone: "UTC",
   });
+  let frameAt = 0,
+    shown = 0;
   return {
     saving: () => battery,
     update: () => {
+      const now = performance.now();
+      flow.frame(hour, Math.min(100, now - (frameAt || now)));
+      frameAt = now;
+      if (menu === "traffic" && now - shown > 1500) {
+        shown = now;
+        drawTraffic(city, hour, !!civicOf(city).storm);
+      }
       civic.project(camera, !!tool);
       const h = hour % time.day;
       el("clock").textContent =

@@ -463,3 +463,30 @@ button:disabled {
     text-align: center;
   }
 }
+.junction {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid #ffffff22;
+  border-radius: 10px;
+  background: #ffffff0d;
+}
+.junction p {
+  margin: 4px 0;
+}
+.junction button {
+  min-height: 44px;
+}
+.junction input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+footer button {
+  flex: none;
+}

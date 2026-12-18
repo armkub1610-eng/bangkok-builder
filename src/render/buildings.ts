@@ -158,6 +158,19 @@ export function buildings(scene: T.Scene) {
         cube(x, 0.49, z, 0.5, 0.7, 0.5, "#348656");
         continue;
       }
+      if (c.kind === "win" || c.kind === "busstop") {
+        const bus = c.kind === "busstop";
+        cube(x, 0.05, z, 0.96, 0.1, 0.96, "#c9c3b4");
+        cube(x - 0.38, 0.55, z - 0.25, 0.05, 1, 0.05, "#364754");
+        cube(x + 0.38, 0.55, z - 0.25, 0.05, 1, 0.05, "#364754");
+        cube(x, 1.08, z - 0.2, 0.96, 0.08, 0.6, bus ? "#d9362b" : "#ff9a1f");
+        if (bus) cube(x, 0.32, z - 0.3, 0.8, 0.1, 0.14, "#f3ecd6");
+        else {
+          cube(x - 0.15, 0.24, z + 0.15, 0.5, 0.22, 0.16, "#2b2b2b");
+          cube(x + 0.2, 0.24, z + 0.15, 0.4, 0.22, 0.16, "#ff9a1f");
+        }
+        continue;
+      }
       const home = c.kind === "home",
         shop = c.kind === "shop";
       cube(

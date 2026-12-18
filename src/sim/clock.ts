@@ -1,6 +1,6 @@
 import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
-import { time, cityRules as r } from "../config/balance";
+import { time, cityRules as r, traffic } from "../config/balance";
 import {
   build,
   quote,
@@ -106,6 +106,26 @@ self.onmessage = ({ data: d }) => {
         city = step(city, 0);
         notice = "refunded";
       }
+    }
+  }
+  if (Array.isArray(d.junction)) {
+    const [x, z, patch] = d.junction,
+      id = key(x, z),
+      c = city.cells[id];
+    if (c?.signal && patch && typeof patch === "object") {
+      const next = { ...c };
+      if ("duty" in patch) next.duty = !!patch.duty;
+      if ("green" in patch) {
+        if (patch.green === null) delete next.green;
+        else if (Number.isFinite(patch.green))
+          next.green = Math.round(
+            Math.max(
+              traffic.greenMin,
+              Math.min(traffic.greenMax, patch.green),
+            ),
+          );
+      }
+      city = { ...city, cells: { ...city.cells, [id]: next } };
     }
   }
   if (d.skip) {
