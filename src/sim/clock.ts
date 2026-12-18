@@ -1,3 +1,4 @@
+import { overlay, reconcile, repair, state, utilities } from "./services";
 import { time, cityRules as r } from "../config/balance";
 import {
   build,
@@ -17,7 +18,12 @@ let city: City,
 const history: { plan: Plan; cost: number; positions: [number, number][] }[] =
   [];
 function publish(save = false, notice = "") {
+  city = reconcile(city);
   const m = stats(city);
+  if (utilities(city).flood && speed > 1) {
+    speed = 1;
+    target = 0;
+  }
   if (city.guide && stage(city, m) === r.tutorialEnd) {
     city.guide = false;
     speed = time.normal;
@@ -73,7 +79,11 @@ self.onmessage = ({ data: d }) => {
       const { plan, cost, positions } = entry;
       for (const [x, z] of positions) {
         const k = key(x, z);
-        if (plan.tool === "signal") delete city.cells[k].signal;
+        if (overlay(plan.tool))
+          city.cells[k].mods = city.cells[k].mods?.filter(
+            (k) => k !== plan.tool,
+          );
+        else if (plan.tool === "signal") delete city.cells[k].signal;
         else delete city.cells[k];
       }
       if (plan.tool === "water") city.water = false;
@@ -86,7 +96,22 @@ self.onmessage = ({ data: d }) => {
     city.guide = false;
     speed = time.normal;
   }
-  if (d.fix) city.fixed = true;
+  if (d.fix) {
+    city.fixed = true;
+    const [x, z] = r.starts[city.start],
+      street = city.cells[key(x, z)];
+    if (street) street.mods = [...new Set([...(street.mods || []), "lamp"])];
+  }
+  if (["powerOff", "waterOff", "storm"].includes(d.toggle)) {
+    const k = d.toggle as "powerOff" | "waterOff" | "storm",
+      u = state(city);
+    city.civic = { ...u, [k]: !u[k] };
+  }
+  if (d.repair) {
+    const next = repair(city, d.repair);
+    notice = next === city ? "poor" : "resolved";
+    city = next;
+  }
   if (d.rate) {
     const [type, i, n] = d.rate;
     const values = type === "land" ? city.land : city.rates;
@@ -118,11 +143,21 @@ setInterval(() => {
     if (
       day !== Math.floor(city.hour / time.day) ||
       level !== city.level ||
+      utilities(old).solar !== utilities(city).solar ||
+      Object.values(state(city).relief).some(
+        (end) => old.hour < end && city.hour >= end,
+      ) ||
       Object.entries(city.cells).some(([k, c]) => old.cells[k].tier !== c.tier)
     )
       publish(
         day !== Math.floor(city.hour / time.day) || level !== city.level,
-        level !== city.level ? "level" : loans !== city.loans ? "loan" : "",
+        level !== city.level
+          ? city.level === 3
+            ? "districtLevel"
+            : "level"
+          : loans !== city.loans
+            ? "loan"
+            : "",
       );
   }
   self.postMessage({ hour: city.hour + elapsed });

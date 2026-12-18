@@ -56,7 +56,16 @@ function start(city: import("./sim/city").City) {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   }
   window.onresize = () => resize(quality);
-  const ui = hud(worker, controls.reset, resize, scene, camera, canvas, city);
+  const ui = hud(
+    worker,
+    controls.reset,
+    resize,
+    scene,
+    camera,
+    canvas,
+    city,
+    controls.focus,
+  );
   controls.reset();
   const night = new T.Color("#484778"),
     day = new T.Color("#abe0f5"),
