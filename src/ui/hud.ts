@@ -2,6 +2,8 @@ import { civicPanel } from "./civic";
 import { civicText as ct, trafficText as tt } from "../i18n/th";
 import { trafficPanel } from "./traffic";
 import { financePanel } from "./finance";
+import { infoHtml, legendHtml, nameOf } from "./info";
+import { buildingText as bt } from "../i18n/th";
 import { financeText as ft } from "../i18n/th";
 import { trafficView } from "../render/traffic";
 import { plan as trafficPlan } from "../sim/traffic";
@@ -11,6 +13,7 @@ import { th, ui as t } from "../i18n/th";
 import { cityRules as r, time, traffic } from "../config/balance";
 import {
   create,
+  key,
   date,
   quote,
   valid,
@@ -104,15 +107,15 @@ export function hud(
   const cash = () => (city.mode === r.free ? t.unlimited : money(city.cash));
   root.innerHTML = `<header><b>◈ ${th.areas[r.starts[city.start][2]]}</b><span id="clock"></span><nav>${time.speeds.map((n) => button("speed" + n, n ? n + "×" : th.pause)).join("")}</nav>${button("cash", cash())}${button("pop", "")}${button("menu", "☰ " + t.menu)}</header>
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
- <section hidden id="panel"></section><div id="toast" hidden></div>
+ <section hidden id="panel"></section><div id="toast" hidden></div><div id="tip" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${button("finance", ft.title)}${tools
+ <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${button("finance", ft.title)}${button("legend", bt.legend)}${tools
    .filter((k) => k !== "demolish")
    .map((k) => button(k, t.tools[k]))
    .join("")}</footer>`;
   const civic = civicPanel(send, select, panel, focus);
   civic.update(city, report(city));
-  for (const k of ["services", "reports", "citizens", "traffic", "finance"])
+  for (const k of ["services", "reports", "citizens", "traffic", "finance", "legend"])
     el(k).onclick = () => {
       select();
       panel(menu === k ? "" : k);
@@ -314,8 +317,59 @@ export function hud(
     '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
   const drawTraffic = trafficPanel(send, select, focus, () => panel("")),
     drawFinance = financePanel(send, select, focus, () => panel(""));
+  // Tap a building (no tool selected) for its info panel; hover with a mouse for its name.
+  let selected: Point | undefined, tapAt: [number, number] | undefined, tipBusy = false;
+  const tip = el("tip");
+  const rayAt = (e: PointerEvent) =>
+    ray.setFromCamera(
+      new T.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2),
+      camera,
+    );
+  function showBuilding() {
+    const c = selected && city.cells[key(selected[0], selected[1])];
+    if (!c) return;
+    el("data").innerHTML = infoHtml(city, c);
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    tapAt = e.isPrimary && e.button === 0 && !tool ? [e.clientX, e.clientY] : undefined;
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!tapAt || Math.hypot(e.clientX - tapAt[0], e.clientY - tapAt[1]) > 7) return;
+    tapAt = undefined;
+    if (tool) return;
+    rayAt(e);
+    const tile = models.pick(ray),
+      c = tile && city.cells[key(tile[0], tile[1])];
+    if (!c || !nameOf(c)) {
+      if (menu === "building") panel("");
+      return;
+    }
+    selected = tile;
+    panel("building");
+    showBuilding();
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || e.buttons || tipBusy) return;
+    tipBusy = true;
+    requestAnimationFrame(() => {
+      tipBusy = false;
+      rayAt(e);
+      const tile = tool ? undefined : models.pick(ray),
+        c = tile && city.cells[key(tile[0], tile[1])],
+        name = c && nameOf(c);
+      tip.hidden = !name;
+      if (name) {
+        tip.textContent = name;
+        tip.style.left = Math.min(innerWidth - 180, e.clientX + 14) + "px";
+        tip.style.top = e.clientY + 16 + "px";
+      }
+    });
+  });
+  canvas.addEventListener("pointerleave", () => (tip.hidden = true));
   function details() {
     civic.draw(menu);
+    if (menu === "legend") el("data").innerHTML = legendHtml();
+    if (menu === "building") showBuilding();
     if (menu === "traffic")
       drawTraffic(city, vhour, !!civicOf(city).storm);
     if (menu === "finance") drawFinance(city, metrics);
@@ -376,6 +430,8 @@ export function hud(
         citizens: ct.citizens,
         traffic: tt.title,
         finance: ft.title,
+        legend: bt.legendTitle,
+        building: bt.panel,
         cash: t.money,
         pop: t.demand,
         menu: t.manage,

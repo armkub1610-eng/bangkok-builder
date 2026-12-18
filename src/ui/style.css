@@ -490,3 +490,20 @@ button:disabled {
 footer button {
   flex: none;
 }
+#tip {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(20, 28, 36, 0.9);
+  color: #fff;
+  font-size: 13px;
+  max-width: 220px;
+}
+svg.icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  margin-right: 8px;
+}
