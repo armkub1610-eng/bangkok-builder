@@ -1,3 +1,6 @@
+import { civicPanel } from "./civic";
+import { civicText as ct } from "../i18n/th";
+import { overlay, report } from "../sim/services";
 import * as T from "three";
 import { th, ui as t } from "../i18n/th";
 import { cityRules as r, time } from "../config/balance";
@@ -63,9 +66,19 @@ export function hud(
   camera: T.PerspectiveCamera,
   canvas: HTMLCanvasElement,
   initial: City,
+  focus: (x: number, z: number) => void,
 ) {
   const models = buildings(scene),
-    tools = Object.keys(t.tools) as Tool[];
+    tools: Tool[] = [
+      "soi",
+      "road",
+      "home",
+      "shop",
+      "water",
+      "police",
+      "clinic",
+      "signal",
+    ];
   let city = initial,
     metrics = stats(city),
     speed = time.normal,
@@ -83,7 +96,14 @@ export function hud(
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
  <section hidden id="panel"></section><div id="toast" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("center", "⌖")}${tools.map((k) => button(k, t.tools[k])).join("")}${button("undo", "↶ " + t.undo)}</footer>`;
+ <footer>${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${tools.map((k) => button(k, t.tools[k])).join("")}${button("undo", "↶ " + t.undo)}</footer>`;
+  const civic = civicPanel(send, select, panel, focus);
+  civic.update(city, report(city));
+  for (const k of ["services", "reports", "citizens"])
+    el(k).onclick = () => {
+      select();
+      panel(menu === k ? "" : k);
+    };
   function notify(msg: string) {
     const box = el("toast");
     box.textContent = msg;
@@ -110,7 +130,8 @@ export function hud(
                 ? q.positions.length + " " + t.tiles + " · "
                 : "") +
               money(q.cost)
-          : ["soi", "road", "home", "shop"].includes(tool)
+          : overlay(tool) ||
+              ["soi", "road", "home", "shop", "avenue"].includes(tool)
             ? t.plan
             : t.single)
       : "";
@@ -166,7 +187,7 @@ export function hud(
               ? "police"
               : "clinic"
             : "signal";
-    const offsets: Record<Tool, [number, number, number, number]> = {
+    const offsets: Record<string, [number, number, number, number]> = {
       soi: [0, 0, 0, -4],
       road: [0, 0, 0, -4],
       home: [-6, -1, -1, -1],
@@ -200,7 +221,8 @@ export function hud(
   function pick(e: PointerEvent, end = false) {
     const p = hit(e);
     if (!p || !tool || tool === "water") return;
-    const multi = ["soi", "road", "home", "shop"].includes(tool);
+    const multi =
+      overlay(tool) || ["soi", "road", "home", "shop", "avenue"].includes(tool);
     plan = { tool, a: multi ? anchor || drag || p : p, b: p };
     if (end)
       anchor =
@@ -249,6 +271,7 @@ export function hud(
   const row = (a: string, b: string) =>
     '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
   function details() {
+    civic.draw(menu);
     const m = metrics;
     if (menu === "cash")
       el("data").innerHTML = [
@@ -292,13 +315,20 @@ export function hud(
     menu = name;
     const p = el("panel");
     p.hidden = !name;
+    p.scrollTop = 0;
     if (!name) return;
     p.innerHTML =
       button("close", "×") +
       "<h2>" +
-      ({ cash: t.money, pop: t.demand, menu: t.manage, fix: t.steps[4] }[
-        name
-      ] || "") +
+      ({
+        services: ct.services,
+        reports: ct.reports,
+        citizens: ct.citizens,
+        cash: t.money,
+        pop: t.demand,
+        menu: t.manage,
+        fix: t.steps[4],
+      }[name] || "") +
       '</h2><div id="data"></div>';
     if (name === "cash") {
       for (const type of ["rates", "land"] as const) {
@@ -437,7 +467,10 @@ export function hud(
       return;
     }
     city = d.city;
-    metrics = stats(city);
+    const info = report(city);
+    metrics = stats(city, info);
+    civic.update(city, info);
+    el("reports").textContent = ct.reports + " " + info.issues.size;
     speed = d.speed;
     target = d.target;
     if (speed) last = speed;
@@ -448,7 +481,7 @@ export function hud(
         notify(t.notice.failed);
       }
     if (d.notice) notify(t.notice[d.notice as keyof typeof t.notice]);
-    models.update(city);
+    models.update(city, info.supply.flood);
     details();
     const n = stage(city, metrics);
     el("cash").textContent = cash();
@@ -456,14 +489,16 @@ export function hud(
       metrics.people + " " + t.people + " · ☺ " + metrics.mood;
     el("step").textContent = city.guide
       ? t.tutorial + " " + (n + 1) + " / " + r.tutorialEnd
-      : city.water
+      : info.supply.water && info.supply.power
         ? t.connected
         : t.noWater;
     el("goal").textContent = city.guide
       ? t.steps[n]
       : city.level === 1
         ? t.goal
-        : t.won;
+        : city.level === 2
+          ? t.won
+          : ct.next;
     el("suggest").hidden = el("skip").hidden = !city.guide;
     el("suggest").textContent = n === 4 ? t.repair : t.suggest;
     el<HTMLButtonElement>("undo").disabled = !d.undo;
@@ -484,6 +519,7 @@ export function hud(
   return {
     saving: () => battery,
     update: () => {
+      civic.project(camera, !!tool);
       const h = hour % time.day;
       el("clock").textContent =
         fmt.format(date(hour)) +

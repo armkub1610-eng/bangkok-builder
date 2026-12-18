@@ -97,5 +97,13 @@ export function drone(
     camera.lookAt(target);
     return target;
   }
-  return { reset, update };
+  return {
+    reset,
+    update,
+    focus: (x: number, z: number) => {
+      reset();
+      target.set(x, 0, z);
+      distance = zoom / 2;
+    },
+  };
 }

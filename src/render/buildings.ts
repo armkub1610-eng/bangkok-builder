@@ -33,12 +33,17 @@ export function buildings(scene: T.Scene) {
     m.computeBoundingSphere();
   }
   let stamp = "";
-  function update(s: City) {
+  function update(s: City, flood = false) {
     const cells = Object.values(s.cells),
       hash =
         cells
-          .map((c) => [c.x, c.z, c.kind, c.tier, !!c.signal].join(":"))
-          .join("|") + s.fixed;
+          .map((c) =>
+            [c.x, c.z, c.kind, c.tier, !!c.signal, c.mods?.join()].join(":"),
+          )
+          .join("|") +
+        s.fixed +
+        flood +
+        s.water;
     if (hash === stamp) return;
     stamp = hash;
     cityMesh.count = 0;
@@ -63,6 +68,31 @@ export function buildings(scene: T.Scene) {
       const x = c.x + 0.5,
         z = c.z + 0.5;
       if (road(c)) {
+        if (c.mods?.includes("walk"))
+          cube(x, 0.13, z - 0.4, 1, 0.12, 0.18, "#e5dabe");
+        if (c.mods?.includes("pipe"))
+          cube(x, 0.14, z + 0.4, 0.9, 0.09, 0.09, "#45bad4");
+        if (c.mods?.includes("lamp") || c.mods?.includes("cctv")) {
+          cube(x - 0.35, 0.65, z - 0.3, 0.05, 1.3, 0.05, "#364754");
+          cube(
+            x - 0.35,
+            1.31,
+            z - 0.3,
+            0.24,
+            0.15,
+            0.17,
+            c.mods.includes("lamp") ? "#ffdd59" : "#acdefb",
+          );
+        }
+        if (s.water && !c.mods?.includes("buried") && c.x % 3 === 0)
+          cube(x + 0.38, 0.72, z + 0.38, 0.055, 1.44, 0.055, "#765a41");
+        if (
+          s.water &&
+          !c.mods?.includes("buried") &&
+          road(s.cells[key(c.x + 1, c.z)])
+        )
+          cube(x + 0.88, 1.42, z + 0.38, 1, 0.02, 0.02, "#253340");
+        if (flood) cube(x, 0.19, z, 1, 0.08, 1, "#419cba");
         const horizontal =
           road(s.cells[key(c.x + 1, c.z)]) || road(s.cells[key(c.x - 1, c.z)]);
         cube(x, 0.045, z, 1, 0.09, 1, "#485159");
@@ -91,6 +121,30 @@ export function buildings(scene: T.Scene) {
             c.signal ? "#ff3924" : "#fff094",
           );
         }
+        continue;
+      }
+      if (c.kind === "flat") {
+        if (c.lot === key(c.x, c.z)) {
+          cube(x + 0.5, 0.07, z + 0.5, 1.95, 0.14, 1.95, "#80be8c");
+          if (c.tier) {
+            cube(x + 0.5, 1.6, z + 0.5, 1.7, 3, 1.65, "#f4ddd0");
+            for (let f = 0; f < 5; f++)
+              cube(
+                x + 0.5,
+                0.4 + f * 0.6,
+                z + 1.34,
+                1.5,
+                0.26,
+                0.08,
+                "#35617a",
+              );
+          }
+        }
+        continue;
+      }
+      if (c.kind === "park" || c.kind === "pond") {
+        cube(x, 0.1, z, 1, 0.2, 1, c.kind === "park" ? "#75bc4a" : "#56bed4");
+        cube(x, 0.49, z, 0.5, 0.7, 0.5, "#348656");
         continue;
       }
       const home = c.kind === "home",
@@ -126,9 +180,22 @@ export function buildings(scene: T.Scene) {
           ? ["", "#a64c2c", "#e57142", "#ab4240"][c.tier]
           : shop
             ? "#157f9c"
-            : c.kind === "police"
-              ? "#34428c"
-              : "#e04241",
+            : ["school", "secondary"].includes(c.kind)
+              ? "#f6ab38"
+              : ["plant", "pump", "sewage", "solar", "gas"].includes(c.kind)
+                ? "#287e99"
+                : [
+                      "bin",
+                      "transfer",
+                      "dump",
+                      "truck",
+                      "recycle",
+                      "burn",
+                    ].includes(c.kind)
+                  ? "#587b4a"
+                  : c.kind === "police"
+                    ? "#34428c"
+                    : "#e04241",
       );
       for (let floor = 0; floor < Math.max(1, c.tier); floor++)
         cube(x, 0.38 + floor * 0.5, z + 0.39, 0.56, 0.21, 0.04, "#34576a");
