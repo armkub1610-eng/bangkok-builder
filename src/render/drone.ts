@@ -1,21 +1,26 @@
 import * as T from "three";
 import { world, view as v, time } from "../config/balance";
-export function drone(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera) {
+export function drone(
+  canvas: HTMLCanvasElement,
+  camera: T.PerspectiveCamera,
+  focus: number[],
+  zoom: number,
+) {
   const target = new T.Vector3(world.homeX, 0, 0),
     keys = new Set<string>(),
     points = new Map<number, T.Vector2>();
   let yaw = v.yaw,
     pitch = v.pitch,
-    distance = v.initial * Math.max(1, v.portraitFit / camera.aspect);
+    distance = zoom * Math.max(1, v.portraitFit / camera.aspect);
   function reset(island = false) {
     target.set(
-      island ? world.islandX : world.homeX,
+      island ? world.islandX : focus[0],
       0,
-      island ? world.islandZ : 0,
+      island ? world.islandZ : focus[1],
     );
     yaw = v.yaw;
     pitch = v.pitch;
-    distance = v.initial * Math.max(1, v.portraitFit / camera.aspect);
+    distance = zoom * Math.max(1, v.portraitFit / camera.aspect);
   }
   function pan(dx: number, dy: number) {
     const k = (distance * v.pan) / canvas.clientHeight;

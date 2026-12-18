@@ -1,70 +1,498 @@
-import { th } from "../i18n/th";
-import { time, world } from "../config/balance";
+import * as T from "three";
+import { th, ui as t } from "../i18n/th";
+import { cityRules as r, time } from "../config/balance";
+import {
+  create,
+  date,
+  quote,
+  valid,
+  stage,
+  stats,
+  type City,
+  type Tool,
+  type Point,
+  type Plan,
+} from "../sim/city";
+import { buildings } from "../render/buildings";
 import "./style.css";
+const el = <E extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as E;
+const button = (id: string, text: string) =>
+  '<button id="' + id + '">' + text + "</button>";
+const money = (n: number) => "฿" + n.toLocaleString("th-TH");
+const options = (labels: string[]) =>
+  labels.map((s, i) => '<option value="' + i + '">' + s + "</option>").join("");
+const root = document.querySelector("main")!;
+export function launch(start: (s: City) => void) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(r.saveKey) || "null");
+    if (valid(saved)) {
+      start(saved);
+      return;
+    }
+  } catch {}
+  root.innerHTML =
+    '<div class="welcome"><article><small>◈ ' +
+    th.title +
+    "</small><h1>" +
+    t.opening +
+    '</h1><select id="site">' +
+    options(t.starts) +
+    '</select><select id="mode">' +
+    options(t.modes) +
+    '</select><label><input type="checkbox" id="guide" checked> ' +
+    t.guide +
+    "</label>" +
+    button("begin", t.start) +
+    "</article></div>";
+  el<HTMLSelectElement>("mode").value = "1";
+  el("begin").onclick = () =>
+    start(
+      create(
+        +el<HTMLSelectElement>("site").value,
+        +el<HTMLSelectElement>("mode").value,
+        el<HTMLInputElement>("guide").checked,
+      ),
+    );
+}
 export function hud(
   worker: Worker,
   reset: (island: boolean) => void,
-  resize: (quality: number) => void,
+  resize: (q: number) => void,
+  scene: T.Scene,
+  camera: T.PerspectiveCamera,
+  canvas: HTMLCanvasElement,
+  initial: City,
 ) {
-  const root = document.querySelector("main")!;
-  const mobile = matchMedia("(pointer:coarse)").matches;
-  root.innerHTML = `<header><strong>◈　${th.title}</strong><span id="clock"></span><nav>${time.speeds.map((s) => "<button>" + (s ? s + "×" : th.pause) + "</button>").join("")}</nav></header>
- <aside><small></small><h1></h1><div>${th.goal}</div><button id="go">${th.go}　↗</button><button id="back">${th.back}</button></aside>
- <footer><span>${mobile ? th.touch : th.help}</span><button id="settings">⚙　${th.settings}</button></footer>
- <section hidden>${th.quality.map((q) => "<button>" + q + "</button>").join("")}<button id="battery">${th.battery}</button></section>`;
-  const el = (s: string) => root.querySelector<HTMLElement>(s)!;
-  const speeds = [...root.querySelectorAll<HTMLButtonElement>("nav button")];
-  let speed = time.normal,
+  const models = buildings(scene),
+    tools = Object.keys(t.tools) as Tool[];
+  let city = initial,
+    metrics = stats(city),
+    speed = time.normal,
     last = speed,
-    battery = false;
-  function play(s: number) {
-    speed = s;
-    if (s) last = s;
-    worker.postMessage(s);
-    speeds.forEach((b, i) => b.classList.toggle("on", time.speeds[i] === s));
+    battery = false,
+    tool: Tool | undefined,
+    plan: Plan | undefined,
+    anchor: Point | undefined,
+    menu = "",
+    target = 0,
+    toast = 0;
+  const send = (d: unknown) => worker.postMessage(d);
+  const cash = () => (city.mode === r.free ? t.unlimited : money(city.cash));
+  root.innerHTML = `<header><b>◈ ${th.areas[r.starts[city.start][2]]}</b><span id="clock"></span><nav>${time.speeds.map((n) => button("speed" + n, n ? n + "×" : th.pause)).join("")}</nav>${button("cash", cash())}${button("pop", "")}${button("menu", "☰ " + t.menu)}</header>
+ <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
+ <section hidden id="panel"></section><div id="toast" hidden></div>
+ <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
+ <footer>${button("center", "⌖")}${tools.map((k) => button(k, t.tools[k])).join("")}${button("undo", "↶ " + t.undo)}</footer>`;
+  function notify(msg: string) {
+    const box = el("toast");
+    box.textContent = msg;
+    box.hidden = false;
+    clearTimeout(toast);
+    toast = window.setTimeout(() => (box.hidden = true), 3600);
   }
-  speeds.forEach((b, i) => (b.onclick = () => play(time.speeds[i])));
-  play(speed);
+  function preview() {
+    const bar = el("quote");
+    bar.hidden = !tool;
+    tools.forEach((k) => el(k).classList.toggle("on", k === tool));
+    const q = plan && quote(city, plan);
+    models.mark(q?.positions || [], !!q?.error);
+    el("ok").hidden = !q || !!q.error || q.cost > city.cash;
+    el("fast").hidden = !q || !!q.error || q.cost <= city.cash || !!target;
+    el("price").textContent = tool
+      ? t.tools[tool] +
+        " · " +
+        (q
+          ? q.error
+            ? t.notice[q.error as keyof typeof t.notice]
+            : (target ? t.forward + " " : "") +
+              (q.positions.length
+                ? q.positions.length + " " + t.tiles + " · "
+                : "") +
+              money(q.cost)
+          : ["soi", "road", "home", "shop"].includes(tool)
+            ? t.plan
+            : t.single)
+      : "";
+  }
+  function select(k?: Tool) {
+    if (target) send(time.normal);
+    tool = k;
+    anchor = undefined;
+    plan = k === "water" ? { tool: k, a: [0, 0], b: [0, 0] } : undefined;
+    preview();
+  }
+  tools.forEach((k) => {
+    el(k).onclick = () => {
+      panel("");
+      select(tool === k ? undefined : k);
+    };
+    el(k).title = money(r.prices[k]);
+  });
+  el("cancel").onclick = () => {
+    if (target) send(time.normal);
+    select();
+  };
+  el("ok").onclick = () => {
+    if (plan) send({ plan });
+    select();
+  };
+  el("fast").onclick = () => {
+    if (plan) send({ fast: quote(city, plan).cost });
+  };
+  el("undo").onclick = () => send({ undo: true });
+  el("skip").onclick = () => send({ skip: true });
+  el("center").title = t.center;
+  el("center").onclick = () => reset(false);
+  el("suggest").onclick = () => {
+    const n = stage(city, metrics),
+      [x, z] = r.starts[city.start];
+    if (n === 4) {
+      panel("fix");
+      return;
+    }
+    const shops = Object.values(city.cells).some((c) => c.kind === "shop");
+    const k: Tool =
+      n === 0
+        ? "soi"
+        : n === 1
+          ? !metrics.homes
+            ? "home"
+            : !shops
+              ? "shop"
+              : "water"
+          : n === 2
+            ? !metrics.police
+              ? "police"
+              : "clinic"
+            : "signal";
+    const offsets: Record<Tool, [number, number, number, number]> = {
+      soi: [0, 0, 0, -4],
+      road: [0, 0, 0, -4],
+      home: [-6, -1, -1, -1],
+      shop: [1, -1, city.mode === 2 ? 9 : 3, -1],
+      police: [-2, 1, -2, 1],
+      clinic: [2, 1, 2, 1],
+      water: [0, 0, 0, 0],
+      signal: [0, 0, 0, 0],
+    };
+    const [a, b, c, d] = offsets[k];
+    reset(false);
+    select(k);
+    plan = { tool: k, a: [x + a, z + b], b: [x + c, z + d] };
+    preview();
+  };
+  const ray = new T.Raycaster(),
+    plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  function hit(e: PointerEvent): Point | undefined {
+    ray.setFromCamera(
+      new T.Vector2(
+        (e.clientX / innerWidth) * 2 - 1,
+        1 - (e.clientY / innerHeight) * 2,
+      ),
+      camera,
+    );
+    const p = ray.ray.intersectPlane(plane, new T.Vector3());
+    if (p && Math.max(Math.abs(p.x), Math.abs(p.z)) < 120)
+      return [Math.floor(p.x), Math.floor(p.z)];
+  }
+  let down: Point | undefined, drag: Point | undefined;
+  function pick(e: PointerEvent, end = false) {
+    const p = hit(e);
+    if (!p || !tool || tool === "water") return;
+    const multi = ["soi", "road", "home", "shop"].includes(tool);
+    plan = { tool, a: multi ? anchor || drag || p : p, b: p };
+    if (end)
+      anchor =
+        multi && !anchor && (!drag || drag.toString() === p.toString())
+          ? p
+          : undefined;
+    preview();
+  }
+  canvas.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!e.isPrimary) {
+        down = undefined;
+        return;
+      }
+      if (!tool || tool === "water" || e.button !== 0) return;
+      down = [e.clientX, e.clientY];
+      if (e.pointerType === "mouse") {
+        e.stopImmediatePropagation();
+        canvas.setPointerCapture(e.pointerId);
+        drag = hit(e);
+        pick(e);
+      }
+    },
+    true,
+  );
+  canvas.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!down) return;
+      if (e.pointerType === "mouse" && drag) pick(e);
+      else if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7)
+        down = undefined;
+    },
+    true,
+  );
+  canvas.addEventListener(
+    "pointerup",
+    (e) => {
+      if (down && e.isPrimary) pick(e, true);
+      down = drag = undefined;
+    },
+    true,
+  );
+  canvas.addEventListener("pointercancel", () => (down = drag = undefined));
+  const row = (a: string, b: string) =>
+    '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
+  function details() {
+    const m = metrics;
+    if (menu === "cash")
+      el("data").innerHTML = [
+        [t.money, cash()],
+        [t.income, money(m.income)],
+        [t.sales, money(m.business)],
+        [t.cost, money(-m.upkeep)],
+        [t.net, money(m.net)],
+        [t.debt, money(city.debt)],
+        [t.land, money(m.land)],
+        [t.last, money(city.lastLand)],
+      ]
+        .map(([k, v]) => row(k, v))
+        .join("");
+    if (menu === "pop")
+      el("data").innerHTML =
+        t.zones
+          .map((z, i) =>
+            row(
+              z,
+              '<meter max="100" value="' +
+                m.demand[i] +
+                '"></meter> ' +
+                m.demand[i] +
+                "%",
+            ),
+          )
+          .join("") +
+        "<p>" +
+        t.needs +
+        "</p>" +
+        t.tiers
+          .map((name, i) => row(name, String([m.wood, m.town, m.mixed][i])))
+          .join("") +
+        "<p>" +
+        t.info +
+        "</p>" +
+        t.details;
+  }
+  function panel(name: string) {
+    menu = name;
+    const p = el("panel");
+    p.hidden = !name;
+    if (!name) return;
+    p.innerHTML =
+      button("close", "×") +
+      "<h2>" +
+      ({ cash: t.money, pop: t.demand, menu: t.manage, fix: t.steps[4] }[
+        name
+      ] || "") +
+      '</h2><div id="data"></div>';
+    if (name === "cash") {
+      for (const type of ["rates", "land"] as const) {
+        p.insertAdjacentHTML(
+          "beforeend",
+          "<h3>" + (type === "rates" ? t.rates : t.annual) + "</h3>",
+        );
+        city[type].forEach((v, i) => {
+          const label = document.createElement("label");
+          label.className = "row";
+          label.textContent = t.zones[i];
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = "0";
+          input.max = String(type === "rates" ? r.taxCap : r.landMax[i]);
+          input.step = type === "rates" ? "1" : "0.01";
+          input.value = String(v);
+          input.onchange = () => {
+            input.value = String(
+              Math.max(0, Math.min(+input.max, +input.value)),
+            );
+            send({ rate: [type, i, +input.value] });
+          };
+          label.append(input);
+          p.append(label);
+        });
+      }
+    }
+    if (name === "fix") {
+      p.insertAdjacentHTML("beforeend", button("repair", t.repair));
+      el("repair").onclick = () => {
+        send({ fix: true });
+        panel("");
+      };
+    }
+    if (name === "menu") {
+      p.insertAdjacentHTML(
+        "beforeend",
+        "<p>" +
+          t.autosave +
+          "</p>" +
+          button("export", t.export) +
+          button("import", t.import) +
+          '<input hidden id="file" type="file" accept=".json">' +
+          button("new", t.new) +
+          "<h3>" +
+          th.settings +
+          "</h3>" +
+          th.quality.map((q, i) => button("q" + i, q)).join("") +
+          button("battery", th.battery) +
+          button("island", th.go) +
+          button("return", t.center) +
+          "<p>" +
+          th.help +
+          "</p><p>" +
+          th.touch +
+          "</p>",
+      );
+      el("battery").classList.toggle("on", battery);
+      el("battery").onclick = () =>
+        el("battery").classList.toggle("on", (battery = !battery));
+      th.quality.forEach(
+        (_, i) =>
+          (el("q" + i).onclick = () => {
+            resize(i);
+            panel("");
+          }),
+      );
+      el("island").onclick = () => {
+        reset(true);
+        panel("");
+      };
+      el("return").onclick = () => {
+        reset(false);
+        panel("");
+      };
+      el("new").onclick = () => {
+        if (confirm(t.overwrite)) {
+          localStorage.removeItem(r.saveKey);
+          location.reload();
+        }
+      };
+      el("export").onclick = () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify({ ...city, hour })], {
+            type: "application/json",
+          }),
+        );
+        a.download = "bangkok-builder.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      const file = el<HTMLInputElement>("file");
+      el("import").onclick = () => file.click();
+      file.onchange = async () => {
+        try {
+          const s = JSON.parse(await file.files![0].text());
+          if (!valid(s)) throw Error();
+          if (confirm(t.restore)) {
+            localStorage.setItem(r.saveKey, JSON.stringify(s));
+            location.reload();
+          }
+        } catch {
+          notify(t.notice.invalid);
+        }
+      };
+    }
+    el("close").onclick = () => panel("");
+    details();
+  }
+  for (const id of ["menu", "cash", "pop"])
+    el(id).onclick = () => panel(menu === id ? "" : id);
+  time.speeds.forEach((v) => (el("speed" + v).onclick = () => send(v)));
   window.addEventListener("keydown", (e) => {
-    if (e.repeat) return;
+    if (e.target instanceof HTMLInputElement || e.repeat) return;
+    if (e.code === "Escape") {
+      panel("");
+      select();
+    }
+    if (e.ctrlKey && e.code === "KeyZ") {
+      e.preventDefault();
+      send({ undo: true });
+    }
     if (e.code === "Space") {
       e.preventDefault();
-      play(speed ? 0 : last);
+      send(speed ? 0 : last);
     }
     if (["Digit1", "Digit2", "Digit3"].includes(e.code))
-      play(time.speeds[Number(e.code.slice(-1))]);
+      send(time.speeds[+e.code.slice(-1)]);
   });
-  el("#go").onclick = () => reset(true);
-  el("#back").onclick = () => reset(false);
-  const panel = el("section");
-  el("#settings").onclick = () => (panel.hidden = !panel.hidden);
-  const presets = [
-    ...panel.querySelectorAll<HTMLButtonElement>("button:not(#battery)"),
-  ];
-  presets.forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        resize(i);
-        presets.forEach((p) => p.classList.toggle("on", p === b));
-      }),
-  );
-  presets[1].click();
-  el("#battery").onclick = () =>
-    el("#battery").classList.toggle("on", (battery = !battery));
-  const pad = (x: number) => String(Math.floor(x)).padStart(2, "0");
+  let hour = city.hour;
+  worker.onmessage = ({ data: d }) => {
+    if (d.hour !== undefined) {
+      hour = d.hour;
+      return;
+    }
+    city = d.city;
+    metrics = stats(city);
+    speed = d.speed;
+    target = d.target;
+    if (speed) last = speed;
+    if (d.save)
+      try {
+        localStorage.setItem(r.saveKey, JSON.stringify(city));
+      } catch {
+        notify(t.notice.failed);
+      }
+    if (d.notice) notify(t.notice[d.notice as keyof typeof t.notice]);
+    models.update(city);
+    details();
+    const n = stage(city, metrics);
+    el("cash").textContent = cash();
+    el("pop").textContent =
+      metrics.people + " " + t.people + " · ☺ " + metrics.mood;
+    el("step").textContent = city.guide
+      ? t.tutorial + " " + (n + 1) + " / " + r.tutorialEnd
+      : city.water
+        ? t.connected
+        : t.noWater;
+    el("goal").textContent = city.guide
+      ? t.steps[n]
+      : city.level === 1
+        ? t.goal
+        : t.won;
+    el("suggest").hidden = el("skip").hidden = !city.guide;
+    el("suggest").textContent = n === 4 ? t.repair : t.suggest;
+    el<HTMLButtonElement>("undo").disabled = !d.undo;
+    time.speeds.forEach((v) =>
+      el("speed" + v).classList.toggle("on", v === speed),
+    );
+    if (plan) preview();
+  };
+  resize(1);
+  send({ init: city });
+  const pad = (n: number) => String(Math.floor(n)).padStart(2, "0");
+  const fmt = new Intl.DateTimeFormat("th-TH", {
+    day: "numeric",
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
   return {
     saving: () => battery,
-    update: (h: number, id: number, onIsland: boolean) => {
-      el("#clock").textContent =
-        th.day +
+    update: () => {
+      const h = hour % time.day;
+      el("clock").textContent =
+        fmt.format(date(hour)) +
         " " +
-        (1 + Math.floor(h / time.day)) +
-        "　" +
-        pad(h % time.day) +
+        pad(h) +
         ":" +
-        pad((h % 1) * time.minutes);
-      el("h1").textContent = onIsland ? th.island : (th.areas[id] ?? th.locked);
-      el("small").textContent = id === world.start ? th.open : th.locked;
+        pad((h % 1) * time.minutes) +
+        (r.rush.some(([a, b]) => h >= a && h < b) ? " • " + t.rush : "");
+      return hour;
     },
   };
 }

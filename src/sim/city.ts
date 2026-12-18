@@ -1,0 +1,334 @@
+import { cityRules as r, time, economy } from "../config/balance";
+import { terrain, district } from "./land";
+export type Tool = keyof typeof r.prices;
+export type Point = [number, number];
+export type Cell = {
+  x: number;
+  z: number;
+  kind: Exclude<Tool, "water" | "signal"> | "main";
+  tier: number;
+  age: number;
+  signal?: boolean;
+};
+export type Plan = { tool: Tool; a: Point; b: Point };
+export const key = (x: number, z: number) => x + "," + z;
+export const road = (c?: Cell) =>
+  !!c && ["main", "road", "soi"].includes(c.kind);
+export const around = (x: number, z: number): Point[] => [
+  [x - 1, z],
+  [x + 1, z],
+  [x, z - 1],
+  [x, z + 1],
+];
+export function create(start = 0, mode = 1, guide = true) {
+  const [cx, cz] = r.starts[start],
+    cells: Record<string, Cell> = {};
+  for (let x = cx - r.roadHalf; x <= cx + r.roadHalf; x++)
+    cells[key(x, cz)] = { x, z: cz, kind: "main", tier: 0, age: 0 };
+  return {
+    version: 1,
+    start,
+    mode,
+    cells,
+    hour: time.start,
+    cash: r.funds[mode],
+    debt: mode === 2 ? r.hardDebt : 0,
+    water: false,
+    fixed: false,
+    guide,
+    level: 1,
+    rates: r.baseDemand.map(() => economy.tax * r.percent).map(Math.round),
+    land: [...r.landRates],
+    lastLand: 0,
+    loans: 0,
+  };
+}
+export type City = ReturnType<typeof create>;
+export const date = (hour: number) =>
+  new Date(Date.UTC(r.year, 0, 1 + Math.floor(hour / time.day)));
+export function quote(s: City, { tool, a, b }: Plan) {
+  let positions: Point[] = [];
+  const [x, z] = a,
+    [u, v] = b;
+  if (tool === "soi" || tool === "road") {
+    const horizontal = Math.abs(u - x) >= Math.abs(v - z);
+    for (let i = 0; i <= Math.abs(horizontal ? u - x : v - z); i++)
+      positions.push([
+        horizontal ? x + i * Math.sign(u - x) : x,
+        horizontal ? z : z + i * Math.sign(v - z),
+      ]);
+  } else if (tool === "home" || tool === "shop") {
+    for (let i = Math.min(x, u); i <= Math.max(x, u); i++)
+      for (let j = Math.min(z, v); j <= Math.max(z, v); j++)
+        positions.push([i, j]);
+  } else if (tool !== "water") positions = [a];
+  const adjacent = (i: number, j: number) =>
+    around(i, j).filter(([p, q]) => road(s.cells[key(p, q)])).length;
+  if (tool === "road" || tool === "soi")
+    positions = positions.filter(([i, j]) => !road(s.cells[key(i, j)]));
+  const error =
+    tool === "water"
+      ? s.water
+        ? "taken"
+        : ""
+      : !positions.length
+        ? "taken"
+        : positions.some(
+              ([i, j]) => district(i + 0.5, j + 0.5) !== r.starts[s.start][2],
+            )
+          ? "locked"
+          : positions.some(
+                ([i, j]) =>
+                  terrain(i + 0.5, j + 0.5) !== "land" ||
+                  (i >= 4 && i < 10 && j === 1) ||
+                  (i >= 11 && i <= 24 && j >= -8 && j <= 8),
+              )
+            ? "wet"
+            : positions.some(([i, j]) => {
+                  const c = s.cells[key(i, j)];
+                  return tool === "signal"
+                    ? !road(c) || c.signal || adjacent(i, j) < 3
+                    : !!c;
+                })
+              ? tool === "signal"
+                ? "junction"
+                : "taken"
+              : "";
+  return {
+    positions,
+    error,
+    cost:
+      s.mode === r.free
+        ? 0
+        : r.prices[tool] * (tool === "water" ? 1 : positions.length),
+  };
+}
+export function build(s: City, p: Plan) {
+  const { positions, cost, error } = quote(s, p);
+  if (error || cost > s.cash) return null;
+  const cells = { ...s.cells };
+  for (const [x, z] of positions) {
+    const k = key(x, z);
+    if (p.tool === "signal") cells[k] = { ...cells[k], signal: true };
+    else if (p.tool !== "water")
+      cells[k] = { x, z, kind: p.tool, tier: 0, age: 0 };
+  }
+  return {
+    ...s,
+    cells,
+    cash: s.cash - cost,
+    water: s.water || p.tool === "water",
+  };
+}
+export function demand(people: number, shops: number, rates: number[]) {
+  const jobs = shops * r.shopJobs;
+  return r.baseDemand.map((base, i) =>
+    Math.max(
+      0,
+      Math.min(
+        r.percent,
+        Math.round(
+          base +
+            (i === 0
+              ? Math.min(15, jobs - people) / 4
+              : i === 1
+                ? Math.min(40, (people - jobs) / 2)
+                : people / 20) -
+            rates[i] * r.taxPenalty,
+        ),
+      ),
+    ),
+  );
+}
+export function stats(s: City) {
+  let people = 0,
+    shops = 0,
+    roads = 0,
+    services = 0,
+    police = 0,
+    clinic = 0,
+    homes = 0,
+    lights = 0,
+    soi = 0,
+    wood = 0,
+    town = 0,
+    mixed = 0;
+  for (const c of Object.values(s.cells)) {
+    if (c.kind === "home") {
+      homes++;
+      people += r.capacity[c.tier];
+      if (c.tier === 1) wood++;
+      if (c.tier === 2) town++;
+      if (c.tier === 3) {
+        shops++;
+        mixed++;
+      }
+    }
+    if (c.kind === "shop" && c.tier) shops++;
+    if (c.kind === "road" || c.kind === "soi") roads += r.prices[c.kind];
+    if (c.kind === "soi") soi++;
+    if (c.kind === "police") police++;
+    if (c.kind === "clinic") clinic++;
+    if (c.signal) lights++;
+  }
+  services = police * r.policeMonthly + clinic * r.clinicMonthly;
+  const income = Math.round((people * r.wage * s.rates[0]) / r.percent),
+    business = Math.round((shops * r.sales * s.rates[1]) / r.percent);
+  const upkeep = Math.round(
+    (roads * r.roadAnnual) / r.days + services / r.month,
+  );
+  const land = Math.round(
+    ((wood + town + mixed) * r.homeValue * s.land[0] +
+      shops * r.shopValue * s.land[1]) /
+      r.percent,
+  );
+  const mood = Math.max(
+    0,
+    r.mood +
+      Number(s.water) * r.waterBonus +
+      (Number(!!police) + Number(!!clinic) + Number(s.fixed)) * r.serviceBonus -
+      s.loans * r.serviceBonus,
+  );
+  return {
+    people,
+    shops,
+    homes,
+    wood,
+    town,
+    mixed,
+    soi,
+    lights,
+    police,
+    clinic,
+    income,
+    business,
+    upkeep,
+    land,
+    net: income + business - upkeep,
+    mood,
+    demand: demand(people, shops, s.rates),
+  };
+}
+export function stage(s: City, m = stats(s)) {
+  const cells = Object.values(s.cells);
+  if (!s.guide) return r.tutorialEnd;
+  if (
+    !cells.some(
+      (c) =>
+        c.kind === "soi" &&
+        around(c.x, c.z).some(([i, j]) => s.cells[key(i, j)]?.kind === "main"),
+    )
+  )
+    return 0;
+  if (!m.homes || !cells.some((c) => c.kind === "shop") || !s.water) return 1;
+  if (!m.police || !m.clinic) return 2;
+  if (!m.lights) return 3;
+  return s.fixed ? r.tutorialEnd : 4;
+}
+// Advance a single simulation interval. Settlement and tax dates use UTC.
+export function step(s: City, hours: number): City {
+  const next = { ...s, hour: s.hour + hours, cells: { ...s.cells } },
+    m = stats(s);
+  const shops = Object.values(s.cells).filter(
+    (c) => c.kind === "shop" && c.tier,
+  );
+  for (const [k, c] of Object.entries(s.cells)) {
+    if (c.kind !== "home" && c.kind !== "shop") continue;
+    const neighbors = around(c.x, c.z).map(([x, z]) => s.cells[key(x, z)]);
+    if (!s.water || !neighbors.some(road)) {
+      next.cells[k] = { ...c, tier: 0, age: 0 };
+      continue;
+    }
+    if (!c.tier && !m.demand[Number(c.kind === "shop")]) continue;
+    let tier = c.tier,
+      age = c.age + hours;
+    if (!tier && age >= r.delay) tier = 1;
+    if (
+      c.kind === "home" &&
+      tier &&
+      age >= r.delay * 2 &&
+      shops.some((b) => Math.hypot(c.x - b.x, c.z - b.z) <= r.radius)
+    )
+      tier =
+        age >= r.delay * 3 &&
+        neighbors.some((n) => n?.kind === "main") &&
+        m.people >= r.footfall
+          ? 3
+          : 2;
+    next.cells[k] = { ...c, tier, age };
+  }
+  const after = stats(next);
+  if (
+    s.level === 1 &&
+    after.people >= r.levelPeople &&
+    after.mood >= r.levelMood
+  ) {
+    next.level = 2;
+    next.cash += r.reward;
+  }
+  if (
+    Math.floor(s.hour / time.day) !== Math.floor(next.hour / time.day) &&
+    s.mode !== r.free
+  ) {
+    const day = date(next.hour);
+    next.cash += after.net;
+    if (day.getUTCMonth() === r.april && day.getUTCDate() === 1) {
+      next.lastLand = after.land;
+      next.cash += after.land;
+    }
+    if (next.cash < 0) {
+      next.cash += r.loan;
+      next.debt += r.loan;
+      next.loans++;
+    }
+  }
+  return next;
+}
+export function valid(s: City) {
+  if (
+    !s ||
+    s.hour > 100000000 ||
+    s.version !== 1 ||
+    !Number.isInteger(s.start) ||
+    !r.starts[s.start] ||
+    !Number.isInteger(s.mode) ||
+    r.funds[s.mode] === undefined ||
+    !s.cells ||
+    typeof s.cells !== "object" ||
+    Array.isArray(s.cells)
+  )
+    return false;
+  if (
+    ![s.hour, s.cash, s.debt, s.lastLand, s.loans].every(
+      (n) => Number.isFinite(n) && n >= 0,
+    ) ||
+    ![1, 2].includes(s.level) ||
+    ![s.water, s.guide, s.fixed].every((b) => typeof b === "boolean")
+  )
+    return false;
+  if (
+    !Array.isArray(s.rates) ||
+    s.rates.length !== r.baseDemand.length ||
+    !s.rates.every((n) => Number.isFinite(n) && n >= 0 && n <= r.taxCap) ||
+    !Array.isArray(s.land) ||
+    s.land.length !== 2 ||
+    !s.land.every((n, i) => Number.isFinite(n) && n >= 0 && n <= r.landMax[i])
+  )
+    return false;
+  return Object.entries(s.cells).every(
+    ([k, c]) =>
+      c &&
+      Number.isInteger(c.x) &&
+      Number.isInteger(c.z) &&
+      k === key(c.x, c.z) &&
+      district(c.x + 0.5, c.z + 0.5) === r.starts[s.start][2] &&
+      ["home", "shop", "main", "soi", "road", "police", "clinic"].includes(
+        c.kind,
+      ) &&
+      Number.isInteger(c.tier) &&
+      c.tier >= 0 &&
+      c.tier < r.capacity.length &&
+      Number.isFinite(c.age) &&
+      c.age >= 0,
+  );
+}

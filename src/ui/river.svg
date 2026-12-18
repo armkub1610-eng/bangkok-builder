@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 850" preserveAspectRatio="xMidYMid slice">
+<defs><pattern id="fields" width="115" height="100" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path fill="#88ae69" d="M0 0h115v100H0z"/><path fill="#abc779" d="M2 2h67v32H2zM72 2h41v68H72z"/><path fill="#789e60" d="M2 37h67v61H2z"/><path fill="#95bd78" d="M72 72h41v26H72z"/><g fill="#416e51"><circle cx="16" cy="56" r="9"/><circle cx="25" cy="61" r="7"/><circle cx="95" cy="14" r="6"/></g></pattern>
+<path id="water" d="M-50 790Q500 710 304 448T696 213T1180 485T1450 340"/>
+<pattern id="grid" width="65" height="65" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M65 0H0V65" fill="none" stroke="white" stroke-opacity=".22"/></pattern></defs>
+<rect width="1400" height="850" fill="url(#fields)"/><rect width="1400" height="850" fill="url(#grid)"/>
+<g fill="none"><use href="#water" stroke="#dbd99a" stroke-width="158"/><use href="#water" stroke="#55ada6" stroke-width="144"/><use href="#water" stroke="#318797" stroke-width="122"/><use href="#water" stroke="#9bd4c7" stroke-width="3" stroke-dasharray="14 25"/>
+<path stroke="#f3d09b" stroke-width="24" d="M29 300L515 557M1020 108L1230 810"/><path stroke="#596477" stroke-width="15" d="M29 300L515 557M1020 108L1230 810"/></g></svg>
