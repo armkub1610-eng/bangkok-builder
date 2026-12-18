@@ -1,5 +1,9 @@
 # Changelog
 
+## Phase 8 QA and rendering fixes · 2026-12-18
+
+- Fix development manifest paths and split renderer bundles. Align street lighting and parked bikes, add high-quality night bloom and document device and population limits.
+
 ## Calibrate first-city income and measure progression limits · 2026-12-18
 
 - Benchmark three tutorial sites and park recovery at 3x. Separate mixed-use retail turnover. Twenty hours describes the calendar only. One buildable district cannot hold five million residents.
