@@ -8,6 +8,7 @@ import {
   progress,
   tourism,
   events as eventsCfg,
+  medals as medalCfg,
   trade as tradeCfg,
 } from "../config/balance";
 import { services as b } from "../config/balance";
@@ -21,10 +22,11 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
+import { earned, award, validMedals } from "./medals";
 import { trade as tradeOf, validTrade, sprawl, informal } from "./trade";
 import { dayOfJustice, validJustice, type Justice } from "./justice";
 import { roll, apply, expire, shock, validEvents, type Active, type Logged } from "./events";
-import { tourismText, safetyText } from "../i18n/th";
+import { tourismText, safetyText, medalText } from "../i18n/th";
 import { visitors, trail, festivals, validTourism } from "./tourism";
 import { promote, popularity, sample, trim, validProgress, type Sample, type Election } from "./progress";
 import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
@@ -101,6 +103,8 @@ export function create(start = 0, mode = 1, guide = true) {
     justice: undefined as Justice | undefined,
     ppp: undefined as boolean | undefined,
     deal: undefined as number | undefined,
+    medals: undefined as { key: string; day: number }[] | undefined,
+    ended: undefined as number | undefined,
     greenBelt: undefined as boolean | undefined,
     events: undefined as Active[] | undefined,
     eventLog: undefined as Logged[] | undefined,
@@ -595,7 +599,17 @@ export function step(s: City, hours: number): City {
       next.loans++;
     }
   }
+  const today = Math.floor(next.hour / time.day);
+  if (today !== Math.floor(s.hour / time.day)) {
+    const won = award(next, earned(next, outcome, after), today);
+    if (won.fresh.length) {
+      next.medals = won.medals;
+      if (next.mode !== r.free) next.cash += won.fresh.length * medalCfg.reward;
+      next.news = keep(next.news, won.fresh.map((key) => ({ day: today, paper: 0, text: "ได้รับเหรียญ: " + medalText.names[key] })));
+    }
+  }
   const promoted = promote(next, outcome, after);
+  if (promoted.level >= progress.maxLevel && promoted.ended === undefined) promoted.ended = today;
   if (promoted.level !== next.level)
     promoted.news = keep(promoted.news, [{ day: Math.floor(next.hour / time.day), paper: 0, text: "เมืองเลื่อนเป็นระดับ" + progress.names[promoted.level - 1] }]);
   return promoted;
@@ -620,6 +634,7 @@ export function valid(s: City) {
     !validProgress(s) ||
     !validTourism(s) ||
     !validTrade(s) ||
+    !validMedals(s) ||
     !validJustice(s.justice) ||
     !validEvents(s) ||
     (s.vhour !== undefined &&

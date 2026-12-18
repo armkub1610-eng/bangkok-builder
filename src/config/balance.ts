@@ -114,6 +114,13 @@ export const events={smallEvery:14,bigPerYear:2,
  prepCut:.5,keep:20};
 // Trade: farms and mills make rice, factories and warehouses make goods, shops buy them. What the
 // city cannot supply is imported at +20%; the surplus is exported through a river port.
+// Medals and challenge scenarios. Each medal is a rule checked once a day; each earns a small reward.
+export const medals={reward:2000000,
+ list:{
+  first:{people:1000},town:{people:50000},debtFree:{people:5000,days:30},dryYear:{days:365,level:3},
+  rail100:{stations:100},rail10:{stations:10},tourists:{count:1000000},balance:{index:70},safe:{crime:10,people:20000},
+  clean:{env:70,month:10},comeback:{level:3},flood:{mood:55,within:60},world:{level:7}},
+ order:['first','town','rail10','rail100','debtFree','dryYear','tourists','balance','safe','clean','comeback','flood','world']};
 export const trade={
  freightBoat:{items:['rice','seafood','goods','cloth'],cut:.5},
  // producer building -> item and daily yield
