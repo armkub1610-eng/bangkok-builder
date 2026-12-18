@@ -252,7 +252,7 @@ export function makeMap(scene: T.Scene, start: number) {
     new T.PlaneGeometry(w.size, w.size),
     new T.MeshLambertMaterial({ map: tex }),
   );
-  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow=true;ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   const ocean = new T.Mesh(
     new T.PlaneGeometry(3000, 3000),
@@ -272,7 +272,7 @@ export function makeMap(scene: T.Scene, start: number) {
       mesh.setMatrixAt(i, matrix);
       mesh.setColorAt(i, color);
     });
-    mesh.computeBoundingSphere();
+    mesh.castShadow=true;mesh.computeBoundingSphere();
     if (geometry === tree) {
       foliage.addLevel(mesh, 0);
       foliage.addLevel(new T.Group(), view.lod);

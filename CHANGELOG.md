@@ -1,5 +1,9 @@
 # Changelog
 
+## Visual sun, street glow and storm surfaces · 2026-12-18
+
+- Follow visual time, add directional shadows, lamp halos, haze, rain, water and reflected highlights.
+
 ## Explain vacant lots · 2026-12-18
 
 - Show one Thai action for each actual blocker, including access, utilities, jobs and taxes.

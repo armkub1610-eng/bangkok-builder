@@ -5,6 +5,7 @@ export function buildings(scene: T.Scene) {
   const geometry = new T.BoxGeometry(),
     material = new T.MeshLambertMaterial();
   const cityMesh = new T.InstancedMesh(geometry, material, 30000);
+  cityMesh.castShadow=cityMesh.receiveShadow=true;
   const preview = new T.InstancedMesh(
     geometry,
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.76 }),
@@ -103,7 +104,7 @@ export function buildings(scene: T.Scene) {
           road(s.cells[key(c.x + 1, c.z)])
         )
           cube(x + 0.88, 1.42, z + 0.38, 1, 0.02, 0.02, "#253340");
-        if (flood) cube(x, 0.19, z, 1, 0.08, 1, "#419cba");
+        // The weather layer draws the wet road surface.
         if (c.kind === "expressway") {
           cube(x, 0.62, z, 1, 0.12, 0.92, "#8c949b");
           cube(x, 0.7, z - 0.44, 1, 0.1, 0.04, "#f0f0f0");
