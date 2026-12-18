@@ -9,10 +9,10 @@ export const categories: Category[] = [
   { id: "utilities", tools: ["water", "plant", "solar", "gas", "buried", "sewage", "pipe", "pump", "pond", "levee", "tunnel"] },
   { id: "waste", tools: ["bin", "truck", "transfer", "recycle", "burn", "dump"] },
   { id: "services", tools: ["police", "station", "fire", "brigade", "clinic", "hospital", "school", "secondary", "university", "park", "cctv"] },
-  { id: "transit", tools: ["win", "busstop", "depot", "pier", "skystation", "monorail", "subway"] },
+  { id: "transit", tools: ["win", "busstop", "depot", "pier", "track", "skystation", "monorail", "subway"] },
   { id: "industry", tools: ["farm", "orchid", "shrimp", "mill", "factory", "textile", "carplant", "techoffice", "warehouse", "riverport", "railyard", "deepport", "cargo"] },
   { id: "justice", tools: ["justicehub", "youth", "court", "crimecourt", "probation", "prison", "jobcenter"] },
-  { id: "tourism", tools: ["temple", "floating", "tower", "marina", "streetfood", "weekend", "backpack", "boxing", "themepark", "conference", "busstation", "mangrove", "beach", "beachshop", "ferry", "bridge", "hostel", "hotel", "luxury", "bungalow", "resort", "poolvilla", "airport"] },
+  { id: "tourism", tools: ["temple", "floating", "tower", "marina", "streetfood", "weekend", "backpack", "boxing", "themepark", "conference", "busstation", "mangrove", "seawall", "beach", "beachshop", "ferry", "bridge", "hostel", "hotel", "luxury", "bungalow", "resort", "poolvilla", "airport"] },
   { id: "estate", tools: ["flat", "market", "rowhouse", "socialflat", "parking"] },
 ];
 export const levelOf = (k: Tool) => b.locks[k as keyof typeof b.locks] || 1;

@@ -81,7 +81,7 @@ test("tourism income raises daily net, and the yearly count trails 365 days", ()
 test("festivals: readiness bars, countdown and payout on the day", () => {
   const s = base();
   const list = festivals(s, report(s));
-  expect(list).toHaveLength(k.festivals.length + k.worldEvents.filter((w) => w.level <= 5).length);
+  expect(list).toHaveLength(k.festivals.length + k.worldEvents.filter((w) => w.level <= 5 && !w.venue).length);
   for (const f of list) {
     expect(f.readiness).toBeGreaterThanOrEqual(0);
     expect(f.readiness).toBeLessThanOrEqual(1);

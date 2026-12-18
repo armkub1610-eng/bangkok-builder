@@ -1,3 +1,4 @@
+import { linked } from "./rail";
 import {
   services as b,
   cityRules as r,
@@ -167,11 +168,12 @@ export function personal(p: Resident, index: number) {
 // Land value index around a tile: parks lift it, dumps and burners lower it, and a flooded
 // city loses value everywhere. 1 means an ordinary plot.
 export function landFn(s: City, flood = false) {
+  const working = linked(s);
   const parks: Point[] = [],
     dumps: Point[] = [],
     stations: Point[] = [];
   for (const c of Object.values(s.cells)) {
-    if (tourism.rail.kinds.includes(c.kind)) stations.push([c.x, c.z]);
+    if (tourism.rail.kinds.includes(c.kind) && working.has(c.x + "," + c.z)) stations.push([c.x, c.z]);
     if (c.kind === "park" || c.kind === "pond") parks.push([c.x, c.z]);
     if (c.kind === "dump" || c.kind === "burn" || c.kind === "factory") dumps.push([c.x, c.z]);
   }
