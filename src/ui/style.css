@@ -535,6 +535,15 @@ svg.icon {
   align-items: center;
   justify-content: center;
 }
+#drawer .thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin-bottom: 2px;
+}
+#drawer .thumb[hidden] {
+  display: none;
+}
 #drawer small {
   opacity: 0.8;
 }

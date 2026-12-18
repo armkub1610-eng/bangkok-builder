@@ -1,5 +1,10 @@
 # Changelog
 
+## Pictures in the build menu · 2026-12-18
+
+- Every button in the build menu now shows a small picture of the building it makes, drawn with the same code as the city so it always matches. Roads show a short stretch; add-ons (lamp, walkway, pipe) show on a road.
+- Pictures are drawn once when a category is first opened and then kept.
+
 ## Trains on the rail and boats on the river · 2026-12-18
 
 - Three-car trains now run on the elevated rail. Each connected line that joins at least two stations gets one train per 12 track tiles, shuttling end to end. Windows light up at night.

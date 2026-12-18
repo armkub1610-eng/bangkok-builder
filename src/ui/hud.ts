@@ -1,3 +1,4 @@
+import { thumb } from "../render/thumbs";
 import { transit } from "../render/transit";
 import { civicPanel } from "./civic";
 import { civicText as ct, trafficText as tt } from "../i18n/th";
@@ -182,6 +183,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
           const lock = locked(k, city.level);
           return (
             '<button data-tool="' + k + '"' + (lock ? " disabled" : "") + ">" +
+            '<img class="thumb" data-thumb="' + k + '" alt="" hidden>' +
             t.tools[k] + "<small>" +
             (lock
               ? mt.lock + " " + mt.level + " " + levelOf(k)
@@ -191,6 +193,16 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
         })
         .join("") + "</div>";
     el("drawerClose").onclick = () => showDrawer("");
+    // Pictures of each building, drawn after the menu is on screen so opening it stays instant.
+    requestAnimationFrame(() =>
+      box.querySelectorAll<HTMLImageElement>("[data-thumb]").forEach((img) => {
+        const url = thumb(img.dataset.thumb as Tool);
+        if (url) {
+          img.src = url;
+          img.hidden = false;
+        }
+      }),
+    );
     box.querySelectorAll<HTMLButtonElement>("[data-cat]").forEach(
       (b) => (b.onclick = () => showDrawer(b.dataset.cat!)),
     );
