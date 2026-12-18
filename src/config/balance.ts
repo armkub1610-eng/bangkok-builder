@@ -15,7 +15,7 @@ export const cityRules={
  year:2026,days:365,month:30,april:3,homeValue:1500000,shopValue:3000000,
  landRates:[.1,.3],landMax:[.3,1.2],taxCap:15,percent:100,
  levelPeople:1000,levelMood:50,reward:10000000,loan:3000000,warningDays:3,
- rush:[[7,9],[16.5,19.5]],mood:45,waterBonus:10,serviceBonus:5,
+ rush:[[7,9],[17,19]],mood:45,waterBonus:10,serviceBonus:5,
  baseDemand:[85,55,10,15,20],taxPenalty:3,shopJobs:12,
  maxSpeed:10,tutorialEnd:5,saveKey:"bangkok-city-v1"
 }
@@ -39,6 +39,11 @@ export const services={
 // Phase 3. Capacities are vehicles per hour per direction from the road table in docs/design.md.
 // Trip rates, mode costs, junction efficiency, police boost, accident rates and the hourly
 // demand profile are tunable prototype values. Rain slowdown (30%) comes from the design text.
+// Two clocks. The visual clock drives sun, lights, traffic and rush hours: one day is 12 real
+// minutes at 1x, 4 at 3x and 72 seconds at 10x. The economy calendar (date, taxes, rents,
+// loans, festivals) keeps its own speed: one day is 24 seconds at 1x, so a year lasts about 48
+// minutes at 3x. Both follow pause, 1x, 3x and 10x.
+export const clock={visualDaySeconds:720,economyDaySeconds:24,hoursPerDay:24}
 export const traffic={
   capacity:{soi:400,road:1200,main:1200,avenue:3000,boulevard:5000,expressway:8000},
  roads:['soi','road','avenue','boulevard','expressway'],toll:25,
@@ -46,7 +51,10 @@ export const traffic={
  policies:{busLane:{cost:20000,road:.85,business:0},flex:{cost:0,peak:.85,lift:1.15,business:.03},noParking:{cost:0,road:1.1,business:.05}} as Record<string,{cost:number,road?:number,peak?:number,lift?:number,business:number}>,fare:{min:8,max:25,start:12},
  rain:.7,unsignalled:.6,conflict:.25,peakHour:8,signalEfficiency:.85,police:1.25,greenMin:20,greenMax:80,greenAuto:50,
  tripsPerPerson:.6,destinations:3,occupancy:1.3,busLoad:40,busUnit:2.5,winUnit:.4,
- profile:[[0,.05],[5,.15],[6,.5],[7,1],[9,1],[10,.4],[16,.4],[16.5,1],[19.5,1],[20.5,.4],[22,.15],[24,.05]] as [number,number][],
+ profile:[[0,.25],[1,.15],[5,.15],[6,.5],[7,1],[9,1],[10,.6],[12,.7],[14,.6],[16,.6],[17,1],[19,1],[20,.7],[22,.5],[23,.35],[24,.25]] as [number,number][],
+ vehicles:{caps:[120,300,600],perPerson:.06,minimum:4,speed:50,dotDistance:55,fadeTiles:1.5,saverShare:.5,nightBelow:.3,
+  mix:{day:{car:.66,moto:.16,taxi:.1,truck:.08},night:{car:.2,moto:.35,taxi:.3,truck:.15}} as Record<string,Record<string,number>>,
+  homebound:[[0,.15],[12,.15],[15,.5],[17,.85],[24,.85]] as [number,number][]},
  delay:{a:.15,b:4},
  mode:{parking:3,carFuel:2,walkMin:1.2,wait:{bus:6,win:2},busSlow:1.3,winFast:.8,fare:{bus:12,win:20},valueOfTime:1.5,spread:8,busRange:6,winRange:4,winMaxTiles:14},
  colors:[[.5,'#3fbf5d'],[.8,'#f2d544'],[1,'#f08a2c'],[99,'#d9362b']] as [number,string][],

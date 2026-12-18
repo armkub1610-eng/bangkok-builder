@@ -82,6 +82,7 @@ export function create(start = 0, mode = 1, guide = true) {
     billboards: undefined as boolean | undefined,
     law: undefined as boolean | undefined,
     hotel: undefined as number | undefined,
+    vhour: undefined as number | undefined,
   };
 }
 export type City = ReturnType<typeof create>;
@@ -507,6 +508,8 @@ export function valid(s: City) {
     return false;
   if (
     !validEconomy(s) ||
+    (s.vhour !== undefined &&
+      !(Number.isFinite(s.vhour) && s.vhour >= 0 && s.vhour <= 1e9)) ||
     ![s.hour, s.cash, s.debt, s.lastLand, s.loans].every(
       (n) => Number.isFinite(n) && n >= 0,
     ) ||

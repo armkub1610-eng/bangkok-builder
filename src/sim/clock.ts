@@ -2,6 +2,7 @@ import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
 import { time, cityRules as r, traffic, finance } from "../config/balance";
 import { borrow, repay, climate } from "./economy";
+import { visualAdvance } from "./model";
 import {
   build,
   quote,
@@ -13,6 +14,8 @@ import {
   type City,
   type Plan,
 } from "./city";
+// The visual clock (time of day) runs apart from the economy calendar in city.hour.
+let vis = 0;
 let city: City,
   speed = time.normal,
   elapsed = 0,
@@ -25,7 +28,7 @@ const history: {
   fixed?: boolean;
 }[] = [];
 function publish(save = false, notice = "") {
-  city = reconcile(city);
+  city = reconcile({ ...city, vhour: vis });
   const m = stats(city);
   if (utilities(city).flood && speed > 1) {
     speed = 1;
@@ -56,6 +59,7 @@ function publish(save = false, notice = "") {
 self.onmessage = ({ data: d }) => {
   if (d.init && valid(d.init)) {
     city = d.init;
+    vis = city.vhour ?? city.hour;
     speed = city.guide ? r.maxSpeed : time.normal;
     publish(true);
     return;
@@ -238,6 +242,7 @@ self.onmessage = ({ data: d }) => {
 setInterval(() => {
   if (!city || !speed) return;
   elapsed += (speed * time.tickMs) / time.second;
+  vis = visualAdvance(vis, speed);
   if (elapsed >= 0.5) {
     const day = Math.floor(city.hour / time.day),
       level = city.level,
@@ -272,5 +277,5 @@ setInterval(() => {
                 : "",
       );
   }
-  self.postMessage({ hour: city.hour + elapsed });
+  self.postMessage({ hour: city.hour + elapsed, vhour: vis });
 }, time.tickMs);

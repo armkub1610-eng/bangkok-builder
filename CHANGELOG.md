@@ -1,5 +1,15 @@
 # Changelog
 
+## Two clocks and all-day traffic · 2026-12-18
+
+- Split time into a visual clock (sun, lights, traffic, rush hours: 1 day = 12 real minutes at 1x, 4 at 3x, 72 seconds at 10x) and the economy calendar (date, taxes, rents, loans: unchanged, a year is about 48 minutes at 3x). The HUD shows the calendar date with the visual time of day. Both follow pause, 1x, 3x and 10x. All clock numbers are in `clock` in balance.ts.
+- Old saves have no visual clock and start it from the calendar hour, so they still load. A new optional `vhour` field is validated.
+- Traffic never empties: demand curve 15% at 01:00-05:00, 100% at 07:00-09:00 and 17:00-19:00, 50-70% in between (balance `traffic.profile`).
+- Vehicles now drive a real trip from home to work or shop (and back in the evening), slow in jams, grow in at the start and shrink out on arrival instead of popping. Vehicle count scales with population.
+- Taxis, delivery trucks and motorbikes take a larger share at night.
+- Active vehicles are capped per quality preset (120, 300, 600), halved in battery saver, and far vehicles are drawn as dots. Mobile FPS has not been measured on a real phone.
+- New tests for the demand curve, clock conversion and vehicle rules.
+
 ## Phase 4 (partial) · 2026-12-18
 
 - Added city-owned rentals: ตลาดสดของเมือง, ตึกแถวให้เช่า, คอนโดเคหะ, ที่จอดรถหลายชั้น with occupancy from nearby people and an editable rent of 50-150% of market. Yields match the design table.

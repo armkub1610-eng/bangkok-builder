@@ -6,7 +6,7 @@ import {
   weights,
 } from "../config/balance";
 import type { City, Cell, Point } from "./city";
-import { happiness } from "./model";
+import { happiness, timeOfDay } from "./model";
 export const civicState = () => ({
   waterOff: false,
   powerOff: false,
@@ -104,8 +104,8 @@ export function utilities(s: City) {
   const water = !u.waterOff && !leak && (s.water || !!count.plant);
   const solar =
     !!count.solar &&
-    s.hour % time.day >= b.sunrise &&
-    s.hour % time.day < b.sunset;
+    timeOfDay(s) >= b.sunrise &&
+    timeOfDay(s) < b.sunset;
   const collect = !!(count.bin && count.truck && count.transfer);
   const disposal =
     !!count.burn || (!!count.dump && u.fill < b.fill * count.dump);

@@ -317,7 +317,7 @@ export function hud(
   function details() {
     civic.draw(menu);
     if (menu === "traffic")
-      drawTraffic(city, hour, !!civicOf(city).storm);
+      drawTraffic(city, vhour, !!civicOf(city).storm);
     if (menu === "finance") drawFinance(city, metrics);
     const m = metrics;
     if (menu === "cash")
@@ -449,6 +449,7 @@ export function hud(
         (_, i) =>
           (el("q" + i).onclick = () => {
             resize(i);
+            flow.quality(i);
             panel("");
           }),
       );
@@ -527,10 +528,12 @@ export function hud(
     if (["Digit1", "Digit2", "Digit3"].includes(e.code))
       send(time.speeds[+e.code.slice(-1)]);
   });
-  let hour = city.hour;
+  let hour = city.hour,
+    vhour = city.vhour ?? city.hour;
   worker.onmessage = ({ data: d }) => {
     if (d.hour !== undefined) {
       hour = d.hour;
+      vhour = d.vhour ?? d.hour;
       return;
     }
     city = d.city;
@@ -576,6 +579,7 @@ export function hud(
     if (plan) preview();
   };
   resize(1);
+  flow.quality(1);
   send({ init: city });
   const pad = (n: number) => String(Math.floor(n)).padStart(2, "0");
   const fmt = new Intl.DateTimeFormat("th-TH", {
@@ -590,18 +594,18 @@ export function hud(
     saving: () => battery,
     update: () => {
       const now = performance.now();
-      flow.frame(hour, Math.min(100, now - (frameAt || now)));
+      flow.frame(vhour, Math.min(100, now - (frameAt || now)), camera);
       frameAt = now;
       if (menu === "traffic" && now - shown > 1500) {
         shown = now;
-        drawTraffic(city, hour, !!civicOf(city).storm);
+        drawTraffic(city, vhour, !!civicOf(city).storm);
       }
       if (menu === "finance" && now - shown > 3000) {
         shown = now;
         drawFinance(city, metrics);
       }
       civic.project(camera, !!tool);
-      const h = hour % time.day;
+      const h = vhour % time.day;
       el("clock").textContent =
         fmt.format(date(hour)) +
         " " +
@@ -609,7 +613,7 @@ export function hud(
         ":" +
         pad((h % 1) * time.minutes) +
         (r.rush.some(([a, b]) => h >= a && h < b) ? " • " + t.rush : "");
-      return hour;
+      return vhour;
     },
   };
 }
