@@ -1,5 +1,14 @@
 # Changelog
 
+## Signature models for 31 city buildings · 2026-12-18
+
+- Police box, police station, fire point, fire station, clinic, hospital, primary and secondary school, university, water plant, solar farm, gas power plant, sewage works, pump station, bin point, garbage-truck garage, transfer station, recycling plant, incinerator, landfill, bus depot, car park, fresh market, rental shophouses, both courts, prison, factory, textile mill, warehouse and rice mill no longer share one box with a coloured cap. Each has its own silhouette and its own lot (paving or grass, fence, trees, parked vehicles, flagpole). New file `src/render/signatures.ts`.
+- Round parts are now possible: tanks, chimneys, silos, tree crowns and mounds use instanced cylinders and spheres.
+- Chimneys on the power plant, incinerator and factories give off drifting smoke.
+- Health buildings use a green cross, not a red one. Build-menu pictures pick up the new models automatically.
+- Recognisability check, labels hidden (`docs/screens/round-1/signature-sheet.jpg`): 27 of 31 read correctly at a glance. Weak ones: sewage works (flat, reads as "some tanks"), transfer station, the two courts look alike, textile mill looks like the factory.
+- Still on the old box: flood tunnel and levee, youth centre, justice hub, probation, job centre, car plant, ports, rail yard, cargo, boxing stadium, theme park, floating market, street-food and backpacker streets, beach buildings. One variant per type so far (the art guide asks for three). No people yet. Not checked on a phone; FPS not measured.
+
 ## Free-mode saves with negative cash load again · 2026-12-18
 
 - A free-mode city whose cash had dropped below zero was rejected on load and the game went back to the start screen. Free mode now accepts any finite cash; other modes are unchanged.
