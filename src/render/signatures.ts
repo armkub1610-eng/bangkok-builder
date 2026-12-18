@@ -960,6 +960,23 @@ export function signatures(scene: T.Scene) {
         flag(0.42, 0.4);
         return true;
       }
+      case "workshop": {
+        lot(concrete);
+        // Community workshop: an open-sided timber hall with a terracotta roof, a drying rack
+        // of cloth, stacked baskets and a small sales stall at the front.
+        for (const [dx, dz] of [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.04], [0.36, 0.04]]) B(dx, G, dz, 0.05, 0.3, 0.05, "#7a5636");
+        B(0, G, -0.36, 0.72, 0.3, 0.03, "#e9dcc2");
+        for (const [i, w2] of [0.9, 0.66, 0.4].entries()) B(0, G + 0.3 + i * 0.045, -0.16, w2, 0.045, 0.56 - i * 0.12, "#c4623c");
+        B(-0.18, G, -0.16, 0.2, 0.09, 0.14, "#a9784a");
+        B(0.16, G, -0.2, 0.22, 0.1, 0.1, "#8b6b4a");
+        for (const [i, c2] of ["#d8483b", "#3f8fc0", "#e2b93b", "#5a9e5c"].entries()) B(-0.3 + i * 0.09, G + 0.08, 0.2, 0.07, 0.14, 0.012, c2);
+        B(-0.16, G + 0.22, 0.2, 0.4, 0.012, 0.012, "#7a5636");
+        for (let i = 0; i < 3; i++) D(0.26, G + i * 0.05, 0.16, 0.06 - i * 0.008, 0.05, "#c9a36b");
+        B(0.2, G, 0.36, 0.3, 0.09, 0.1, "#b8553a");
+        B(0.2, G + 0.16, 0.36, 0.34, 0.02, 0.14, "#f0c75e");
+        tree(-0.38, 0.36);
+        return true;
+      }
       case "jobcenter": {
         lot(concrete);
         // Training workshop: open bays showing a car on a lift and workbenches, a practice yard.

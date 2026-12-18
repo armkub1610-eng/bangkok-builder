@@ -1,3 +1,4 @@
+import { farmSeason } from "./products";
 import { trade as t, cityRules as r, time } from "../config/balance";
 import type { City } from "./city";
 import { date } from "./city";
@@ -33,7 +34,7 @@ export function made(s: City) {
     // Skilled factories need educated workers: no university, no output.
     let n = count(s, kind) * p.yield * (t.skilled.includes(kind) && !count(s, "university") ? 0 : 1);
     if (kind === "farm") {
-      n *= (harvest(s.hour) ? 1 + t.harvestBoost : 1) * (flooded ? 0 : 1);
+      n *= (harvest(s.hour) ? 1 + t.harvestBoost : 1) * (flooded ? 0 : 1) * farmSeason(s.hour);
       const mills = count(s, "mill");
       n = mills ? Math.min(n, mills * t.mill.capacity) : n * t.rawShare;
     }

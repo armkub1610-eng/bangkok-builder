@@ -28,7 +28,7 @@ export function drawSafety(city: City, info: ReturnType<typeof reportFn>, m: Ret
   if (j.backlog > 10) html += "<p>⚠ " + t.stuck + "</p>";
   html += "<h3>" + t.events + "</h3><p>" + t.prepHelp + "</p>";
   const now = new Set(active(city).map((a) => a.kind));
-  for (const kind of Object.keys(e.kinds)) {
+  for (const kind of Object.keys(e.kinds).filter((x) => !e.kinds[x].good)) {
     const prepared = isPrepared(city, kind);
     html += '<div class="junction"><div class="row"><span>' + t.names[kind] + "</span><b>" +
       (now.has(kind) ? t.active : "") + "</b></div><small>" + t.help[kind] + "</small><br>" +

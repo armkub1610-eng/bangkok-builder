@@ -12,7 +12,7 @@ export const weights=[15,15,15,15,10,10,10,10]
 export const cityRules={
  starts:[[-12,9,12],[96,0,14],[-48,76,21]], roadHalf:9, zoom:25,
  funds:[200000000,100000000,40000000,0],hardDebt:10000000,free:3,
- prices:{minimart:2000000,mallsmall:30000000,mallmid:90000000,demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,tree:30000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,seawall:6000000,track:500000,streetfood:30000000,weekend:50000000,backpack:40000000,boxing:80000000,themepark:600000000,conference:2000000000,mangrove:8000000,beach:30000000,beachshop:2000000,bungalow:15000000,resort:300000000,poolvilla:150000000,ferry:80000000,bridge:2000000000,busstation:30000000,university:800000000,orchid:6000000,shrimp:8000000,textile:40000000,carplant:120000000,techoffice:250000000,railyard:150000000,deepport:900000000,cargo:700000000,skystation:300000000,monorail:250000000,subway:900000000,airport:2500000000,marina:600000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
+ prices:{workshop:6000000,minimart:2000000,mallsmall:30000000,mallmid:90000000,demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,tree:30000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,seawall:6000000,track:500000,streetfood:30000000,weekend:50000000,backpack:40000000,boxing:80000000,themepark:600000000,conference:2000000000,mangrove:8000000,beach:30000000,beachshop:2000000,bungalow:15000000,resort:300000000,poolvilla:150000000,ferry:80000000,bridge:2000000000,busstation:30000000,university:800000000,orchid:6000000,shrimp:8000000,textile:40000000,carplant:120000000,techoffice:250000000,railyard:150000000,deepport:900000000,cargo:700000000,skystation:300000000,monorail:250000000,subway:900000000,airport:2500000000,marina:600000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
  delay:7.5,capacity:[0,4,5,8],radius:6,footfall:20,undo:10,demolishMax:900,
  wage:400,sales:8000,shophouseSales:16000,starterShops:9,roadAnnual:.01,policeMonthly:60000,clinicMonthly:100000,
  year:2026,days:365,month:30,april:3,homeValue:1500000,shopValue:3000000,
@@ -88,7 +88,7 @@ export const progress={names:['ชุมชน','ตำบล','อำเภอ'
   // The order starts once the city has growthFrom residents, so the first streets of the tutorial still grow on their own.
   growth:{2:['jobs'],3:['clinic','police','school']} as Record<number,string[]>,growthFrom:150,
   // Labour balance per district: jobs per industry building; more industry jobs than workers (plus slack) cuts income and adds pollution.
-  work:{jobs:{farm:20,orchid:10,shrimp:15,mill:40,factory:120,textile:80,carplant:200,techoffice:150,warehouse:30} as Record<string,number>,slack:.15,outputLoss:.5,pollution:30}},
+  work:{jobs:{workshop:25,farm:20,orchid:10,shrimp:15,mill:40,factory:120,textile:80,carplant:200,techoffice:150,warehouse:30} as Record<string,number>,slack:.15,outputLoss:.5,pollution:30}},
  poll:{moodWeight:.6,balanceWeight:.4,keep:8,electionYears:4,win:50,prize:20000000},
  layers:['mood','housing','work','commute','environment','safety','health','education','leisure','land','rent','income'],
  landScale:[.8,.3],rentScale:.6};
@@ -123,6 +123,8 @@ export const safety={base:10,dark:6,noSchool:5,noPolice:6,burden:5,cctvCut:.15,c
  backlogPenalty:.1,backlogMax:15,crowdPenalty:5,month:30};
 // Random events and disasters: small ones about every 2 weeks, big ones once or twice a year.
 export const events={smallEvery:14,bigPerYear:2,
+ // Share of small events that are good news, by mode (easy, normal, hard, sandbox).
+ goodOdds:[.6,.5,.4,.5],
  kinds:{
   flood:{months:[6,7,8,9],big:true,hours:48,prep:5000000,emergency:true},
   haze:{months:[11,0,1,2],big:true,hours:240,prep:3000000,penalty:15},
@@ -130,8 +132,12 @@ export const events={smallEvery:14,bigPerYear:2,
   fire:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:1,prep:2000000,emergency:true},
   sinkhole:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:1,prep:1000000,cost:2000000},
   pipe:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:1,prep:1000000,cost:800000},
-  slowdown:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:true,hours:720,prep:4000000,cut:.2}
- } as Record<string,{months:number[],big:boolean,hours:number,prep:number,emergency?:boolean,penalty?:number,cost?:number,cut?:number}>,
+  slowdown:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:true,hours:720,prep:4000000,cut:.2},
+  // Good news: a one-off gain; hours is how long the news item stays on the active list.
+  sponsor:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:72,prep:0,good:true,gain:3000000},
+  filmcrew:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:120,prep:0,good:true,gain:1500000},
+  fair:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:48,prep:0,good:true,gain:2000000}
+ } as Record<string,{months:number[],big:boolean,hours:number,prep:number,emergency?:boolean,penalty?:number,cost?:number,cut?:number,good?:boolean,gain?:number}>,
  prepCut:.5,keep:20};
 // Trade: farms and mills make rice, factories and warehouses make goods, shops buy them. What the
 // city cannot supply is imported at +20%; the surplus is exported through a river port.
@@ -142,6 +148,21 @@ export const medals={reward:2000000,
   rail100:{stations:100},rail10:{stations:10},tourists:{count:1000000},balance:{index:70},safe:{crime:10,people:20000},
   clean:{env:70,month:10},comeback:{level:3},flood:{mood:55,within:60},world:{level:7}},
  order:['first','town','rail10','rail100','debtFree','dryYear','tourists','balance','safe','clean','comeback','flood','world']};
+// Community products: 4 categories, one or two specialities per district. raw = the building that
+// supplies the material. Prices in THB per unit at quality 1.
+export const products={
+ catalog:[
+  {key:'sweets',cat:'food',raw:'farm',price:180},{key:'handwoven',cat:'cloth',raw:'textile',price:650},
+  {key:'wicker',cat:'ware',raw:'farm',price:420},{key:'garland',cat:'jewel',raw:'orchid',price:300},
+  {key:'driedfish',cat:'food',raw:'shrimp',price:220},{key:'batik',cat:'cloth',raw:'textile',price:520},
+  {key:'woodcarving',cat:'ware',raw:'orchid',price:900},{key:'pearl',cat:'jewel',raw:'shrimp',price:1500}] as {key:string,cat:string,raw:string,price:number}[],
+ perWorkshop:40,rawPerBuilding:60,rawCost:.3,importCost:.55,
+ outlets:['market','minimart','mallsmall','mallmid','floating','weekend','streetfood','beachshop'],perOutlet:30,
+ ports:['pier','riverport','deepport','cargo'],exportShare:.6,
+ maxQuality:5,educationStep:34,qualityStep:.25,invest:{cost:15000000,max:2},
+ touristBoost:.3,festivalBoost:.5,
+ // Seasons by month (0 = January): farm yield multiplier, and PM2.5 points taken off cleanliness in the hot months.
+ season:{rainy:[4,5,6,7,8,9],hot:[2,3],farm:{rainy:1.2,cool:1,hot:.8} as Record<string,number>,hotHaze:8}};
 export const trade={
  freightBoat:{items:['rice','seafood','goods','cloth'],cut:.5},
  // producer building -> item and daily yield

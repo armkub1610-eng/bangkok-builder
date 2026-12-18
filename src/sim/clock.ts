@@ -4,6 +4,7 @@ import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg,
 import { borrow, repay, climate, renovate } from "./economy";
 import { buyLand, openMap } from "./territory";
 import { settle } from "./governor";
+import { investCost } from "./products";
 import { visualAdvance } from "./model";
 import { plan as trafficPlan, tolls } from "./traffic";
 import {
@@ -152,6 +153,15 @@ self.onmessage = ({ data: d }) => {
   if (d.term === "accept" || d.term === "retry" || d.term === "sandbox") {
     city = settle(city, d.term);
     notice = "termSet";
+  }
+  if (d.investProducts === true) {
+    const cost = investCost(city.products?.invest);
+    if (cost === undefined) notice = "invalid";
+    else if (city.mode !== r.free && city.cash < cost) notice = "poor";
+    else {
+      city = { ...city, cash: city.mode === r.free ? city.cash : city.cash - cost, products: { ...city.products, invest: (city.products?.invest ?? 0) + 1 } };
+      notice = "productsUp";
+    }
   }
   if (d.openmap === true) {
     city = openMap(city);

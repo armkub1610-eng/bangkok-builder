@@ -27,13 +27,15 @@ import { linked, trains } from "./rail";
 import { earned, award, validMedals } from "./medals";
 import { trade as tradeOf, validTrade, sprawl, informal } from "./trade";
 import { dayOfJustice, validJustice, type Justice } from "./justice";
-import { roll, apply, expire, shock, validEvents, type Active, type Logged } from "./events";
+import { rollFor, apply, expire, shock, validEvents, type Active, type Logged } from "./events";
 import { tourismText, safetyText, medalText } from "../i18n/th";
 import { visitors, trail, festivals, validTourism, erode } from "./tourism";
 import { promote, popularity, sample, trim, validProgress, type Sample, type Election } from "./progress";
 import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
 import { scorecard, dayOfGovernor, grant, closeYear, validGovernor, growthBlock, verdictOf, type Governor, type Verdict } from "./governor";
 import { labour } from "./progress";
+import { chain, bank, demandBoost, validProducts, type Sales } from "./products";
+import { inSeason, festOn } from "./tourism";
 import { governorText } from "../i18n/th";
 import {
   budgetDelta,
@@ -128,6 +130,7 @@ export function create(start = 0, mode = 1, guide = true, open = false) {
     weekPeople: undefined as number | undefined,
     governor: undefined as Governor | undefined,
     verdict: undefined as Verdict | undefined,
+    products: undefined as Sales | undefined,
   };
 }
 export type City = ReturnType<typeof create>;
@@ -574,7 +577,7 @@ export function step(s: City, hours: number): City {
     const expired = expire(next);
     next.events = expired.events;
     next.civic = expired.civic ?? next.civic;
-    const kind = roll(dayNo, s.start);
+    const kind = rollFor(dayNo, s.start, s.mode);
     if (kind) {
       const hit = apply(next, kind, dayNo, outcome);
       Object.assign(next, hit);
@@ -602,11 +605,23 @@ export function step(s: City, hours: number): City {
       next.news = keep(next.news, [{ day: dayNo, paper: 1, text: governorText.letterNews.replace("{kpi}", governorText.kpi[l.kpi]).replace("{days}", String(progress.governor.letterDays)) }]);
     for (const k of ruled.closed)
       next.news = keep(next.news, [{ day: dayNo, paper: 0, text: governorText.closedNews.replace("{kpi}", governorText.kpi[k]) }]);
+    // Community products: today's profit joins the month; the month pays out on the 1st.
+    const goods = chain(next.cells, card.scores.education, s.products?.invest, demandBoost(inSeason(next.hour), festOn(next)), next.hour),
+      till = bank(s.products, goods.profit, next.hour);
+    next.products = goods.lines.length || s.products ? till.sales : undefined;
+    if (till.paid) {
+      if (s.mode !== r.free) next.cash += till.paid;
+      next.news = keep(next.news, [{ day: dayNo, paper: 0, text: governorText.productNews.replace("{money}", "฿" + till.paid.toLocaleString("th-TH")) }]);
+    }
     if (dayNo > 0 && dayNo % r.days === 0) {
       const now = scorecard(next, outcome, after),
         pay = grant(after.people, now.approval, labour(after.people, after.shops).unemployment, now.letters.length);
       if (s.mode !== r.free) next.cash += pay.total;
       next.governor = closeYear(next.governor, dayNo, now.scores, now.approval, pay);
+      if (next.governor.year && next.products) {
+        next.governor.year = { ...next.governor.year, sales: next.products.year ?? 0 };
+        next.products = { ...next.products, year: 0 };
+      }
       next.news = keep(next.news, [{ day: dayNo, paper: 0, text: governorText.grantNews.replace("{money}", "฿" + pay.total.toLocaleString("th-TH")).replace("{pct}", (pay.pct > 0 ? "+" : "") + pay.pct) }]);
     }
     // Quarterly poll; an election every 4 years: a win pays a prize, a loss resets budgets.
@@ -706,6 +721,7 @@ export function valid(s: City) {
     !validInsight(s) ||
     !validProgress(s) ||
     !validGovernor(s) ||
+    !validProducts(s) ||
     !validTourism(s) ||
     !validTrade(s) ||
     !validMedals(s) ||

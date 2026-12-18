@@ -1,5 +1,6 @@
 import { progress as p, cityRules as r, services as sv, world as w } from "../config/balance";
 import { district } from "./land";
+import { hazeSeason } from "./products";
 import type { City, Cell } from "./city";
 import { labour } from "./progress";
 
@@ -13,7 +14,8 @@ export const kpis = ["income", "jobs", "safety", "health", "education", "clean"]
 export type Kpi = (typeof kpis)[number];
 export type Scores = Record<Kpi, number>;
 export type Letter = { kpi: Kpi; day: number };
-export type Year = { day: number; scores: Scores; approval: number; grant: number; pct: number };
+export type Year = {
+  sales?: number; day: number; scores: Scores; approval: number; grant: number; pct: number };
 export type Governor = {
   low?: Partial<Scores>;
   decay?: Partial<Scores>;
@@ -27,7 +29,7 @@ const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 // Results before any complaint-letter penalty. `parts` are the city-wide happiness parts
 // (housing, work, commute, environment, safety, health, education, leisure).
 // `strain` (0 to 1) is the share of jobs that industry cannot fill: it cuts income and adds pollution.
-export function rawScores(people: number, shops: number, output: number, parts: number[], strain = 0): Scores {
+export function rawScores(people: number, shops: number, output: number, parts: number[], strain = 0, haze = 0): Scores {
   const dirt = strain * g.work.pollution;
   return {
     income: people ? clamp(((100 * output) / people / g.incomeTarget) * (1 - strain * g.work.outputLoss)) : 0,
@@ -35,7 +37,7 @@ export function rawScores(people: number, shops: number, output: number, parts: 
     safety: clamp(parts[4] ?? 0),
     health: clamp((parts[5] ?? 0) - dirt),
     education: clamp(parts[6] ?? 0),
-    clean: clamp((parts[3] ?? 0) - dirt),
+    clean: clamp((parts[3] ?? 0) - dirt - haze),
   };
 }
 // Workers and jobs in each district. Jobs are shops plus industry; a district is "short" when
@@ -100,7 +102,7 @@ export const penalised = (raw: Scores, gov?: Governor): Scores =>
 type Totals = { people: number; shops: number; output: number };
 export function scorecard(s: City, info: { parts: number[] }, m: Totals) {
   const work = districtWork(s.cells),
-    raw = rawScores(m.people, m.shops, m.output, info.parts, strainOf(work)),
+    raw = rawScores(m.people, m.shops, m.output, info.parts, strainOf(work), hazeSeason(s.hour)),
     scores = penalised(raw, s.governor),
     bonus = bonusOf(s.cells),
     week = s.governor?.week;

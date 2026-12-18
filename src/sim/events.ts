@@ -15,7 +15,7 @@ function hash(a: number, b: number) {
 export const month = (day: number) => date(day * time.day).getUTCMonth();
 export const kindsFor = (day: number, big: boolean) =>
   Object.entries(e.kinds)
-    .filter(([, v]) => v.big === big && v.months.includes(month(day)))
+    .filter(([, v]) => !v.good && v.big === big && v.months.includes(month(day)))
     .map(([k]) => k);
 // Roll today's event, if any: small ones every ~2 weeks, big ones 1 to 2 times a year.
 export function roll(day: number, seed = 0): string | undefined {
@@ -26,6 +26,14 @@ export function roll(day: number, seed = 0): string | undefined {
   if (u < bigChance) return pickFrom(kindsFor(day, true), hash(day, seed + 7));
   if (u < bigChance + smallChance) return pickFrom(kindsFor(day, false), hash(day, seed + 13));
   return undefined;
+}
+export const goodKinds = () => Object.entries(e.kinds).filter(([, v]) => v.good).map(([k]) => k);
+// Today's event for a difficulty: a small event turns into good news with the odds of that mode.
+export function rollFor(day: number, seed = 0, mode = 1): string | undefined {
+  const kind = roll(day, seed);
+  if (!kind || e.kinds[kind].big) return kind;
+  const good = goodKinds();
+  return hash(day, seed + 21) < (e.goodOdds[mode] ?? e.goodOdds[1]) && good.length ? good[Math.floor(hash(day, seed + 29) * good.length) % good.length] : kind;
 }
 export const prepCost = (kind: string) => e.kinds[kind]?.prep ?? 0;
 export const isPrepared = (s: City, kind: string) => (s.prep ?? []).includes(kind);
@@ -57,6 +65,7 @@ export function apply(s: City, kind: string, day: number, info: ReturnType<typeo
   const u = state(next);
   if (kind === "flood") next.civic = { ...u, storm: true };
   if (kind === "heat" && !prepared) next.civic = { ...u, powerOff: true };
+  if (spec.good) next.cash += spec.gain ?? 0;
   if (kind === "sinkhole" || kind === "pipe") next.cash -= Math.round((spec.cost ?? 0) * (prepared ? e.prepCut : 1));
   if (kind === "fire") {
     const homes = Object.values(s.cells).filter((c) => (c.kind === "shop" || c.kind === "home" || c.kind === "market") && (c.tier > 0 || c.kind === "market")),
