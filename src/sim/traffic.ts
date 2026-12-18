@@ -62,6 +62,7 @@ export function modeShares(
   slow: number,
   busWalk: number | undefined,
   win: boolean,
+  fare: number = k.fare.start,
 ): Record<Mode, number> {
   const m = k.mode,
     cost: Partial<Record<Mode, number>> = {};
@@ -71,7 +72,7 @@ export function modeShares(
       busWalk * m.walkMin +
       m.wait.bus +
       free * m.busSlow * slow +
-      m.fare.bus / m.valueOfTime;
+      fare / m.valueOfTime;
   if (win && free <= m.winMaxTiles)
     cost.win =
       m.wait.win + free * m.winFast * Math.sqrt(slow) + m.fare.win / m.valueOfTime;
@@ -242,9 +243,9 @@ export function evaluate(s: City, loads: Loads, hour: number, storm = false) {
 
 let memo: { sig: string; plan: Plan } | undefined;
 export function signature(s: City) {
-  let sig = s.start + ":";
+  let sig = s.start + ":" + (s.fare ?? k.fare.start) + ":";
   for (const [id, c] of Object.entries(s.cells))
-    if (isStreet(c) || headcount(c) || c.kind === "shop" || c.kind === "win" || c.kind === "busstop")
+    if (isStreet(c) || headcount(c) || c.kind === "shop" || c.kind === "win" || c.kind === "busstop" || c.kind === "depot")
       sig += id + c.kind + c.tier + ";";
   return sig;
 }
@@ -255,12 +256,14 @@ export function plan(s: City): Plan {
     dests = new Set<string>(),
     stops: Point[] = [],
     stands: Point[] = [];
+  let depots = 0;
   const street = (c: Cell) =>
     frontage(s, c)
       .map((n) => key(n.x, n.z))
       .sort()[0];
   for (const c of Object.values(s.cells)) {
     if (c.kind === "win") stands.push([c.x, c.z]);
+    if (c.kind === "depot") depots++;
     if (c.kind === "busstop") stops.push([c.x, c.z]);
     const shop = (c.kind === "shop" && c.tier) || (c.kind === "home" && c.tier === 3);
     const n = headcount(c);
@@ -284,7 +287,7 @@ export function plan(s: City): Plan {
         path: f.path,
         persons: n / found.length,
         free: f.free,
-        walk: walk <= k.mode.busRange ? walk : undefined,
+        walk: depots && walk <= k.mode.busRange ? walk : undefined,
         win: near(stands, [here.x, here.z]) <= k.mode.winRange,
         veh: 0,
         share: { car: 1, bus: 0, win: 0 },
@@ -300,7 +303,7 @@ export function plan(s: City): Plan {
       const c = s.cells[key(x, z)];
       slow += minutes(c) * delay(jam.get(key(x, z))?.ratio ?? 0);
     }
-    t.share = modeShares(t.free, Math.max(1, slow / t.free), t.walk, t.win);
+    t.share = modeShares(t.free, Math.max(1, slow / t.free), t.walk, t.win, s.fare);
     t.veh = vehicles(t.persons, t.share);
   }
   const shares: Record<Mode, number> = { car: 0, bus: 0, win: 0 };
@@ -345,4 +348,13 @@ export function summary(s: City, p: Plan, hour: number, storm = false) {
     accidents: junctions.reduce((n, c) => n + c.accidents, 0),
     shares: p.shares,
   };
+}
+
+// Daily bus ticket income: peak-hour trips scaled by the hourly profile, round trips, times the fare.
+export const dayFactor = () =>
+  Array.from({ length: time.day }, (_, h) => profile(h + 0.5)).reduce((a, b) => a + b, 0);
+export function fares(s: City, p: Plan) {
+  let riders = 0;
+  for (const t of p.trips) riders += t.persons * t.share.bus;
+  return Math.round(riders * dayFactor() * (s.fare ?? k.fare.start));
 }

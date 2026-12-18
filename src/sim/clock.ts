@@ -128,6 +128,11 @@ self.onmessage = ({ data: d }) => {
       city = { ...city, cells: { ...city.cells, [id]: next } };
     }
   }
+  if (typeof d.fare === "number" && Number.isFinite(d.fare))
+    city = {
+      ...city,
+      fare: Math.round(Math.max(traffic.fare.min, Math.min(traffic.fare.max, d.fare))),
+    };
   if (d.skip) {
     city.guide = false;
     speed = time.normal;

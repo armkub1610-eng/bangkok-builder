@@ -38,6 +38,15 @@ export function trafficPanel(
       row(t.red, String(s.red) + " " + t.tiles) +
       row(t.accidents, s.accidents.toFixed(1)) +
       (storm ? "<p>" + t.rain + "</p>" : "") +
+      '<label class="row"><span>' +
+        t.fare +
+        '</span><input type="number" id="fare" min="' +
+        k.fare.min +
+        '" max="' +
+        k.fare.max +
+        '" value="' +
+        (city.fare ?? k.fare.start) +
+        '"></label>' +
       "<h3>" + t.modes + "</h3>" +
       (["car", "bus", "win"] as const)
         .map((m) => row(t[m], meter(s.shares[m] * 100)))
@@ -120,6 +129,8 @@ export function trafficPanel(
       html += "</div>";
     });
     box.innerHTML = html;
+    const fare = box.querySelector<HTMLInputElement>("#fare");
+    if (fare) fare.onchange = () => send({ fare: +fare.value });
     const at = (v: string) => v.split(",").map(Number) as [number, number];
     box.querySelectorAll<HTMLElement>("[data-go]").forEach(
       (e) =>

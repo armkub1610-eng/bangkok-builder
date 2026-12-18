@@ -9,7 +9,7 @@ export const weights=[15,15,15,15,10,10,10,10]
 export const cityRules={
  starts:[[-12,9,12],[96,0,14],[-48,76,21]], roadHalf:9, zoom:25,
  funds:[100000000,50000000,20000000,0],hardDebt:10000000,free:3,
- prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,water:11000000},
+ prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,boulevard:1200000,expressway:8000000,water:11000000},
  delay:7.5,capacity:[0,4,5,8],radius:6,footfall:20,undo:10,
  wage:400,sales:8000,roadAnnual:.01,policeMonthly:60000,clinicMonthly:100000,
  year:2026,days:365,month:30,april:3,homeValue:1500000,shopValue:3000000,
@@ -24,9 +24,9 @@ export const cityRules={
 // per-person utility charges and group modifiers are tunable prototype values.
 export const services={
  ranges:{police:8,fire:10,clinic:10,school:15,park:5,bin:8},
- minutes:{soi:1.5,road:1,main:.65,avenue:.65},
- monthly:{fire:70000,hospital:2000000,station:600000,brigade:500000,school:100000,secondary:250000,park:20000},
- locks:{busstop:2,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
+ minutes:{soi:1.5,road:1,main:.65,avenue:.65,boulevard:.5,expressway:.3},
+ monthly:{depot:500000,fire:70000,hospital:2000000,station:600000,brigade:500000,school:100000,secondary:250000,park:20000},
+ locks:{busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
  overlays:['walk','lamp','cctv','buried','pipe'],drain:{pipe:1,pump:15,pond:10,levee:5,tunnel:40},
  base:60,maximum:100,storm:80,repair:15000,relief:72,leakYears:30,fill:50000,
  threshold:10000,coverage:70,reward:50000000,flatSize:120,rangeLarge:24,rangeSecondary:40,
@@ -40,7 +40,8 @@ export const services={
 // Trip rates, mode costs, junction efficiency, police boost, accident rates and the hourly
 // demand profile are tunable prototype values. Rain slowdown (30%) comes from the design text.
 export const traffic={
-  capacity:{soi:400,road:1200,main:1200,avenue:3000},
+  capacity:{soi:400,road:1200,main:1200,avenue:3000,boulevard:5000,expressway:8000},
+ roads:['soi','road','avenue','boulevard','expressway'],fare:{min:8,max:25,start:12},
  rain:.7,unsignalled:.6,conflict:.25,peakHour:8,signalEfficiency:.85,police:1.25,greenMin:20,greenMax:80,greenAuto:50,
  tripsPerPerson:.6,destinations:3,occupancy:1.3,busLoad:40,busUnit:2.5,winUnit:.4,
  profile:[[0,.05],[5,.15],[6,.5],[7,1],[9,1],[10,.4],[16,.4],[16.5,1],[19.5,1],[20.5,.4],[22,.15],[24,.05]] as [number,number][],

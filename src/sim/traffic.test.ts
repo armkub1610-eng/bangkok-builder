@@ -10,6 +10,7 @@ import {
   isJunction,
   colorOf,
   delay,
+  fares,
 } from "./traffic";
 import { cityRules as r, traffic as k } from "../config/balance";
 
@@ -177,4 +178,62 @@ test("transit buildings must touch a street and old saves stay valid", () => {
   expect(
     valid({ ...s, cells: { ...s.cells, [key(x, z)]: { ...s.cells[key(x, z)], green: 5 } } }),
   ).toBe(false);
+});
+
+test("buses need a depot, and fares earn money only when people ride", () => {
+  const stops = (c: Record<string, Cell>, x: number, z: number) => {
+    for (const [dx, dz] of [
+      [-1, -1],
+      [-1, -2],
+      [4, 1],
+    ])
+      c[key(x + dx, z + dz)] ??= {
+        x: x + dx,
+        z: z + dz,
+        kind: "busstop",
+        tier: 0,
+        age: 0,
+      };
+  };
+  const noDepot = town(false, stops),
+    depot = town(false, (c, x, z) => {
+      stops(c, x, z);
+      c[key(x + 2, z - 4)] = { x: x + 2, z: z - 4, kind: "depot", tier: 0, age: 0 };
+    });
+  expect(plan(noDepot).shares.bus).toBe(0);
+  expect(plan(depot).shares.bus).toBeGreaterThan(0);
+  expect(fares(noDepot, plan(noDepot))).toBe(0);
+  const cheap = fares({ ...depot, fare: k.fare.min }, plan({ ...depot, fare: k.fare.min }));
+  expect(fares(depot, plan(depot))).toBeGreaterThan(0);
+  expect(cheap).toBeGreaterThan(0);
+  expect(
+    plan({ ...depot, fare: k.fare.min }).shares.bus,
+  ).toBeGreaterThan(plan({ ...depot, fare: k.fare.max }).shares.bus);
+});
+
+test("6-lane roads and expressways carry more and are priced from the design", () => {
+  expect(k.capacity.boulevard).toBe(5000);
+  expect(k.capacity.expressway).toBe(8000);
+  expect(r.prices.boulevard).toBe(1200000);
+  expect(r.prices.expressway).toBe(8000000);
+  const s = { ...create(0), level: 3 },
+    [x, z] = r.starts[0];
+  const q = quote(s, { tool: "boulevard", a: [x, z - 1], b: [x, z - 4] });
+  expect(q.error).toBe("");
+  expect(q.positions.length).toBe(4);
+  expect(q.cost).toBe(4 * 1200000);
+  expect(quote({ ...s, level: 1 }, { tool: "expressway", a: [x, z - 1], b: [x, z - 2] }).error).toBe("lockedLevel");
+});
+
+test("an upgraded road clears a jam that a soi cannot", () => {
+  const [x, z] = r.starts[0],
+    soi = jam(town(), 8).get(key(x, z - 3))!.ratio,
+    wide = jam(
+      town(false, (c, x, z) => {
+        for (let j = 1; j <= 12; j++)
+          c[key(x, z - j)] = { x, z: z - j, kind: "boulevard", tier: 0, age: 0 };
+      }),
+      8,
+    ).get(key(x, z - 3))!.ratio;
+  expect(wide).toBeLessThan(soi / 5);
 });

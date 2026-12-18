@@ -104,6 +104,13 @@ export function buildings(scene: T.Scene) {
         )
           cube(x + 0.88, 1.42, z + 0.38, 1, 0.02, 0.02, "#253340");
         if (flood) cube(x, 0.19, z, 1, 0.08, 1, "#419cba");
+        if (c.kind === "expressway") {
+          cube(x, 0.62, z, 1, 0.12, 0.92, "#8c949b");
+          cube(x, 0.7, z - 0.44, 1, 0.1, 0.04, "#f0f0f0");
+          cube(x, 0.7, z + 0.44, 1, 0.1, 0.04, "#f0f0f0");
+          cube(x, 0.3, z, 0.18, 0.6, 0.18, "#6f777d");
+          continue;
+        }
         const horizontal =
           road(s.cells[key(c.x + 1, c.z)]) || road(s.cells[key(c.x - 1, c.z)]);
         cube(x, 0.045, z, 1, 0.09, 1, "#485159");

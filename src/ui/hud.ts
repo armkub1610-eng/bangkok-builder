@@ -6,7 +6,7 @@ import { plan as trafficPlan } from "../sim/traffic";
 import { overlay, report, state as civicOf } from "../sim/services";
 import * as T from "three";
 import { th, ui as t } from "../i18n/th";
-import { cityRules as r, time } from "../config/balance";
+import { cityRules as r, time, traffic } from "../config/balance";
 import {
   create,
   date,
@@ -141,7 +141,7 @@ export function hud(
             ? [
                 t.tools[q.label as Tool],
                 q.positions.length + " " + t.tiles,
-                ["soi", "road", "avenue"].includes(q.label) ? t.removeRoad : "",
+                traffic.roads.includes(q.label) ? t.removeRoad : "",
                 q.displaced ? q.displaced + " " + t.moveOut : "",
                 t.removeFree,
               ]
@@ -162,7 +162,7 @@ export function hud(
                 : "") +
               money(q.cost)
           : overlay(tool) ||
-              ["soi", "road", "home", "shop", "avenue"].includes(tool)
+              [...traffic.roads, "home", "shop"].includes(tool)
             ? t.plan
             : t.single)
       : "";
@@ -261,7 +261,7 @@ export function hud(
     const p = hit(e);
     if (!p || !tool || tool === "water") return;
     const multi =
-      overlay(tool) || ["soi", "road", "home", "shop", "avenue"].includes(tool);
+      overlay(tool) || [...traffic.roads, "home", "shop"].includes(tool);
     plan = { tool, a: multi ? anchor || drag || p : p, b: p };
     if (end)
       anchor =
@@ -320,6 +320,7 @@ export function hud(
         [t.money, cash()],
         [t.income, money(m.income)],
         [t.sales, money(m.business)],
+        [tt.fares, money(m.fares)],
         [t.cost, money(-m.upkeep)],
         [t.net, money(m.net)],
         [t.debt, money(city.debt)],
