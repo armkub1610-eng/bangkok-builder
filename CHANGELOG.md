@@ -1,5 +1,13 @@
 # Changelog
 
+## Signature models, round 2: transport, farming, industry, justice, tourism · 2026-12-18
+
+- 26 more building types have their own model and lot: drainage tunnel intake, levee, tour-coach station, airport, cargo airport, rice farm, orchid farm, shrimp farm, car-parts plant, river port, deep-sea port, rail yard, justice hub, youth sports ground, probation office, job-training workshop, temple (tiered roof and chedi), floating market, street-food street, backpacker street, boxing arena, theme park, beach shop, bungalows, resort and pool villa.
+- Fixes from round 1: the sewage works has tall egg-shaped digesters, the transfer station has a truck on the ramp, the criminal court is a dark modern block (no longer a copy of the civil court), the textile mill shows dyed cloth and fabric rolls instead of a chimney.
+- Recognisability check, labels hidden (`docs/screens/round-2/signature-sheet.jpg`): 29 of 32 read correctly. Weak: justice hub and probation office both read as "small government office"; the tunnel intake is not obvious.
+- Still on older models: ferry, marina, bridge, sea wall, mangrove walk, beach, monorail and subway stations, pier, motorbike-taxi stand, bus stop. Roads, houses, shops and towers are the next categories in the art plan.
+- Not done: one variant per type, no people, nothing rotates yet (ferris wheel, aerators), no LOD levels. Not checked at night, on a phone, or for FPS.
+
 ## Signature models for 31 city buildings · 2026-12-18
 
 - Police box, police station, fire point, fire station, clinic, hospital, primary and secondary school, university, water plant, solar farm, gas power plant, sewage works, pump station, bin point, garbage-truck garage, transfer station, recycling plant, incinerator, landfill, bus depot, car park, fresh market, rental shophouses, both courts, prison, factory, textile mill, warehouse and rice mill no longer share one box with a coloured cap. Each has its own silhouette and its own lot (paving or grass, fence, trees, parked vehicles, flagpole). New file `src/render/signatures.ts`.
