@@ -23,7 +23,7 @@ const SHOPS = 5;
 test("without local production everything is imported at +20%", () => {
   const x = trade(base(), SHOPS);
   expect(x.exportedUnits).toBe(0);
-  expect(x.importedUnits).toBe(SHOPS * (t.demand.rice + t.demand.goods));
+  expect(x.importedUnits).toBe(SHOPS * Object.values(t.demand).reduce((n, v) => n + v, 0));
   const rice = x.ledger[0];
   expect(rice.importCost).toBe(Math.round(SHOPS * t.demand.rice * t.price.rice * (1 + t.importMarkup) * (1 - x.rate)));
   expect(x.balance).toBeLessThan(0);
@@ -50,8 +50,8 @@ test("no mill halves the rice value; goods need a warehouse to be exported", () 
     milled = trade(base(...farms, cell(cx + 4, cz - 1, "mill")), SHOPS).ledger[0].made;
   expect(raw).toBeCloseTo(milled * t.rawShare, 6);
   const fac = [cell(cx + 3, cz - 1, "factory"), cell(cx + 3, cz - 2, "factory"), cell(cx + 4, cz - 1, "riverport")];
-  expect(trade(base(...fac), SHOPS).ledger[1].exported).toBe(0);
-  expect(trade(base(...fac, cell(cx + 4, cz - 3, "warehouse")), SHOPS).ledger[1].exported).toBeGreaterThan(0);
+  expect(trade(base(...fac), SHOPS).ledger.find((l) => l.item === "goods")!.exported).toBe(0);
+  expect(trade(base(...fac, cell(cx + 4, cz - 3, "warehouse")), SHOPS).ledger.find((l) => l.item === "goods")!.exported).toBeGreaterThan(0);
 });
 
 test("harvest season raises yield and a flood destroys the rice", () => {
@@ -95,4 +95,41 @@ test("trade lifts city income, factories pollute, and saves still load", () => {
   expect(valid({ ...create(0), ppp: "yes" } as unknown as City)).toBe(false);
   const tools = categories.find((c) => c.id === "industry")!.tools;
   for (const k of ["farm", "mill", "factory", "warehouse", "riverport"]) expect(tools).toContain(k);
+});
+
+test("every producer exports through a channel that can carry it; orchids need the air cargo", () => {
+  const orchids = [cell(cx + 3, cz - 1, "orchid"), cell(cx + 3, cz - 2, "orchid")];
+  expect(trade(base(...orchids, cell(cx + 4, cz - 1, "riverport")), SHOPS).ledger.find((l) => l.item === "orchid")!.exported).toBe(0);
+  expect(trade(base(...orchids, cell(cx + 4, cz - 1, "cargo")), SHOPS).ledger.find((l) => l.item === "orchid")!.exported).toBe(20);
+  const parts = [cell(cx + 3, cz - 1, "carplant"), cell(cx + 3, cz - 3, "warehouse"), cell(cx + 4, cz - 1, "railyard")];
+  const noSchool = trade(base(...parts), SHOPS).ledger.find((l) => l.item === "parts")!;
+  expect(noSchool.made).toBe(0);
+  const withSchool = trade(base(...parts, cell(cx + 5, cz - 1, "secondary")), SHOPS).ledger.find((l) => l.item === "parts")!;
+  expect(withSchool.exported).toBe(12);
+});
+
+test("a deal raises seafood income; digital goods need no port", async () => {
+  const shrimp = [cell(cx + 3, cz - 1, "shrimp"), cell(cx + 4, cz - 1, "deepport")];
+  const plain = trade(base(...shrimp), SHOPS), dealt = trade({ ...base(...shrimp), deal: 999 * time.day }, SHOPS);
+  expect(dealt.deal).toBe(true);
+  expect(dealt.exportIncome).toBeGreaterThan(plain.exportIncome);
+  const dig = trade(base(cell(cx + 3, cz - 1, "techoffice"), cell(cx + 5, cz - 1, "secondary")), SHOPS).ledger.find((l) => l.item === "digital")!;
+  expect(dig.exported).toBe(15);
+});
+
+test("trucks load the roads and a truck ban cuts it; green belt stops sprawl", async () => {
+  const { plan } = await import("./traffic");
+  const { sprawl } = await import("./trade");
+  const city = put(base(), cell(cx, cz - 6, "soi"), cell(cx + 1, cz - 6, "factory"));
+  const heavy = plan(city).trips.filter((q) => q.freight);
+  expect(heavy.length).toBe(1);
+  const banned = plan({ ...city, policies: ["truckBan"] }).trips.filter((q) => q.freight);
+  expect(banned[0].veh).toBeCloseTo(heavy[0].veh * t.freight.ban, 6);
+  expect(heavy[0].veh).toBeGreaterThan(0);
+  const farm = base(...[cell(cx - 2, cz - 1, "farm")]);
+  const homes = put(farm, ...[0, 1, 2, 3].map((i) => cell(cx - 3, cz - 1 - i, "home", 1)));
+  expect(sprawl(homes)).toContain(key(cx - 2, cz - 1));
+  expect(sprawl({ ...homes, greenBelt: true })).toEqual([]);
+  expect(valid({ ...create(0), deal: 5, greenBelt: true })).toBe(true);
+  expect(valid({ ...create(0), deal: -1 } as City)).toBe(false);
 });

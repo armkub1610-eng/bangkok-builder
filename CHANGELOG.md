@@ -1,5 +1,18 @@
 # Changelog
 
+## Phase 4 complete: full production chains, 4 export channels, trucks, deals · 2026-12-18
+
+- 13 industry buildings in เกษตรและอุตสาหกรรม: นาข้าว, ฟาร์มกล้วยไม้, บ่อกุ้งและกระชังปลา, โรงสี, โรงงาน, โรงงานสิ่งทอ, โรงงานชิ้นส่วนรถ, ออฟฟิศไฮเทค, คลังสินค้า, ท่าเรือแม่น้ำ, ลานรถไฟสินค้า, ท่าเรือน้ำลึก, สนามบินขนส่งสินค้า.
+- 7 traded goods: rice, seafood, goods, cloth, orchids, car parts, digital services. Shops buy rice, seafood, goods and cloth; the rest is export only. Missing supply is imported at +20%.
+- 4 export channels with their own capacity, fee per unit and the goods they can carry (river port, rail yard, deep-sea port, air cargo). Orchids fly, car parts go by rail or sea, digital services need no channel. Heavy goods also need a warehouse. Car parts and digital need a secondary school nearby city-wide, or they produce nothing.
+- Trucks: every producer sends its output to the nearest shop street on real roads, so factories add to traffic. New policy จำกัดเวลารถบรรทุก cuts truck load by 60% and costs 5% business.
+- ข้อตกลงเมืองพี่น้อง: pay ฿20 million for +30% seafood export income for 2 game years (level 4).
+- ผังเมืองสีเขียว: protects farms from being sold to housing developers (otherwise one farm near 4 homes is sold each year, with a news item) at a daily tax cost.
+- ชุมชนแออัด: households who cannot pay rent are counted as informal settlements and raise crime.
+- Trade screen shows every item, the baht, the deal, green belt and PPP.
+- Not built: boats on the river carrying goods (trucks only), the other Phase 4 renovation of old buildings, and a university (the secondary school stands in for it).
+- Tests extended in src/sim/trade.test.ts.
+
 ## Phase 6 part 2: rail, airport, marina, world events · 2026-12-18
 
 - New stations: สถานีรถไฟฟ้ายกระดับ and สถานีโมโนเรล (level 4), สถานีรถไฟใต้ดิน (level 5). Each lifts land value by 15% within 25 tiles and earns fares from the people living nearby (shown in the cash panel).

@@ -184,6 +184,9 @@ self.onmessage = ({ data: d }) => {
     const plan = trafficPlan(city);
     city = { ...city, ppp: true, cash: city.cash + (city.mode === cityRules.free ? 0 : tolls(plan) * r.days * tradeCfg.ppp.years) };
   }
+  if (d.deal && !(city.deal && city.deal > city.hour) && city.level >= 4 && (city.cash >= tradeCfg.dealCost || city.mode === r.free))
+    city = { ...city, deal: city.hour + tradeCfg.dealYears * r.days * time.day, cash: city.mode === r.free ? city.cash : city.cash - tradeCfg.dealCost };
+  if (typeof d.green === "boolean") city = { ...city, greenBelt: d.green };
   if (d.law && !city.law && city.level >= finance.law.level) {
     if (city.cash >= finance.law.cost || city.mode === r.free) {
       city = { ...city, law: true, hotel: 0, cash: city.mode === r.free ? city.cash : city.cash - finance.law.cost };

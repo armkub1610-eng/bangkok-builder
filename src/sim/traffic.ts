@@ -1,4 +1,5 @@
-import { traffic as k, services as b, cityRules as r, time } from "../config/balance";
+import { freightPersons } from "./trade";
+import { trade as tradeCfg, traffic as k, services as b, cityRules as r, time } from "../config/balance";
 import { around, key, type Cell, type City, type Point } from "./city";
 import { frontage, headcount, isStreet } from "./services";
 
@@ -12,6 +13,7 @@ export type Trip = {
   boat?: number;
   toll: boolean;
   veh: number;
+  freight?: boolean;
   share: Record<Mode, number>;
 };
 export type Loads = Map<string, [number, number]>;
@@ -278,7 +280,7 @@ let memo: { sig: string; plan: Plan } | undefined;
 export function signature(s: City) {
   let sig = s.start + ":" + (s.fare ?? k.fare.start) + ":" + (s.policies ?? []).join() + ":";
   for (const [id, c] of Object.entries(s.cells))
-    if (isStreet(c) || headcount(c) || c.kind === "shop" || c.kind === "win" || c.kind === "busstop" || c.kind === "depot" || c.kind === "pier")
+    if (isStreet(c) || headcount(c) || c.kind === "shop" || c.kind === "win" || c.kind === "busstop" || c.kind === "depot" || c.kind === "pier" || tradeCfg.producers[c.kind])
       sig += id + c.kind + c.tier + ";";
   return sig;
 }
@@ -332,10 +334,32 @@ export function plan(s: City): Plan {
       });
     }
   }
+  // Freight: every producer sends its units to the nearest shop street on real roads. A truck
+  // ban at peak hours cuts the load. Trucks always drive, so their share is fixed.
+  const banned = !!s.policies?.includes("truckBan");
+  for (const c of Object.values(s.cells)) {
+    const spec = tradeCfg.producers[c.kind];
+    if (!spec || c.kind === "techoffice") continue;
+    const id = street(c);
+    if (!id) continue;
+    const found = nearest(s, id, dests, 1)[0];
+    if (!found) continue;
+    trips.push({
+      path: found.path,
+      persons: freightPersons(spec.yield, banned) * k.occupancy,
+      free: found.free,
+      win: false,
+      toll: false,
+      freight: true,
+      veh: 0,
+      share: { car: 1, bus: 0, win: 0, boat: 0 },
+    });
+  }
   for (const t of trips) t.veh = vehicles(t.persons, t.share);
   // First pass assumes everyone drives; congestion then feeds the second choice.
   const jam = evaluate(s, loadsOf(trips), k.peakHour);
   for (const t of trips) {
+    if (t.freight) continue;
     let slow = 0;
     for (const [x, z] of t.path) {
       const c = s.cells[key(x, z)];
@@ -351,6 +375,7 @@ export function plan(s: City): Plan {
   const shares: Record<Mode, number> = { car: 0, bus: 0, win: 0, boat: 0 };
   let persons = 0;
   for (const t of trips) {
+    if (t.freight) continue;
     persons += t.persons;
     for (const m of Object.keys(shares) as Mode[]) shares[m] += t.share[m] * t.persons;
   }
