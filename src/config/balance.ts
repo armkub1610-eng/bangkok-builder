@@ -55,7 +55,7 @@ export const traffic={
  tripsPerPerson:.6,destinations:3,occupancy:1.3,busLoad:40,busUnit:2.5,winUnit:.4,
  profile:[[0,.25],[1,.15],[5,.15],[6,.5],[7,1],[9,1],[10,.6],[12,.7],[14,.6],[16,.6],[17,1],[19,1],[20,.7],[22,.5],[23,.35],[24,.25]] as [number,number][],
  vehicles:{caps:[120,300,600],perPerson:.06,minimum:4,speed:50,dotDistance:55,fadeTiles:1.5,saverShare:.5,nightBelow:.3,
-  mix:{day:{car:.66,moto:.16,taxi:.1,truck:.08},night:{car:.2,moto:.35,taxi:.3,truck:.15}} as Record<string,Record<string,number>>,
+  mix:{day:{car:.52,moto:.16,taxi:.1,tuk:.08,bus:.08,truck:.06},night:{car:.18,moto:.33,taxi:.28,tuk:.07,bus:.02,truck:.12}} as Record<string,Record<string,number>>,
   homebound:[[0,.15],[12,.15],[15,.5],[17,.85],[24,.85]] as [number,number][]},
  delay:{a:.15,b:4},
  mode:{parking:3,carFuel:2,walkMin:1.2,wait:{bus:6,win:2},busSlow:1.3,winFast:.8,fare:{bus:12,win:20},valueOfTime:1.5,spread:8,busRange:6,winRange:4,winMaxTiles:14},

@@ -1,5 +1,11 @@
 # Changelog
 
+## Bangkok street vehicles · 2026-12-18
+
+- New vehicle kinds in the traffic: tuk-tuks and red-cream city buses, joining cars, taxis, motorbikes and trucks. Day and night mixes are in balance `traffic.vehicles.mix` and still sum to one.
+- Near the camera each kind is drawn as a small low-poly model built in code (no downloaded files): motorbike with a rider in a vest, tuk-tuk with a striped canopy, yellow-green and pink taxis with a roof light, a red-cream bus with a window band and a white truck with a blue cab. Far vehicles stay as dots, and the low preset and battery saver keep using plain boxes.
+- Tests: vehicle mix covers the new kinds.
+
 ## Bangkok streets and skyline preview · 2026-12-18
 
 - Add street photo mode, five HDR skies, reflective surfaces, SSAO on high, compressed CC0 models, footsteps, shop interiors, rail roofs and tree occlusion. Include seven staged scene captures for comparison.

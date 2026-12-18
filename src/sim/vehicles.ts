@@ -2,10 +2,10 @@ import { traffic as k } from "../config/balance";
 import { delay } from "./traffic";
 
 // Pure rules for the animated vehicles. Rendering only draws what these functions decide.
-export type Kind = "car" | "moto" | "taxi" | "truck";
-export const kinds: Kind[] = ["car", "moto", "taxi", "truck"];
+export type Kind = "car" | "moto" | "taxi" | "tuk" | "bus" | "truck";
+export const kinds: Kind[] = ["car", "moto", "taxi", "tuk", "bus", "truck"];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const speedOf: Record<Kind, number> = { car: 1, moto: 1.25, taxi: 1, truck: 0.8 };
+const speedOf: Record<Kind, number> = { car: 1, moto: 1.25, taxi: 1, tuk: 0.85, bus: 0.75, truck: 0.8 };
 
 // Most vehicles alive at once for a quality preset (0 low, 1 medium, 2 high) and battery saver.
 export const limit = (quality: number, saver: boolean) =>

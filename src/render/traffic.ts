@@ -1,4 +1,5 @@
 import {modelFleet} from "./models"
+import { streetFleet, type Look } from "./vehicles";
 import * as T from "three";
 import { traffic as k, time } from "../config/balance";
 import type { City, Point } from "../sim/city";
@@ -24,11 +25,15 @@ const palette = ["#f4f1e8", "#4a5560", "#a33a2a", "#2f6fb5", "#8a8f96", "#e8e2cf
 const taxis = ["#c9dd2f", "#e6458e"].map((c) => new T.Color(c));
 const bike = new T.Color("#2b2f36"),
   truck = new T.Color("#f6f6f2"),
-  tail = new T.Color("#ff2a1f");
+  tail = new T.Color("#ff2a1f"),
+  busTone = new T.Color("#c9302c"),
+  tukTone = new T.Color("#2a7bd6");
 const dims: Record<Kind, [number, number, number]> = {
   car: [0.22, 0.13, 0.42],
   moto: [0.1, 0.13, 0.26],
   taxi: [0.22, 0.14, 0.42],
+  tuk: [0.17, 0.2, 0.32],
+  bus: [0.22, 0.17, 0.74],
   truck: [0.3, 0.3, 0.72],
 };
 type Agent = { path: Point[]; p: number; kind: Kind; seed: number };
@@ -36,7 +41,7 @@ const num = (x: number, z: number) => ((x + 512) << 10) | (z + 512);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 export function trafficView(scene: T.Scene) {
-  const fleet=modelFleet(scene);const box = new T.BoxGeometry();
+  const fleet=modelFleet(scene),street=streetFleet(scene,Math.max(...k.vehicles.caps));const box = new T.BoxGeometry();
   const tint = new T.InstancedMesh(
     box,
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }),
@@ -117,6 +122,7 @@ export function trafficView(scene: T.Scene) {
     },
     visible(on: boolean) {
       tint.visible = body.visible = on;
+      street.visible(on);
     },
     // Battery saver halves the vehicle cap.
     saver(on: boolean) {
@@ -127,7 +133,7 @@ export function trafficView(scene: T.Scene) {
     },
     // The visual clock (hours) decides demand and moves the vehicles; paused means no movement.
     frame(vhour: number, _dt: number, camera: T.Camera) {
-      const detailed=quality>0&&!saver&&body.visible;fleet.frame(camera,vhour,detailed);fleet.cars.begin();
+      const detailed=quality>0&&!saver&&body.visible;fleet.frame(camera,vhour,detailed);fleet.cars.begin();street.begin();
       const dv = last === undefined ? 0 : clamp(vhour - last, 0, 0.5);
       last = vhour;
       const b = Math.floor((vhour % time.day) * 4);
@@ -170,6 +176,10 @@ export function trafficView(scene: T.Scene) {
           far = camera.position.distanceTo(pos) > k.vehicles.dotDistance,
           grow = fade(g.p, g.path.length);
         if(detailed&&!far&&g.kind==='car'&&fleet.cars.put(pos.x,.1,pos.z,Math.atan2(dx,dz),grow))continue
+        if (detailed && !far && g.kind !== "car") {
+          const look: Look = g.kind === "taxi" ? (g.seed % 2 ? "taxiP" : "taxiY") : g.kind;
+          if (street.put(look, pos.x, 0.1, pos.z, Math.atan2(dx, dz), grow)) continue;
+        }
         size.set(far ? 0.3 : w, far ? 0.3 : hgt, far ? 0.3 : len).multiplyScalar(grow);
         pos.y = size.y / 2 + 0.1;
         quat.setFromAxisAngle(up, Math.atan2(dx, dz));
@@ -185,11 +195,15 @@ export function trafficView(scene: T.Scene) {
                 ? bike
                 : g.kind === "truck"
                   ? truck
-                  : palette[g.seed % palette.length],
+                  : g.kind === "bus"
+                    ? busTone
+                    : g.kind === "tuk"
+                      ? tukTone
+                      : palette[g.seed % palette.length],
         );
         i++;
       }
-      fleet.cars.end();body.count = i;body.computeBoundingSphere();
+      fleet.cars.end();street.end();body.count = i;body.computeBoundingSphere();
       body.instanceMatrix.needsUpdate = true;
       if (body.instanceColor) body.instanceColor.needsUpdate = true;
     },

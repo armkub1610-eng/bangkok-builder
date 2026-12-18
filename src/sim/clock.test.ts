@@ -136,3 +136,13 @@ test("vehicles slow in a jam and fade in and out at the ends of a trip", () => {
   expect(fade(0.7, 12)).toBeGreaterThan(0);
   expect(fade(0.7, 12)).toBeLessThan(1);
 });
+
+test("the vehicle mix covers tuk-tuks and buses and sums to one", () => {
+  for (const f of [0.15, 0.5, 1]) {
+    const m = mix(f);
+    expect(Object.values(m).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+    expect(m.tuk).toBeGreaterThan(0);
+    expect(m.bus).toBeGreaterThan(0);
+  }
+  expect(mix(1).bus).toBeGreaterThan(mix(0.15).bus);
+});
