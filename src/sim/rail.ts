@@ -41,4 +41,50 @@ export function linked(s: City): Set<string> {
 }
 // Trains on the network: one per started 12 track tiles of each working line.
 export const trains = (s: City) =>
-  Math.min(99, Math.ceil(Object.values(s.cells).filter((c) => c.kind === "track").length / 12)) * Number(linked(s).size > 0);
+  Math.min(k.track.maxTrains, Math.ceil(Object.values(s.cells).filter((c) => c.kind === "track").length / k.track.perTrain)) * Number(linked(s).size > 0);
+// Routes the trains are drawn on. Each connected group of track and stations gives one route:
+// the longest shortest path between two of its tiles, so trains shuttle end to end. A group
+// runs trains only when it joins at least `track.min` stations.
+export function lines(s: City): { path: Point[]; trains: number }[] {
+  const rail = new Map<string, Point>();
+  for (const c of Object.values(s.cells))
+    if (c.kind === "track" || k.rail.kinds.includes(c.kind)) rail.set(key(c.x, c.z), [c.x, c.z]);
+  const side = ([x, z]: Point): Point[] => [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]],
+    // Breadth-first search; returns the tiles reached in order and each tile's parent.
+    sweep = (from: Point) => {
+      const parent = new Map<string, string | undefined>([[key(from[0], from[1]), undefined]]),
+        order: Point[] = [from];
+      for (let i = 0; i < order.length; i++)
+        for (const q of side(order[i])) {
+          const id = key(q[0], q[1]);
+          if (rail.has(id) && !parent.has(id)) {
+            parent.set(id, key(order[i][0], order[i][1]));
+            order.push(rail.get(id)!);
+          }
+        }
+      return { parent, order };
+    },
+    seen = new Set<string>(),
+    out: { path: Point[]; trains: number }[] = [];
+  for (const [id, start] of rail) {
+    if (seen.has(id)) continue;
+    const group = sweep(start).order;
+    for (const p of group) seen.add(key(p[0], p[1]));
+    const end = group[group.length - 1],
+      back = sweep(end),
+      path: Point[] = [];
+    let at: string | undefined = key(back.order[back.order.length - 1][0], back.order[back.order.length - 1][1]);
+    while (at) {
+      path.push(rail.get(at)!);
+      at = back.parent.get(at);
+    }
+    const kinds = group.map((p) => s.cells[key(p[0], p[1])].kind),
+      stations = kinds.filter((kind) => k.rail.kinds.includes(kind)).length,
+      track = kinds.filter((kind) => kind === "track").length;
+    out.push({
+      path,
+      trains: stations >= k.track.min && track > 0 && path.length > 1 ? Math.min(k.track.maxTrains, Math.ceil(track / k.track.perTrain)) : 0,
+    });
+  }
+  return out;
+}

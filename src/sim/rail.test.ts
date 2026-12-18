@@ -2,6 +2,7 @@ import { test, expect } from "vitest";
 import { create, key, valid, stats, type City, type Cell } from "./city";
 import { report, landFn } from "./services";
 import { visitors, festivals } from "./tourism";
+import { lines } from "./rail";
 import { tourism as k, cityRules as r } from "../config/balance";
 import { categories } from "../ui/menu";
 
@@ -64,4 +65,23 @@ test("track joins stations in a line; a gap breaks it; venue festivals need thei
   expect(keys(base(5))).not.toContain("boxfight");
   expect(keys(base(5, cell(cx + 8, cz - 7, "boxing")))).toContain("boxfight");
   expect(keys(base(5, cell(cx + 8, cz - 7, "ferry")))).toContain("islandfest");
+});
+
+test("trains get an end-to-end route only on a line that joins two stations", () => {
+  const row = (from: number, to: number, z: number) => Array.from({ length: to - from + 1 }, (_, i) => cell(cx + from + i, z, "track"));
+  // Station, 14 track tiles with a corner, station.
+  const joined = base(5, cell(cx + 3, cz + 3, "skystation"), ...row(4, 10, cz + 3), ...Array.from({ length: 7 }, (_, i) => cell(cx + 10, cz + 4 + i, "track")), cell(cx + 10, cz + 11, "skystation"));
+  const [line] = lines(joined);
+  expect(lines(joined)).toHaveLength(1);
+  expect(line.path).toHaveLength(16);
+  expect(line.trains).toBe(Math.ceil(14 / k.track.perTrain));
+  // Every step of the route moves to a neighbouring tile.
+  for (let i = 1; i < line.path.length; i++) expect(Math.abs(line.path[i][0] - line.path[i - 1][0]) + Math.abs(line.path[i][1] - line.path[i - 1][1])).toBe(1);
+  const ends = [line.path[0], line.path[15]].map((p) => joined.cells[key(p[0], p[1])].kind);
+  expect(ends).toEqual(["skystation", "skystation"]);
+  // Track with one station, and a second separate line, run no trains on the lone one.
+  const lone = base(5, cell(cx + 3, cz + 3, "skystation"), ...row(4, 8, cz + 3));
+  expect(lines(lone).map((l) => l.trains)).toEqual([0]);
+  expect(lines(put(joined, ...row(20, 24, cz + 20)))).toHaveLength(2);
+  expect(lines(base())).toEqual([]);
 });

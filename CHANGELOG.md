@@ -1,5 +1,12 @@
 # Changelog
 
+## Trains on the rail and boats on the river · 2026-12-18
+
+- Three-car trains now run on the elevated rail. Each connected line that joins at least two stations gets one train per 12 track tiles, shuttling end to end. Windows light up at night.
+- Long-tail boats with striped canopies and orange-striped express boats run the river in both directions, with wakes. 4, 9 or 14 boats by quality preset; battery saver halves them.
+- Both follow the visual clock, so they stop when the game is paused. Route finding is a pure function (`lines` in `src/sim/rail.ts`) with a test.
+- Not done: trains do not stop at stations, branch lines only run trains on their longest route, boats pass under bridges without slowing.
+
 ## Billboards and LED screens · 2026-12-18
 
 - One tower podium in three carries an LED screen and one tower in four a large billboard on its front or side wall. They are self-lit and glow at night.
