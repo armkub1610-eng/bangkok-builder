@@ -1,5 +1,11 @@
 # Changelog
 
+## Tower variety · 2026-12-18
+
+- Towers, hotels and offices no longer share one blue glass look. Each picks one of 7 facades from its position (blue, green, bronze, pale sky and charcoal glass, beige concrete grid, white residential), plus its own footprint, setbacks and crown (plant room, spire, stepped pyramid or helipad roof). Tower height now ranges from 12 to 27 storeys.
+- Glass and frame layers are tinted per instance, so the variety adds no draw calls.
+- Not done yet from the reference comparison: aerial haze, moving trains, river boats, stronger night windows and neon.
+
 ## Unique fictional shop names · 2026-12-18
 
 - Every independent shop now has its own name built from Thai prefix, middle and suffix words (over 110,000 combinations), stable per position so saves always show the same sign. Roughly one shop in nine is a franchise of one of two fictional convenience chains, and a chain keeps the same name in every branch.

@@ -13,6 +13,34 @@ type Box = (
   d: number,
   color: string,
 ) => void;
+// Tower facades: wall behind the glass, glass tint, frame tint, band colours between storeys,
+// glass height per storey (short = ribbon windows) and pier width on the front.
+type Facade = {
+  wall: string;
+  glass: string;
+  frame: string;
+  band: string[];
+  crown: string;
+  podium: string;
+  glassH: number;
+  pier: number;
+};
+const facades: Facade[] = [
+  // Blue curtain wall.
+  { wall: "#386079", glass: "#668ca0", frame: "#c6bda8", band: ["#73909b", "#394b60"], crown: "#8fa6b3", podium: "#d2d3cb", glassH: 0.268, pier: 0.012 },
+  // Green glass with concrete bands.
+  { wall: "#b9b7ad", glass: "#4f9079", frame: "#cfccc0", band: ["#c9c6ba", "#a8a49d"], crown: "#9aa69c", podium: "#c8c6bb", glassH: 0.17, pier: 0 },
+  // Dark bronze glass.
+  { wall: "#3a3531", glass: "#8a6f52", frame: "#3b3d40", band: ["#4a4038", "#2a2d31"], crown: "#b08a4e", podium: "#bdb5a6", glassH: 0.268, pier: 0.012 },
+  // Pale sky glass with a gold crown.
+  { wall: "#5d8fb5", glass: "#8fbbd9", frame: "#dfe6ea", band: ["#d8b65a", "#c9d6de"], crown: "#d8b65a", podium: "#dcd9cf", glassH: 0.285, pier: 0.008 },
+  // Beige concrete grid.
+  { wall: "#b89a74", glass: "#3f4b55", frame: "#c9ad85", band: ["#a98c68", "#c4a880"], crown: "#8f775a", podium: "#cdbb9d", glassH: 0.16, pier: 0.035 },
+  // White residential block.
+  { wall: "#e6e2d8", glass: "#4f6875", frame: "#f1eee6", band: ["#d5d0c4", "#e1d2b9"], crown: "#b9b3a6", podium: "#d9d5ca", glassH: 0.15, pier: 0.03 },
+  // Charcoal glass.
+  { wall: "#27343d", glass: "#3c5563", frame: "#5a656d", band: ["#394b60", "#1f2a31"], crown: "#6f7d87", podium: "#c4c6c2", glassH: 0.268, pier: 0.012 },
+];
 export function streets(scene: T.Scene) {
   const skin = surfaces(scene);
   const windows = new T.InstancedMesh(
@@ -241,43 +269,76 @@ export function streets(scene: T.Scene) {
         "conference",
       ].includes(k)
     ) {
-      const floors =
-        k === "tower" ? 15 + (n % 9) : k === "hostel" ? 3 : 6 + (n % 6);
-      cube(x, 0.36, z, 0.97, 0.7, 0.92, "#d2d3cb");
+      // Each tower picks a facade, footprint, setback and crown from its position, so a
+      // skyline mixes blue, green and bronze glass with concrete and white residential blocks.
+      const h = (Math.imul(c.x, 73856093) ^ Math.imul(c.z, 19349663)) >>> 0,
+        modest = k === "socialflat" || k === "hostel",
+        f = modest ? facades[4 + (h % 2)] : facades[h % facades.length],
+        floors =
+          k === "tower" ? 12 + (h % 16) : k === "hostel" ? 3 : 6 + (n % 6),
+        w0 = [0.8, 0.7, 0.86][(h >>> 3) % 3],
+        d0 = [0.72, 0.64, 0.76][(h >>> 5) % 3],
+        steps = modest ? 0 : (h >>> 7) % 3,
+        crown = modest ? 0 : (h >>> 9) % 4;
+      cube(x, 0.36, z, 0.97, 0.7, 0.92, f.podium);
       for (const j of [-1, 0, 1]) {
         cube(x + j * 0.294, 0.355, z + 0.465, 0.256, 0.48, 0.02, "#3b555c");
         cube(x + 0.485, 0.355, z + j * 0.29, 0.02, 0.48, 0.25, "#415b64");
       }
       cube(x, 0.61, z + 0.45, 0.98, 0.044, 0.22, "#948878");
       cube(x, 0.13, z + 0.471, 0.91, 0.055, 0.12, "#b7b4ac");
+      let w = w0,
+        d = d0;
       for (let i = 0; i < floors; i++) {
         const y = 0.83 + i * 0.32,
-          w = i > floors * 0.75 ? 0.62 : 0.8;
-        skin.floor(x, y, z, w);
-        cube(x, y, z, w, 0.31, 0.72, "#386079");
-        cube(
-          x,
-          y + 0.14,
-          z,
-          w + 0.035,
-          0.033,
-          0.765,
-          ["#73909b", "#e1d2b9", "#394b60", "#a8a49d"][n % 4],
-        );
+          part = i / floors,
+          shrink =
+            steps === 0
+              ? 1
+              : steps === 1
+                ? part > 0.75
+                  ? 0.78
+                  : 1
+                : part > 0.82
+                  ? 0.62
+                  : part > 0.55
+                    ? 0.82
+                    : 1;
+        w = w0 * shrink;
+        d = d0 * (steps === 2 ? shrink : 1);
+        skin.floor(x, y, z, w, d, f.glass, f.frame, f.glassH, f.pier);
+        cube(x, y, z, w, 0.31, d, f.wall);
+        cube(x, y + 0.14, z, w + 0.035, 0.033, d + 0.045, f.band[h % f.band.length]);
         for (let j = 0; j < 3; j++)
           if ((n * 3 + j * 13 + i * 7 + i * j) % 5 > 1) {
-            light(x + (j - 1) * 0.195, y, z + 0.381, 0.15, 0.17);
-            light(x + (j - 1) * 0.195, y, z - 0.372, 0.15, 0.17);
+            light(x + (j - 1) * w * 0.25, y, z + d / 2 + 0.021, 0.15, f.glassH * 0.63);
+            light(x + (j - 1) * w * 0.25, y, z - d / 2 - 0.012, 0.15, f.glassH * 0.63);
             if (windows.count < visual.windows)
               windows.setMatrixAt(
                 windows.count++,
                 m
-                  .makeScale(0.015, 0.17, 0.14)
-                  .setPosition(x + w / 2 + 0.01, y, z + (j - 1) * 0.19),
+                  .makeScale(0.015, f.glassH * 0.63, 0.14)
+                  .setPosition(x + w / 2 + 0.01, y, z + (j - 1) * d * 0.27),
               );
           }
       }
-      cube(x, 1 + floors * 0.32, z, 0.4, 0.38, 0.42, "#8b9aa5");
+      const top = 0.83 + floors * 0.32 - 0.16;
+      if (crown === 0) cube(x, top + 0.19, z, 0.4, 0.38, 0.42, "#8b9aa5");
+      else if (crown === 1) {
+        // Slender spire.
+        cube(x, top + 0.12, z, w * 0.6, 0.24, d * 0.6, f.wall);
+        cube(x, top + 0.42, z, w * 0.3, 0.36, d * 0.3, f.frame);
+        cube(x, top + 1, z, 0.035, 0.8, 0.035, "#d9dde0");
+      } else if (crown === 2)
+        // Stepped pyramid crown.
+        for (let j = 0; j < 4; j++)
+          cube(x, top + 0.07 + j * 0.14, z, w * (0.9 - j * 0.22), 0.14, d * (0.9 - j * 0.22), f.crown);
+      else {
+        // Flat roof with a parapet, plant room and helipad.
+        cube(x, top + 0.04, z, w + 0.04, 0.08, d + 0.05, f.frame);
+        cube(x - w * 0.22, top + 0.16, z - d * 0.2, w * 0.3, 0.16, d * 0.3, "#8b9aa5");
+        cube(x + w * 0.16, top + 0.095, z + d * 0.12, w * 0.4, 0.03, w * 0.4, "#e9ecee");
+      }
       return true;
     }
     if (

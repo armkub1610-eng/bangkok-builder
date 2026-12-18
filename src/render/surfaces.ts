@@ -30,7 +30,7 @@ export function surfaces(scene: T.Scene) {
   });
   const grass = layer({ map: texture("grass_path_2"), color: 0x95c979 });
   const glass = layer(
-    { color: 0x668ca0, roughness: 0.17, metalness: 0.66 },
+    { roughness: 0.17, metalness: 0.66 },
     visual.windows,
   );
   const ripple = new Uint8Array(128 * 128);
@@ -54,9 +54,13 @@ export function surfaces(scene: T.Scene) {
     bumpMap: ripples,
     bumpScale: 0.012,
   });
-  const frame = layer({ color: 0xc6bda8, roughness: 0.65 }, visual.windows);
+  const frame = layer({ roughness: 0.65 }, visual.windows);
   const all = [road, grass, glass, water, frame];
-  const m = new T.Matrix4();
+  const m = new T.Matrix4(),
+    colour = new T.Color();
+  // Glass and frames are tinted per instance so each tower can have its own facade.
+  const plainGlass = "#668ca0",
+    plainFrame = "#c6bda8";
   function put(
     mesh: typeof road,
     x: number,
@@ -65,9 +69,11 @@ export function surfaces(scene: T.Scene) {
     w: number,
     h: number,
     d: number,
+    tint?: string,
   ) {
-    if (mesh.count < mesh.instanceMatrix.count)
-      mesh.setMatrixAt(mesh.count++, m.makeScale(w, h, d).setPosition(x, y, z));
+    if (mesh.count >= mesh.instanceMatrix.count) return;
+    if (tint) mesh.setColorAt(mesh.count, colour.set(tint));
+    mesh.setMatrixAt(mesh.count++, m.makeScale(w, h, d).setPosition(x, y, z));
   }
   return {
     clear() {
@@ -76,6 +82,7 @@ export function surfaces(scene: T.Scene) {
     flush() {
       for (const o of all) {
         o.instanceMatrix.needsUpdate = true;
+        if (o.instanceColor) o.instanceColor.needsUpdate = true;
         o.computeBoundingSphere();
       }
     },
@@ -85,18 +92,32 @@ export function surfaces(scene: T.Scene) {
     garden(x: number, z: number, pond: boolean) {
       put(pond ? water : grass, x, 0.201, z, 1, 0.009, 1);
     },
-    floor(x: number, y: number, z: number, w: number) {
-      put(glass, x, y, z, w + 0.006, 0.268, 0.728);
-      for (let j = -2; j <= 2; j++)
-        put(frame, x + (j * w) / 5, y, z + 0.369, 0.012, 0.272, 0.016);
+    // One storey of a tower. `glassH` below the storey height leaves a band of the wall showing
+    // (ribbon windows); `pier` is the width of the vertical members on the front, 0 for none.
+    floor(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      d: number,
+      glassTint = plainGlass,
+      frameTint = plainFrame,
+      glassH = 0.268,
+      pier = 0.012,
+    ) {
+      put(glass, x, y, z, w + 0.006, glassH, d + 0.008, glassTint);
+      if (pier)
+        for (let j = -2; j <= 2; j++)
+          for (const side of [-1, 1])
+            put(frame, x + (j * w) / 5, y, z + side * (d / 2 + 0.009), pier, 0.3, 0.016, frameTint);
       for (let j = -1; j <= 1; j++)
-        put(frame, x, y, z + j * 0.19, w + 0.022, 0.27, 0.012);
+        put(frame, x, y, z + j * d * 0.27, w + 0.022, pier > 0.02 ? 0.3 : 0.27, Math.max(0.012, pier), frameTint);
     },
     storefront(x: number, z: number) {
-      put(glass, x, 0.32, z + 0.419, 0.83, 0.37, 0.015);
+      put(glass, x, 0.32, z + 0.419, 0.83, 0.37, 0.015, plainGlass);
       for (let i = -2; i <= 2; i++)
-        put(frame, x + i * 0.2, 0.325, z + 0.438, 0.018, 0.37, 0.02);
-      put(frame, x, 0.52, z + 0.43, 0.9, 0.035, 0.055);
+        put(frame, x + i * 0.2, 0.325, z + 0.438, 0.018, 0.37, 0.02, plainFrame);
+      put(frame, x, 0.52, z + 0.43, 0.9, 0.035, 0.055, plainFrame);
     },
   };
 }
