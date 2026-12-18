@@ -5,6 +5,7 @@ import {
   traffic,
   finance,
   insight,
+  progress,
 } from "../config/balance";
 import { services as b } from "../config/balance";
 import {
@@ -17,6 +18,7 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
+import { promote, popularity, sample, trim, validProgress, type Sample, type Election } from "./progress";
 import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
 import {
   budgetDelta,
@@ -86,6 +88,11 @@ export function create(start = 0, mode = 1, guide = true) {
     hotel: undefined as number | undefined,
     vhour: undefined as number | undefined,
     livable: undefined as number | undefined,
+    tourists: undefined as number | undefined,
+    popularity: undefined as number | undefined,
+    history: undefined as Sample[] | undefined,
+    polls: undefined as number[] | undefined,
+    elections: undefined as Election[] | undefined,
     news: undefined as News[] | undefined,
     weekPeople: undefined as number | undefined,
   };
@@ -464,6 +471,22 @@ export function step(s: City, hours: number): City {
       next.cash += insight.reward;
       next.news = keep(next.news, [{ day: dayNo, paper: 0, text: "เมืองน่าอยู่! ได้รับรางวัล Livable City ฿" + insight.reward.toLocaleString("th-TH") }]);
     }
+    if (dayNo % progress.history.every === 0)
+      next.history = trim(s.history, sample(dayNo, next, after, balance.index), progress.history.keep);
+    // Quarterly poll; an election every 4 years: a win pays a prize, a loss resets budgets.
+    if (dayNo % Math.floor(r.days / 4) === 0) {
+      const pop = popularity(after.mood, balance.index);
+      next.popularity = pop;
+      next.polls = trim(s.polls, pop, progress.poll.keep);
+    }
+    if (dayNo > 0 && dayNo % (progress.poll.electionYears * r.days) === 0) {
+      const pop = popularity(after.mood, balance.index),
+        won = pop >= progress.poll.win;
+      next.elections = trim(s.elections, { day: dayNo, won, popularity: pop } as Election, 50);
+      if (won && s.mode !== r.free) next.cash += progress.poll.prize;
+      if (!won) next.budget = undefined;
+      next.news = keep(next.news, [{ day: dayNo, paper: 1, text: won ? "ผลเลือกตั้ง: ผู้ว่าฯ ได้ไปต่อ คะแนนนิยม " + pop + "%" : "ผลเลือกตั้ง: ผู้ว่าฯ คะแนนนิยม " + pop + "% งบประมาณถูกสภารีเซ็ตเป็น 100%" }]);
+    }
     if (dayNo % insight.newsEvery === 0) {
       next.news = keep(next.news, weeklyNews(next, dayNo, outcome, after, s.weekPeople ?? after.people));
       next.weekPeople = after.people;
@@ -509,7 +532,10 @@ export function step(s: City, hours: number): City {
       next.loans++;
     }
   }
-  return next;
+  const promoted = promote(next, outcome, after);
+  if (promoted.level !== next.level)
+    promoted.news = keep(promoted.news, [{ day: Math.floor(next.hour / time.day), paper: 0, text: "เมืองเลื่อนเป็นระดับ" + progress.names[promoted.level - 1] }]);
+  return promoted;
 }
 export function valid(s: City) {
   if (
@@ -528,13 +554,14 @@ export function valid(s: City) {
   if (
     !validEconomy(s) ||
     !validInsight(s) ||
+    !validProgress(s) ||
     (s.vhour !== undefined &&
       !(Number.isFinite(s.vhour) && s.vhour >= 0 && s.vhour <= 1e9)) ||
     ![s.hour, s.cash, s.debt, s.lastLand, s.loans].every(
       (n) => Number.isFinite(n) && n >= 0,
     ) ||
     !validCivic(s.civic) ||
-    ![1, 2, 3].includes(s.level) ||
+    !(Number.isInteger(s.level) && s.level >= 1 && s.level <= progress.maxLevel) ||
     ![s.water, s.guide, s.fixed].every((b) => typeof b === "boolean")
   )
     return false;
