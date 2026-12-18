@@ -51,6 +51,72 @@ A zoned empty lot shows only "ที่ว่างรอสร้าง · ร�
 
 To do: make `src/sim/inspect.ts` (`inspect`) and `src/ui/info.ts` return the specific reason for an empty zoned lot (no road, no power, no water, demand 0 because jobs are short so build shops, demand 0 because tax is high) in Thai from `src/i18n/th.ts` (`buildingText`), with one suggested action. Add a Vitest test per reason. The same panel is the best place for the hint, because the player taps the lot to ask "why not".
 
+## Phase 8 toolkit: what to install and download
+
+The gap between `docs/*.webp` and the game today is mostly assets and lighting, not code structure. Today every building is an untextured procedural box with flat colour, no shadows, no environment light and no post-processing. Close the gap in this order; each step is visible on its own.
+
+### 1. Rendering add-ons (npm, all MIT)
+
+| Package or module | Use |
+| --- | --- |
+| `three/addons` (already installed): `GLTFLoader`, `DRACOLoader`, `KTX2Loader`, `MeshoptDecoder` | Load compressed CC0 models and textures |
+| `three/addons`: `HDRLoader` (was `RGBELoader`) + `PMREMGenerator` | HDRI sky as light and reflections on glass towers and wet roads |
+| `three/addons`: `Sky`, `Water`, `CSM` (cascaded shadows), `LUTPass` + `LUTCubeLoader`, `DecalGeometry`, `LOD` | Sun and sky by `timeOfDay`, river and sea, shadows over a big map, Bangkok colour grade, road markings, far detail |
+| `postprocessing` (pmndrs) | Bloom for neon and window lights, SMAA, tone mapping (AgX or ACES), vignette. Faster than the built-in EffectComposer on phones |
+| `n8ao` | Ambient occlusion on the high preset only |
+| `three-mesh-bvh` | Fast raycasting for picking when there are many instanced meshes |
+| `stats-gl`, `lil-gui` (dev only) | FPS and GPU time, live tuning of light and fog values before they go into `balance.ts` |
+| `vite-plugin-pwa` (Workbox) | Manifest, service worker, offline play, install prompt |
+| `howler` or plain Web Audio (`THREE.AudioListener`, `PositionalAudio`) | Ambient sound by zoom level, rain, traffic, boats |
+
+Thai text on signs: draw it on a `CanvasTexture` with Noto Sans Thai (already bundled) so vowels and tone marks stack correctly. If an SDF text library is used instead, check Thai marks visually before adopting it.
+
+### 2. Asset tools (command line)
+
+- `@gltf-transform/cli`: compress every model (`meshopt` or `draco`), resize textures, convert to KTX2. Target under about 30 MB total download for the medium preset; GitHub Pages also limits single files to 100 MB.
+- KTX-Software (`toktx`): KTX2 / Basis texture compression, used by gltf-transform.
+- Blender 4.x headless (`blender -b -P script.py`): build the Bangkok-only models that no CC0 pack has, from Python scripts, and export glTF. Keep the scripts in `scripts/models/` so they can be rebuilt.
+
+### 3. CC0 asset sources (credit every file in CREDITS.md)
+
+| Source | Take from it |
+| --- | --- |
+| Kenney (kenney.nl, all CC0) | City Kit Commercial, Suburban, Roads and Industrial; Car Kit; Nature Kit; Watercraft Kit; audio packs |
+| KayKit (Kay Lousberg, CC0) | City builder pieces, props |
+| Quaternius (CC0) | Tropical trees (coconut, palm), people, vehicles |
+| Poly Haven (CC0) | HDRIs (clear midday, golden hour, dusk, overcast for rain), concrete, asphalt, glass, metal sheet textures, a few street props |
+| ambientCG (CC0) | PBR textures: wet asphalt, cracked concrete, tiles, corrugated roofs, painted walls |
+| Poly Pizza, OpenGameArt | Only items marked CC0. Skip CC-BY, Mixamo and anything without a clear licence |
+| Freesound | Only CC0 sounds: Bangkok traffic, horns, tuk-tuk engine, rain on roofs, river boats, market crowd |
+
+### 4. Bangkok details no pack has (build them, procedural or Blender script)
+
+Tuk-tuk, red-cream city bus, yellow-green and pink taxis, motorbike taxis with vests, long-tail boat and river express boat, shophouse rows (ตึกแถว) with roller shutters and signs, spirit house (ศาลพระภูมิ), temple roof with chofa (echo the shape, do not copy a real temple), Chinatown-style gate (fictional), elevated rail viaduct with curved station roof, tangled overhead cables on concrete poles, red-white kerbs, Thai flags on lamp posts, street-food carts with umbrellas, convenience store front with a fictional brand.
+
+Signs and shop fronts can be painted texture atlases. Images made with an AI image tool are fine as textures if every name and logo on them is fictional; the reference shows a real chain store and must not be copied.
+
+### 5. Look recipe that matches the references
+
+- Tone mapping AgX or ACES, sRGB output, HDRI environment for reflections.
+- Sun direction and colour from `timeOfDay()`; warm orange-pink sunset (reference 5), hazy bright midday (reference 1).
+- `FogExp2` coloured by PM2.5: grey-yellow on haze days, light blue on clean days.
+- Night: emissive window textures with random lit rooms, neon signs with bloom, warm street lamps, store fronts glowing (reference 6).
+- Rain: instanced streaks, darker and less rough roads with reflections, puddle ripples. Flood events: a water plane at street level.
+- Glass towers: high metalness, low roughness, the HDRI does the rest (references 2 and 4).
+- Colour grade with a `.cube` LUT for the warm tropical haze.
+- Camera: offer a lower drone angle and street-level photo mode; most references are shot from 20-60 m, not straight down.
+- Hide tree crowns or fade them when they come between the camera and the target (the current palm leaves can cover the whole screen).
+
+### 6. Check and measure
+
+- Put a reference image and a game screenshot of the same scene side by side in each PR.
+- Measure FPS on a real Android phone with Chrome remote debugging (`chrome://inspect`) and on an iPhone with Safari Web Inspector. Say in the PR if a device was not available.
+- Spector.js for draw calls; Lighthouse for the PWA score.
+
+### Access note for Codex
+
+If the Codex environment has internet access turned off, npm installs and asset downloads fail. Either turn on internet access for the environment, or have the owner download the asset packs and commit them under `public/models`, `public/textures`, `public/hdri`, `public/audio` before the task starts.
+
 ## Hard rules (from AGENTS.md)
 
 - All UI text Thai (Noto Sans Thai), strings only in `src/i18n/th.ts`; currency THB.
