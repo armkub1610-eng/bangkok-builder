@@ -9,7 +9,7 @@ export const weights=[15,15,15,15,10,10,10,10]
 export const cityRules={
  starts:[[-12,9,12],[96,0,14],[-48,76,21]], roadHalf:9, zoom:25,
  funds:[100000000,50000000,20000000,0],hardDebt:10000000,free:3,
- prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
+ prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
  delay:7.5,capacity:[0,4,5,8],radius:6,footfall:20,undo:10,
  wage:400,sales:8000,roadAnnual:.01,policeMonthly:60000,clinicMonthly:100000,
  year:2026,days:365,month:30,april:3,homeValue:1500000,shopValue:3000000,
@@ -26,7 +26,7 @@ export const services={
  ranges:{police:8,fire:10,clinic:10,school:15,park:5,bin:8},
  minutes:{soi:1.5,road:1,main:.65,avenue:.65,boulevard:.5,expressway:.3},
  monthly:{depot:500000,fire:70000,hospital:2000000,station:600000,brigade:500000,school:100000,secondary:250000,park:20000},
- locks:{rowhouse:2,socialflat:2,hostel:2,hotel:3,luxury:4,temple:2,floating:2,tower:5,parking:3,pier:2,busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
+ locks:{rowhouse:2,socialflat:2,youth:2,justicehub:2,court:3,crimecourt:5,probation:3,prison:4,jobcenter:4,hostel:2,hotel:3,luxury:4,temple:2,floating:2,tower:5,parking:3,pier:2,busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
  overlays:['walk','lamp','cctv','buried','pipe'],drain:{pipe:1,pump:15,pond:10,levee:5,tunnel:40},
  base:60,maximum:100,storm:80,repair:15000,relief:72,leakYears:30,fill:50000,
  threshold:10000,coverage:70,reward:50000000,flatSize:120,rangeLarge:24,rangeSecondary:40,
@@ -89,6 +89,23 @@ export const tourism={rooms:{hostel:40,hotel:200,luxury:400} as Record<string,nu
   {key:'loy',month:10,day:15,revenue:50000000,need:{bin:6,police:70,clinic:60,bus:2}},
   {key:'newyear',month:11,day:31,revenue:80000000,need:{bin:8,police:80,clinic:70,bus:3}}] as {key:string,month:number,day:number,revenue:number,need:Record<string,number>}[],
  alerts:[60,30],lowReadiness:.5,moodHit:3};
+// Safety and justice: crime from conditions, then police, court, probation, prison, release.
+export const safety={base:10,dark:6,noSchool:5,noPolice:6,burden:5,cctvCut:.15,cctvMax:.45,youthCut:.2,youthMax:.4,youthRange:15,
+ arrestBase:.25,arrestCover:.45,arrestCctv:.15,smallShare:.8,mediation:.3,mediationMax:.6,
+ court:10,crimecourt:20,probation:100,prisonCap:2000,release:180,reoffendBase:.4,reoffendCrowd:.2,reoffendJob:.15,reoffendEcho:.1,
+ backlogPenalty:.1,backlogMax:15,crowdPenalty:5,month:30};
+// Random events and disasters: small ones about every 2 weeks, big ones once or twice a year.
+export const events={smallEvery:14,bigPerYear:2,
+ kinds:{
+  flood:{months:[6,7,8,9],big:true,hours:48,prep:5000000,emergency:true},
+  haze:{months:[11,0,1,2],big:true,hours:240,prep:3000000,penalty:15},
+  heat:{months:[3,4],big:true,hours:72,prep:8000000,emergency:true},
+  fire:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:1,prep:2000000,emergency:true},
+  sinkhole:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:1,prep:1000000,cost:2000000},
+  pipe:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:false,hours:1,prep:1000000,cost:800000},
+  slowdown:{months:[0,1,2,3,4,5,6,7,8,9,10,11],big:true,hours:720,prep:4000000,cut:.2}
+ } as Record<string,{months:number[],big:boolean,hours:number,prep:number,emergency?:boolean,penalty?:number,cost?:number,cut?:number}>,
+ prepCut:.5,keep:20};
 export const finance={
  rentals:{
   market:{units:40,rent:3000,people:2000,radius:10},
