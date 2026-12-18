@@ -48,7 +48,7 @@ export function trafficView(scene: T.Scene) {
     Math.max(...k.vehicles.caps) + 16,
   );
   tint.count = body.count = 0;
-  tint.frustumCulled = body.frustumCulled = false;
+  tint.frustumCulled = body.frustumCulled = true;
   tint.renderOrder = 2;
   scene.add(tint, body);
   const m = new T.Matrix4(),
@@ -85,7 +85,7 @@ export function trafficView(scene: T.Scene) {
         tint.setColorAt(tint.count++, c.set(colorOf(x.ratio)));
       }
     }
-    tint.instanceMatrix.needsUpdate = true;
+    tint.computeBoundingSphere();tint.instanceMatrix.needsUpdate = true;
     if (tint.instanceColor) tint.instanceColor.needsUpdate = true;
   }
   function spawn(vhour: number, progress: boolean, factor: number) {
@@ -137,7 +137,7 @@ export function trafficView(scene: T.Scene) {
       const flex = !!city?.policies?.includes("flex"),
         factor = profile(vhour, flex),
         want = target(persons, factor, limit(quality, saver));
-      if (total > 0) {
+      agents.length=Math.min(agents.length,limit(quality,saver));if (total > 0) {
         if (!seeded) {
           seeded = true;
           while (agents.length < want) spawn(vhour, true, factor);
@@ -188,7 +188,7 @@ export function trafficView(scene: T.Scene) {
         );
         i++;
       }
-      fleet.cars.end();body.count = i;
+      fleet.cars.end();body.count = i;body.computeBoundingSphere();
       body.instanceMatrix.needsUpdate = true;
       if (body.instanceColor) body.instanceColor.needsUpdate = true;
     },

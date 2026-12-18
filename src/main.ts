@@ -53,12 +53,13 @@ function start(city: import("./sim/city").City) {
   });
   let hour = time.start,
     quality = 1,
-    prev = 0;
+    prev = 0,frames=0,measuredAt=0;
 
   function resize(q: number) {
     quality = q;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
+    const shadowSize=q===2?v.shadow*2:v.shadow;if(sun.shadow.mapSize.x!==shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.setScalar(shadowSize)}
     renderer.setPixelRatio(Math.min(devicePixelRatio, view.ratios[q]));
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   }
@@ -81,6 +82,12 @@ function start(city: import("./sim/city").City) {
     const dt = now - prev;
     if (ui.saving() && dt < time.second / view.batteryFps - 1) return;
     prev = now;
+ frames++
+ if(now-measuredAt>=time.second){
+ const fps=document.getElementById('fps')
+ if(fps)fps.textContent=Math.round(frames*time.second/(now-measuredAt))+' '+th.fps
+ frames=0;measuredAt=now
+ }
     hour = ui.update();
     const target=controls.update(Math.min(dt,100));hour=timeOfDay({hour,vhour:hour});
     const phase = (hour / time.day) * Math.PI * 2,
@@ -91,14 +98,14 @@ function start(city: import("./sim/city").City) {
       .copy(night)
       .lerp(day, light)
       .lerp(sunset, warm * 0.84);
- ui.detail(light,camera.position.distanceTo(target)<v.detail);ui.weather.frame(target,hour,light,ui.saving()?0:quality)
+ ui.detail(light,quality>0&&camera.position.distanceTo(target)<v.detail);ui.weather.frame(target,hour,light,ui.saving()?0:quality)
  const haze=ui.weather.haze,rain=ui.weather.wet
  fog.density=haze?.015:rain?.009:.0028
  if(haze||rain)sky.lerp(new T.Color(haze?'#c6aa8b':'#7d92a6'),.55)
  sun.target.position.copy(target)
  sun.castShadow=!ui.saving()&&quality>0&&light>.1&&!rain;
     fog.color.copy(sky);
-    ambient.intensity = 1.1 + light * 0.85;
+    ambient.intensity = 1.25 + light * 0.85;
     ambient.color.copy(night).lerp(day, 0.38 + 0.62 * light);
     sun.intensity = 0.3 + light * 1.65;
     sun.position.set(Math.sin(phase),Math.max(.16,alt),-.42).normalize().multiplyScalar(85).add(target);if(rain)sun.intensity*=.32;

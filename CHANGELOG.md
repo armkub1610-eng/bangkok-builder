@@ -1,5 +1,9 @@
 # Changelog
 
+## Persist quality presets and reduce battery load · 2026-12-18
+
+- Scale shadow maps and pixel density, cull traffic and overlays, cap agents immediately and expose measured frame rate in settings.
+
 ## Instance CC0 vehicles, palms and pedestrians · 2026-12-18
 
 - Use Kenney models near the camera with procedural fallback, far vehicle dots and bundled CC0 notices.

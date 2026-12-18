@@ -40,6 +40,7 @@ export function streets(scene:T.Scene){
  for(let j=0;j<4;j++)cube(x+.08+j*.12,.67,z+.7,.12,.045,.42,j%2?'#fcc941':'#15915e')
  }
  }
+ if(k==='home'&&c.tier===1)for(const side of [-1,1])light(x+side*.2,.42,z+.324,.12,.12)
  if(k==='home'&&c.tier===2)light(x-.2,.86,z+.364,.18,.17)
  if(k==='flat'&&c.tier)for(let i=0;i<5;i++)light(x+.5,.4+i*.6,z+1.37,1.3,.17)
  if(k==='temple'||k==='justicehub'||k==='school'||k==='clinic'){

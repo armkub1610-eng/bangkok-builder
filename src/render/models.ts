@@ -40,10 +40,10 @@ export function modelFleet(scene:T.Scene){
  const x=c.x+.5,z=c.z+.5
  if(camera.position.distanceTo(point.set(x,0,z))>v.detail)continue
  if(c.kind==='main'){
- if(c.x%4===0)trees.put(x,0,z-.48,c.x)
+ if(c.x%6===0)trees.put(x,0,z-.48,c.x)
  people.put(x+.34*Math.sin(h*42+c.x),.13,z+.39,Math.sign(Math.cos(h*42+c.x))*Math.PI/2)
  }else{
- trees.put(x-.4,.1,z-.4,c.z)
+ if(c.kind!=="shop")trees.put(x-.4,.1,z-.4,c.z)
  people.put(x+.3,.12,z+.48,c.x)
  }
  }
