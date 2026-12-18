@@ -1,14 +1,39 @@
 import * as T from "three";
 import { traffic as k, time } from "../config/balance";
-import type { City } from "../sim/city";
-import { evaluate, colorOf, type Plan, type Cong } from "../sim/traffic";
+import type { City, Point } from "../sim/city";
+import { evaluate, colorOf, profile, type Plan } from "../sim/traffic";
+import {
+  advance,
+  fade,
+  homebound,
+  limit,
+  mix,
+  pick,
+  target,
+  type Kind,
+} from "../sim/vehicles";
 
-// Congestion tint on each loaded road tile plus small moving cars. Density follows the
-// hourly flow and speed follows congestion. At night jammed cars show red tail lights.
-const palette = ["#f4f1e8", "#4a5560", "#c9dd2f", "#d94a8c", "#2f6fb5", "#a33a2a"].map(
+// Congestion tint on loaded road tiles plus animated vehicles. Every vehicle drives one real
+// trip from the plan (home to shop or back), moves with the visual clock, slows in jams and is
+// removed only when it arrives. New ones are spawned to match the demand curve and the cap of
+// the quality preset, and far vehicles are drawn as dots to keep phones above 30 FPS.
+const palette = ["#f4f1e8", "#4a5560", "#a33a2a", "#2f6fb5", "#8a8f96", "#e8e2cf"].map(
   (c) => new T.Color(c),
 );
-const tail = new T.Color("#ff2a1f");
+const taxis = ["#c9dd2f", "#e6458e"].map((c) => new T.Color(c));
+const bike = new T.Color("#2b2f36"),
+  truck = new T.Color("#f6f6f2"),
+  tail = new T.Color("#ff2a1f");
+const dims: Record<Kind, [number, number, number]> = {
+  car: [0.22, 0.13, 0.42],
+  moto: [0.1, 0.13, 0.26],
+  taxi: [0.22, 0.14, 0.42],
+  truck: [0.3, 0.3, 0.72],
+};
+type Agent = { path: Point[]; p: number; kind: Kind; seed: number };
+const num = (x: number, z: number) => ((x + 512) << 10) | (z + 512);
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
 export function trafficView(scene: T.Scene) {
   const box = new T.BoxGeometry();
   const tint = new T.InstancedMesh(
@@ -16,48 +41,66 @@ export function trafficView(scene: T.Scene) {
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }),
     6000,
   );
-  const cars = new T.InstancedMesh(box, new T.MeshLambertMaterial(), 2600);
-  tint.count = cars.count = 0;
-  tint.frustumCulled = cars.frustumCulled = false;
+  const body = new T.InstancedMesh(
+    box,
+    new T.MeshLambertMaterial(),
+    Math.max(...k.vehicles.caps) + 16,
+  );
+  tint.count = body.count = 0;
+  tint.frustumCulled = body.frustumCulled = false;
   tint.renderOrder = 2;
-  scene.add(tint, cars);
+  scene.add(tint, body);
   const m = new T.Matrix4(),
-    c = new T.Color();
+    c = new T.Color(),
+    pos = new T.Vector3(),
+    quat = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0),
+    size = new T.Vector3();
   let city: City | undefined,
     plan: Plan | undefined,
     storm = false,
     bucket = NaN,
-    jam = new Map<string, Cong>(),
-    lanes: { x: number; z: number; axis: number; n: number; ratio: number; seed: number }[] = [],
-    clock = 0,
-    quiet = false;
-  function rebuild(hour: number) {
+    agents: Agent[] = [],
+    weights: number[] = [],
+    total = 0,
+    persons = 0,
+    seeded = false,
+    quality = 1,
+    saver = false,
+    last: number | undefined,
+    jam = new Map<number, number>();
+  function rebuild(vhour: number) {
     if (!city || !plan) return;
-    jam = evaluate(city, plan.loads, hour, storm);
+    const cong = evaluate(city, plan.loads, vhour, storm);
+    jam = new Map();
     tint.count = 0;
-    lanes = [];
-    for (const [id, cong] of jam) {
-      if (cong.ratio >= 0.3 && tint.count < tint.instanceMatrix.count) {
+    for (const x of cong.values()) {
+      jam.set(num(x.x, x.z), x.ratio);
+      if (x.ratio >= 0.3 && tint.count < tint.instanceMatrix.count) {
         tint.setMatrixAt(
           tint.count,
-          m.makeScale(1, 0.014, 1).setPosition(cong.x + 0.5, 0.114, cong.z + 0.5),
+          m.makeScale(1, 0.014, 1).setPosition(x.x + 0.5, 0.114, x.z + 0.5),
         );
-        tint.setColorAt(tint.count++, c.set(colorOf(cong.ratio)));
+        tint.setColorAt(tint.count++, c.set(colorOf(x.ratio)));
       }
-      const [lx, lz] = plan.loads.get(id)!,
-        n = cong.flow < 10 ? 0 : Math.min(k.carsPerCell, 1 + Math.floor(cong.flow / k.carsFlow));
-      if (n)
-        lanes.push({
-          x: cong.x,
-          z: cong.z,
-          axis: lx >= lz ? 0 : 1,
-          n,
-          ratio: cong.ratio,
-          seed: Math.abs((cong.x * 73856093) ^ (cong.z * 19349663)),
-        });
     }
     tint.instanceMatrix.needsUpdate = true;
     if (tint.instanceColor) tint.instanceColor.needsUpdate = true;
+  }
+  function spawn(vhour: number, progress: boolean, factor: number) {
+    if (!plan || total <= 0) return;
+    let at = Math.random() * total,
+      i = 0;
+    while (i < weights.length - 1 && (at -= weights[i]) >= 0) i++;
+    let path = plan.trips[i].path;
+    if (Math.random() < homebound(vhour)) path = [...path].reverse();
+    const kind = pick(mix(factor), Math.random());
+    agents.push({
+      path,
+      p: progress ? Math.random() * (path.length - 1) : 0,
+      kind,
+      seed: (Math.random() * 1e6) | 0,
+    });
   }
   return {
     set(s: City, p: Plan, rain: boolean) {
@@ -65,52 +108,86 @@ export function trafficView(scene: T.Scene) {
       plan = p;
       storm = rain;
       bucket = NaN;
+      weights = p.trips.map((t) => (t.path.length > 1 ? t.persons : 0));
+      total = weights.reduce((a, b) => a + b, 0);
+      persons = p.persons / k.tripsPerPerson;
+      if (!agents.length) seeded = false;
     },
     visible(on: boolean) {
-      tint.visible = cars.visible = on;
+      tint.visible = body.visible = on;
     },
-    // Fewer cars in battery-saver mode keeps phones at 30 FPS.
+    // Battery saver halves the vehicle cap.
     saver(on: boolean) {
-      quiet = on;
-      bucket = NaN;
+      saver = on;
     },
-    frame(hour: number, dt: number) {
-      const b = Math.floor((hour % time.day) * 4);
+    quality(q: number) {
+      quality = q;
+    },
+    // The visual clock (hours) decides demand and moves the vehicles; paused means no movement.
+    frame(vhour: number, _dt: number, camera: T.Camera) {
+      const dv = last === undefined ? 0 : clamp(vhour - last, 0, 0.5);
+      last = vhour;
+      const b = Math.floor((vhour % time.day) * 4);
       if (b !== bucket) {
         bucket = b;
-        rebuild(hour);
+        rebuild(vhour);
       }
-      clock += dt / 1000;
-      const h = hour % time.day,
+      const flex = !!city?.policies?.includes("flex"),
+        factor = profile(vhour, flex),
+        want = target(persons, factor, limit(quality, saver));
+      if (total > 0) {
+        if (!seeded) {
+          seeded = true;
+          while (agents.length < want) spawn(vhour, true, factor);
+        }
+        for (let n = 0; n < 6 && agents.length < want; n++) spawn(vhour, false, factor);
+      }
+      const h = vhour % time.day,
         night = h < 6 || h >= 18.5;
       let i = 0;
-      for (const l of lanes) {
-        const speed = 0.9 / (1 + Math.pow(Math.min(l.ratio, 3), 3) * 4),
-          count = quiet ? Math.max(1, l.n >> 1) : l.n;
-        for (let j = 0; j < count && i < cars.instanceMatrix.count; j++, i++) {
-          const dir = j % 2 ? -1 : 1,
-            phase = (((l.seed % 7) / 7 + j / count + dir * clock * speed) % 1 + 1) % 1,
-            along = phase - 0.5,
-            lane = dir * 0.2;
-          cars.setMatrixAt(
-            i,
-            m
-              .makeScale(l.axis ? 0.2 : 0.38, 0.13, l.axis ? 0.38 : 0.2)
-              .setPosition(
-                l.x + 0.5 + (l.axis ? lane : along),
-                0.19,
-                l.z + 0.5 + (l.axis ? along : lane),
-              ),
-          );
-          cars.setColorAt(
-            i,
-            night && l.ratio > 0.8 ? tail : palette[(l.seed + j) % palette.length],
-          );
+      for (let a = agents.length - 1; a >= 0; a--) {
+        const g = agents[a],
+          cell = g.path[Math.min(g.path.length - 1, Math.floor(g.p))];
+        g.p = advance(g.p, dv, g.kind, jam.get(num(cell[0], cell[1])) ?? 0);
+        if (g.p >= g.path.length - 1) {
+          agents[a] = agents[agents.length - 1];
+          agents.pop();
         }
       }
-      cars.count = i;
-      cars.instanceMatrix.needsUpdate = true;
-      if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
+      for (const g of agents) {
+        if (i >= body.instanceMatrix.count) break;
+        const at = Math.min(g.path.length - 2, Math.floor(g.p)),
+          f = g.p - at,
+          [ax, az] = g.path[at],
+          [bx, bz] = g.path[at + 1],
+          dx = bx - ax,
+          dz = bz - az;
+        pos.set(ax + 0.5 + dx * f - dz * 0.18, 0, az + 0.5 + dz * f + dx * 0.18);
+        const [w, hgt, len] = dims[g.kind],
+          far = camera.position.distanceTo(pos) > k.vehicles.dotDistance,
+          grow = fade(g.p, g.path.length);
+        size.set(far ? 0.3 : w, far ? 0.3 : hgt, far ? 0.3 : len).multiplyScalar(grow);
+        pos.y = size.y / 2 + 0.1;
+        quat.setFromAxisAngle(up, Math.atan2(dx, dz));
+        body.setMatrixAt(i, m.compose(pos, quat, size));
+        const ratio = jam.get(num(g.path[at][0], g.path[at][1])) ?? 0;
+        body.setColorAt(
+          i,
+          night && ratio > 0.8
+            ? tail
+            : g.kind === "taxi"
+              ? taxis[g.seed % taxis.length]
+              : g.kind === "moto"
+                ? bike
+                : g.kind === "truck"
+                  ? truck
+                  : palette[g.seed % palette.length],
+        );
+        i++;
+      }
+      body.count = i;
+      body.instanceMatrix.needsUpdate = true;
+      if (body.instanceColor) body.instanceColor.needsUpdate = true;
     },
   };
 }
