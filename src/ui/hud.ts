@@ -2,6 +2,8 @@ import { civicPanel } from "./civic";
 import { civicText as ct, trafficText as tt } from "../i18n/th";
 import { trafficPanel } from "./traffic";
 import { financePanel } from "./finance";
+import { insightPanel } from "./insight";
+import { insightText as it } from "../i18n/th";
 import { infoHtml, legendHtml, nameOf } from "./info";
 import { categories, levelOf, locked } from "./menu";
 import { menuText as mt } from "../i18n/th";
@@ -112,7 +114,7 @@ export function hud(
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
  <section hidden id="panel"></section><section hidden id="drawer"></section><div id="toast" hidden></div><div id="tip" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${button("finance", ft.title)}${button("legend", bt.legend)}${categories.map((c) => button("cat-" + c.id, "🏗 " + mt[c.id as keyof typeof mt])).join("")}${tools
+ <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${button("finance", ft.title)}${button("legend", bt.legend)}${button("advisors", it.title)}${categories.map((c) => button("cat-" + c.id, "🏗 " + mt[c.id as keyof typeof mt])).join("")}${tools
    .filter((k) => k !== "demolish")
    .map((k) => button(k, t.tools[k]))
    .join("")}</footer>`;
@@ -182,8 +184,13 @@ export function hud(
     focus(spot[0] + 0.5, spot[1] + 0.5);
   }
   const civic = civicPanel(send, select, panel, focus, suggestAt);
+  const drawAdvisors = insightPanel((k, at) => {
+    panel("");
+    if (at) suggestAt(k, at);
+    else select(k);
+  });
   civic.update(city, report(city));
-  for (const k of ["services", "reports", "citizens", "traffic", "finance", "legend"])
+  for (const k of ["services", "reports", "citizens", "traffic", "finance", "legend", "advisors"])
     el(k).onclick = () => {
       select();
       panel(menu === k ? "" : k);
@@ -436,6 +443,7 @@ export function hud(
   canvas.addEventListener("pointerleave", () => (tip.hidden = true));
   function details() {
     civic.draw(menu);
+    if (menu === "advisors" && !el("data").contains(document.activeElement)) drawAdvisors(city, report(city), metrics);
     if (menu === "legend") el("data").innerHTML = legendHtml();
     if (menu === "building") showBuilding();
     if (menu === "traffic")
@@ -499,6 +507,7 @@ export function hud(
         traffic: tt.title,
         finance: ft.title,
         legend: bt.legendTitle,
+        advisors: it.title,
         building: bt.panel,
         cash: t.money,
         pop: t.demand,
