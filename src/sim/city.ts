@@ -667,9 +667,11 @@ export function valid(s: City) {
     !validEvents(s) ||
     (s.vhour !== undefined &&
       !(Number.isFinite(s.vhour) && s.vhour >= 0 && s.vhour <= 1e9)) ||
-    ![s.hour, s.cash, s.debt, s.lastLand, s.loans].every(
+    ![s.hour, s.debt, s.lastLand, s.loans].every(
       (n) => Number.isFinite(n) && n >= 0,
     ) ||
+    // Free mode never takes the emergency loan, so its cash can sit below zero.
+    !(Number.isFinite(s.cash) && (s.cash >= 0 || s.mode === r.free)) ||
     !validCivic(s.civic) ||
     !(Number.isInteger(s.level) && s.level >= 1 && s.level <= progress.maxLevel) ||
     ![s.water, s.guide, s.fixed].every((b) => typeof b === "boolean")

@@ -1,5 +1,10 @@
 # Changelog
 
+## Free-mode saves with negative cash load again · 2026-12-18
+
+- A free-mode city whose cash had dropped below zero was rejected on load and the game went back to the start screen. Free mode now accepts any finite cash; other modes are unchanged.
+- Added `docs/PROMPT-visual.md` (prompt for continuing the visual work) and in-game screenshots in `docs/progress/`.
+
 ## Convenience store, malls and economy figures · 2026-12-18
 
 - New build category "ค้าปลีกและห้าง" with three buildings the player places directly: convenience store (฿2M), small mall (฿30M, city level 2) and medium mall (฿90M, city level 4). Each has its own look: striped fascia and parked motorbikes on the store; glass atrium, entrance canopy, advert screens and a lit rooftop sign on the malls; a glass corner tower on the medium mall. All names are invented.

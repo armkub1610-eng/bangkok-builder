@@ -134,3 +134,8 @@ test("the player can place a convenience store and both malls, paying the listed
   // The larger malls are locked until the city has grown.
   expect(quote(create(0), { tool: "mallmid", a: [x + 2, z + 1], b: [x + 2, z + 1] }).error).not.toBe("");
 });
+test("a free-mode save with cash below zero still loads; other modes still reject it", () => {
+  expect(valid({ ...create(0, r.free), cash: -2000000 })).toBe(true);
+  expect(valid({ ...create(0, 1), cash: -2000000 })).toBe(false);
+  expect(valid({ ...create(0, r.free), cash: NaN })).toBe(false);
+});
