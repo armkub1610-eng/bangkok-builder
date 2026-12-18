@@ -1,5 +1,9 @@
 # Changelog
 
+## Installable and offline Bangkok Builder · 2026-12-18
+
+- Precache the complete revision, fonts, worker, split chunks, model textures and icons under the project scope. Add Thai install controls.
+
 ## Add synthesized street, rain and wind ambience · 2026-12-18
 
 - Opt in from settings. Camera distance, actual traffic, rain, pause and page visibility drive the Web Audio graph.

@@ -28,6 +28,7 @@ import { plan as trafficPlan } from "../sim/traffic";
 import { overlay, report, state as civicOf } from "../sim/services";
 import {cityAudio} from '../render/audio'
 import {weather} from "../render/weather";
+import {installButton} from "./install"
 import * as T from "three";
 import { th, ui as t } from "../i18n/th";
 import { cityRules as r, time, traffic } from "../config/balance";
@@ -626,7 +627,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
         "<p>" +
           t.autosave +
           "</p>" +
-          button("export", t.export) +
+          button("install",th.install)+button("export", t.export) +
           button("import", t.import) +
           '<input hidden id="file" type="file" accept=".json">' +
           button("new", t.new) +
@@ -643,7 +644,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
           th.touch +
           "</p>",
       );
-      el('audio').onclick=async(e)=>{const btn=e.currentTarget as HTMLElement;try{btn.textContent=await audio.toggle()?th.mute:th.sound}catch{notify(th.audioFailed)}}
+      installButton(el('install'));el('audio').onclick=async(e)=>{const btn=e.currentTarget as HTMLElement;try{btn.textContent=await audio.toggle()?th.mute:th.sound}catch{notify(th.audioFailed)}}
  el("q"+quality).classList.add("on");el("battery").classList.toggle("on", battery);
       el("battery").onclick = () =>
         {
