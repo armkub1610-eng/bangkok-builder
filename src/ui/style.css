@@ -1,0 +1,177 @@
+@import "@fontsource/noto-sans-thai/thai-400.css";
+@import "@fontsource/noto-sans-thai/thai-700.css";
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px "Noto Sans Thai",
+    sans-serif;
+  color: #f5fffb;
+  background: #112a35;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+  cursor: grab;
+}
+main {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  user-select: none;
+}
+header,
+aside,
+footer,
+section {
+  position: absolute;
+  pointer-events: auto;
+  background: #102d37ed;
+  padding: 8px;
+  border: 1px solid #ffffff29;
+  border-radius: 18px;
+  box-shadow: 0 6px 24px #001e3230;
+}
+header,
+footer,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+header {
+  left: 20px;
+  top: 20px;
+}
+strong,
+#clock,
+footer span {
+  padding: 0 12px;
+}
+strong,
+small {
+  color: #ffda81;
+}
+#clock {
+  font-variant-numeric: tabular-nums;
+}
+button {
+  font: inherit;
+  min-width: 44px;
+  min-height: 44px;
+  background: #ffffff12;
+  color: inherit;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  padding: 0 10px;
+}
+button:hover {
+  background: #ffffff30;
+}
+.on,
+#go {
+  background: #ffda81;
+  color: #163039;
+  font-weight: bold;
+}
+aside {
+  right: 20px;
+  top: 20px;
+  padding: 18px;
+}
+h1 {
+  margin: 0;
+  font-size: 26px;
+}
+aside div {
+  color: #d5e7e6;
+  margin-bottom: 12px;
+}
+aside button {
+  margin-right: 4px;
+}
+footer,
+section {
+  right: 20px;
+  bottom: 20px;
+}
+section {
+  bottom: 90px;
+}
+section button {
+  margin: 2px;
+}
+@media (max-width: 920px) {
+  strong,
+  footer span,
+  aside div {
+    display: none;
+  }
+  header {
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 4px;
+  }
+  #clock {
+    padding: 0 5px;
+  }
+  aside {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    right: auto;
+    padding: 8px;
+  }
+  aside h1 {
+    font-size: 18px;
+    display: inline;
+    margin-left: 8px;
+  }
+  aside small {
+    display: inline;
+  }
+  #go {
+    display: block;
+    float: right;
+    margin-left: 8px;
+  }
+  #back {
+    display: block;
+  }
+  footer {
+    right: 8px;
+    bottom: 8px;
+    padding: 4px;
+  }
+  section {
+    bottom: 112px;
+    right: 8px;
+  }
+  body {
+    font-size: 13px;
+  }
+  button {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 375px) {
+  aside {
+    max-width: 206px;
+  }
+  #go {
+    margin: 0;
+  }
+  aside small {
+    display: none;
+  }
+  aside h1 {
+    display: block;
+  }
+}
