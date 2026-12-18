@@ -33,14 +33,15 @@ export function nameOf(c: Cell): string | undefined {
   return (ui.tools as Record<string, string>)[c.kind];
 }
 export function infoHtml(city: City, c: Cell): string {
-  const l = look(c);
+  if(c.kind==="flat"&&c.lot)c=city.cells[c.lot]??c
+ const l = look(c);
   if (!l) return "<h3>" + (nameOf(c) ?? c.kind) + "</h3>";
   const i = inspect(city, c, report(city));
   if (!i) return "";
   let html =
     '<div class="row">' + icon(l) + "<h3>" + bt.names[l] + "</h3></div><p>" +
     bt.tierNames[l] + " · " + bt.hints[l] + "</p>";
-  if (l === "empty") return html;
+  if(i.reason){const [why,action]=bt.vacancy[i.reason];return '<h3>'+bt.names.empty+'</h3><b>'+why+'</b><p>'+action+'</p>'}
   if (i.people) html += row(bt.residents, i.people + " " + bt.person);
   else if (l !== "shop") html += row(bt.residents, bt.none);
   if (i.jobs) html += row(bt.jobs, String(i.jobs));

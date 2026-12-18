@@ -1,5 +1,9 @@
 # Changelog
 
+## Explain vacant lots · 2026-12-18
+
+- Show one Thai action for each actual blocker, including access, utilities, jobs and taxes.
+
 ## Phase 6 last pieces: rail tracks, sea wall, venue festivals · 2026-12-18
 
 - รางรถไฟฟ้า (฿500,000 per tile, level 4): a station now works only when track tiles join it to at least one other station. Unconnected stations earn no fares and add no land value. The finance numbers show how many trains run (one per 12 track tiles).
