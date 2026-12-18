@@ -793,7 +793,7 @@ export function hud(
   let frameAt = 0,
     shown = 0;
   return {
-    weather:atmosphere,saving: () => battery,
+    detail:models.frame,weather:atmosphere,saving: () => battery,
     update: () => {
       const now = performance.now();
       flow.frame(vhour, Math.min(100, now - (frameAt || now)), camera);
