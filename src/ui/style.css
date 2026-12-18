@@ -598,3 +598,8 @@ svg.icon {
 }
 svg.chart { width: 100%; height: 42px; display: block; margin-bottom: 6px; }
 #data button.on { background: #ffda81; color: #102d37; }
+#data .meter { height: 6px; border-radius: 3px; background: #ffffff22; margin: 2px 0 8px; overflow: hidden; }
+#data .meter i { display: block; height: 100%; border-radius: 3px; }
+#data details > summary { list-style: none; cursor: pointer; min-height: 44px; }
+#data details > summary::-webkit-details-marker { display: none; }
+#data details > small { display: block; margin: -2px 0 10px; opacity: .8; }
