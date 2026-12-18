@@ -1,4 +1,6 @@
 // World lengths in tiles, camera angles in radians.
+// Buying more districts: price of the next one = base x growth^(districts already bought) x (1 + level x levelShare).
+export const territory={base:30000000,growth:1.55,levelShare:.15}
 export const world={size:240,district:48,start:12,riverWidth:10,canalWidth:2.4,coast:85,islandX:42,islandZ:101,seed:726,river:[12,17,5,8],west:[-12,4,11],east:[14,5,14],shore:[5,18,2,5],islandRadius:[14,8],texture:2048,homeX:7}
 export const view={portraitFit:0.66,near:2,far:425,initial:71,pitch:0.78,yaw:0.38,fov:45,minPitch:0.16,maxPitch:1.51,turn:0.006,pan:0.85,wheel:0.001,ratios:[0.8,1.35,2],batteryFps:30,lod:140}
 // Housing, jobs, travel, environment, safety, health, education, leisure.
@@ -8,8 +10,8 @@ export const weights=[15,15,15,15,10,10,10,10]
 // Daily sales, asset valuations, demand and starting happiness are prototype estimates.
 export const cityRules={
  starts:[[-12,9,12],[96,0,14],[-48,76,21]], roadHalf:9, zoom:25,
- funds:[100000000,50000000,20000000,0],hardDebt:10000000,free:3,
- prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,seawall:6000000,track:500000,streetfood:30000000,weekend:50000000,backpack:40000000,boxing:80000000,themepark:600000000,conference:2000000000,mangrove:8000000,beach:30000000,beachshop:2000000,bungalow:15000000,resort:300000000,poolvilla:150000000,ferry:80000000,bridge:2000000000,busstation:30000000,university:800000000,orchid:6000000,shrimp:8000000,textile:40000000,carplant:120000000,techoffice:250000000,railyard:150000000,deepport:900000000,cargo:700000000,skystation:300000000,monorail:250000000,subway:900000000,airport:2500000000,marina:600000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
+ funds:[200000000,100000000,40000000,0],hardDebt:10000000,free:3,
+ prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,tree:30000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,seawall:6000000,track:500000,streetfood:30000000,weekend:50000000,backpack:40000000,boxing:80000000,themepark:600000000,conference:2000000000,mangrove:8000000,beach:30000000,beachshop:2000000,bungalow:15000000,resort:300000000,poolvilla:150000000,ferry:80000000,bridge:2000000000,busstation:30000000,university:800000000,orchid:6000000,shrimp:8000000,textile:40000000,carplant:120000000,techoffice:250000000,railyard:150000000,deepport:900000000,cargo:700000000,skystation:300000000,monorail:250000000,subway:900000000,airport:2500000000,marina:600000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
  delay:7.5,capacity:[0,4,5,8],radius:6,footfall:20,undo:10,
  wage:400,sales:8000,shophouseSales:16000,starterShops:9,roadAnnual:.01,policeMonthly:60000,clinicMonthly:100000,
  year:2026,days:365,month:30,april:3,homeValue:1500000,shopValue:3000000,
@@ -274,14 +276,14 @@ export const T6_ริมแม่น้ำ_พระนคร__1 = {"ของ�
 // เลือกจุดเริ่มต้น (เล่นซ้ำได้ไม่เบื่อ) · ชานเมือง (ลาดกระบัง) | นาข้าว ถนนสายหลักไปต่างจังหวัด | เกษตรได้ผลผลิตเพิ่ม 20% ที่ดินถูก | ง่าย
 export const T6_ชานเมือง_ลาดกระบัง__2 = {"โบนัส":20} as const
 
-// ระดับความยาก · ง่าย | 100 ล้านบาท | 50 ล้านบาท ดอกเบี้ย 2% ต่อปี | น้อย
-export const T7_ง่าย_1 = {"เงินเริ่ม":100,"เงินกู้ได้":[50,2]} as const
+// ระดับความยาก · ง่าย | 200 ล้านบาท | 50 ล้านบาท ดอกเบี้ย 2% ต่อปี | น้อย
+export const T7_ง่าย_1 = {"เงินเริ่ม":200,"เงินกู้ได้":[50,2]} as const
 
-// ระดับความยาก · ปกติ | 50 ล้านบาท | 30 ล้านบาท ดอกเบี้ย 3% ต่อปี | ปกติ
-export const T7_ปกติ_2 = {"เงินเริ่ม":50,"เงินกู้ได้":[30,3]} as const
+// ระดับความยาก · ปกติ | 100 ล้านบาท | 30 ล้านบาท ดอกเบี้ย 3% ต่อปี | ปกติ
+export const T7_ปกติ_2 = {"เงินเริ่ม":100,"เงินกู้ได้":[30,3]} as const
 
-// ระดับความยาก · ยาก | 20 ล้านบาท และหนี้เดิม 10 ล้านบาท | 20 ล้านบาท ดอกเบี้ย 5% ต่อปี | บ่อย
-export const T7_ยาก_3 = {"เงินเริ่ม":[20,10],"เงินกู้ได้":[20,5]} as const
+// ระดับความยาก · ยาก | 40 ล้านบาท และหนี้เดิม 10 ล้านบาท | 20 ล้านบาท ดอกเบี้ย 5% ต่อปี | บ่อย
+export const T7_ยาก_3 = {"เงินเริ่ม":[40,10],"เงินกู้ได้":[20,5]} as const
 
 // งบ 50 ล้านบาทแรกใช้อะไรได้บ้าง (โหมดปกติ) · ถนนซอย 2 เลน 60 ช่อง | 250,000 บาทต่อช่อง | 15 ล้านบาท
 export const T8_ถนนซอย_2_เลน_60_ช่อง_1 = {"รายการ":[2,60],"ราคา":250000,"รวม":15} as const

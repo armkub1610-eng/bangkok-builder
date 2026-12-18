@@ -26,7 +26,7 @@ for (let n = 0; n < 3; n++)
   test("starter construction " + n, () => {
     let s = create(n);
     s = place(s, "soi", 0, 0, 0, -4);
-    expect(s.cash).toBe(49520000);
+    expect(s.cash).toBe(r.funds[1] - 480000);
     s = place(s, "home", -6, -1, -1, -1);
     s = place(s, "shop", 1, -1, 3, -1);
     expect(stats(step(s, 8)).people).toBe(0);
@@ -83,4 +83,24 @@ test("level reward once", () => {
   expect(next.level).toBe(2);
   expect(next.cash).toBe(s.cash + 10000000);
   expect(step(next, 0.5).cash).toBe(next.cash);
+});
+
+test("districts are bought one at a time at a rising price", async () => {
+  const { buyLand, buyable, landPrice, owns } = await import("./territory");
+  const s = { ...create(0), cash: 1e12 };
+  const [cx, cz] = r.starts[0];
+  expect(owns(s, cx, cz)).toBe(true);
+  expect(owns(s, cx + 60, cz)).toBe(false);
+  const options = buyable(s);
+  expect(options.length).toBe(4);
+  expect(buyLand(s, 0)).toBe("invalid");
+  const first = landPrice(s),
+    a = buyLand(s, options[0]);
+  expect(typeof a).toBe("object");
+  if (typeof a === "string") return;
+  expect(a.cash).toBe(s.cash - first);
+  expect(landPrice(a)).toBeGreaterThan(first);
+  expect(buyLand({ ...a, cash: 1 }, buyable(a)[0])).toBe("poor");
+  expect(valid(JSON.parse(JSON.stringify(a)))).toBe(true);
+  expect(valid({ ...a, owned: [] })).toBe(false);
 });

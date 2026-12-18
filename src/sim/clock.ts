@@ -2,6 +2,7 @@ import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
 import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg, trade as tradeCfg, tourism as tourismCfg } from "../config/balance";
 import { borrow, repay, climate, renovate } from "./economy";
+import { buyLand } from "./territory";
 import { visualAdvance } from "./model";
 import { plan as trafficPlan, tolls } from "./traffic";
 import {
@@ -145,6 +146,14 @@ self.onmessage = ({ data: d }) => {
     else {
       city = next;
       notice = "borrowed";
+    }
+  }
+  if (typeof d.buyland === "number") {
+    const next = buyLand(city, d.buyland);
+    if (typeof next === "string") notice = next === "poor" ? "poor" : "invalid";
+    else {
+      city = next;
+      notice = "landBought";
     }
   }
   if (typeof d.repay === "number") {

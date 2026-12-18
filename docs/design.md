@@ -131,7 +131,7 @@ Dec 18, 2026 · @HMCK
 
 ## เริ่มเกม: แผนที่ เงินทุน และการสอนเล่น 5 นาที
 
-ผู้เล่นเริ่มด้วยเงิน 50 ล้านบาท ที่ดิน 1 เขต และชุมชนเดิม 120 คนที่บ่นได้ตั้งแต่นาทีแรก งบก้อนนี้พอสร้างถนน ต่อน้ำไฟ และบริการพื้นฐานได้ แต่ไม่พอสร้างโรงเรียน ผู้เล่นจึงต้องเลือกระหว่างเก็บเงินรอหรือกู้
+ผู้เล่นเริ่มด้วยเงิน 100 ล้านบาท ที่ดิน 1 เขต (ซื้ออำเภอข้างเคียงเพิ่มได้ทีละเขตในหน้าการเงิน ราคาขึ้นตามจำนวนเขตและระดับเมือง) และชุมชนเดิม 120 คนที่บ่นได้ตั้งแต่นาทีแรก งบก้อนนี้พอสร้างถนน ต่อน้ำไฟ และบริการพื้นฐานได้ แต่ไม่พอสร้างโรงเรียน ผู้เล่นจึงต้องเลือกระหว่างเก็บเงินรอหรือกู้
 
 ### แผนที่
 
@@ -154,9 +154,9 @@ Dec 18, 2026 · @HMCK
 
 | โหมด | เงินเริ่ม | เงินกู้ได้ | ภัยพิบัติ |
 | --- | --- | --- | --- |
-| ง่าย | 100 ล้านบาท | 50 ล้านบาท ดอกเบี้ย 2% ต่อปี | น้อย |
-| ปกติ | 50 ล้านบาท | 30 ล้านบาท ดอกเบี้ย 3% ต่อปี | ปกติ |
-| ยาก | 20 ล้านบาท และหนี้เดิม 10 ล้านบาท | 20 ล้านบาท ดอกเบี้ย 5% ต่อปี | บ่อย |
+| ง่าย | 200 ล้านบาท | 50 ล้านบาท ดอกเบี้ย 2% ต่อปี | น้อย |
+| ปกติ | 100 ล้านบาท | 30 ล้านบาท ดอกเบี้ย 3% ต่อปี | ปกติ |
+| ยาก | 40 ล้านบาท และหนี้เดิม 10 ล้านบาท | 20 ล้านบาท ดอกเบี้ย 5% ต่อปี | บ่อย |
 | อิสระ | ไม่จำกัด | ไม่มี | ปิดได้ |
 
 ### งบ 50 ล้านบาทแรกใช้อะไรได้บ้าง (โหมดปกติ)
@@ -743,7 +743,7 @@ GAME RULES
 - All UI text in Thai (Noto Sans Thai), strings in src/i18n/th.ts. Currency THB.
 - Time: 1 in-game hour = 1 real second at 1x. Speeds pause, 1x, 3x (default), 10x. Auto-drop to 1x on fire, flood, or when cash will go negative within 3 days. Button "fast-forward until I can afford this". Smooth day/night at every speed.
 - Instant building: everything the player builds is finished instantly (build animation 1 s max). Private buildings appear in zones 2-3 s after demand exists at 3x. Undo up to 10 actions with full refund. No timers anywhere.
-- Money: normal mode starts with 50,000,000 THB. Taxes and rents arrive every in-game day; land tax every April. No game over from bankruptcy (forced emergency loan and popularity loss instead).
+- Money: normal mode starts with 100,000,000 THB and one district; neighbouring districts are bought one at a time with rising prices. Taxes and rents arrive every in-game day; land tax every April. No game over from bankruptcy (forced emergency loan and popularity loss instead).
 - Systems to build across phases (details in docs/design.md): zones and building tiers, city-owned rentals and land value, taxes incl. locked hotel tax, banking and credit rating, import/export, farming and industry chains, utilities incl. drainage capacity in mm/h, services with travel-time coverage, crime and justice (icons and statistics only, no violent imagery, courts independent), traffic with lights and rush hours, public transport, tourism with beach and island, festivals and world-class events with fictional names, calendar with readiness bars, citizens with income classes and groups, happiness, complaint app, 9 advisors, City Balance Index, weekly news from 3 fictional papers, analytics, 7 city levels, random events.
 - Satire in the news mocks only the city and the player's decisions, never real people, parties, religions or groups.
 - Controls: mouse+keyboard on desktop; on touch, tap to select then tap a confirm button (no drag-to-build). Buttons 44 px or larger. Portrait and landscape. Bottom tool drawer on mobile, side panels on desktop.

@@ -174,7 +174,7 @@ export function landFn(s: City, flood = false) {
     stations: Point[] = [];
   for (const c of Object.values(s.cells)) {
     if (tourism.rail.kinds.includes(c.kind) && working.has(c.x + "," + c.z)) stations.push([c.x, c.z]);
-    if (c.kind === "park" || c.kind === "pond") parks.push([c.x, c.z]);
+    if (c.kind === "park" || c.kind === "pond" || c.kind === "tree") parks.push([c.x, c.z]);
     if (c.kind === "dump" || c.kind === "burn" || c.kind === "factory") dumps.push([c.x, c.z]);
   }
   const near = (list: Point[], x: number, z: number, range: number) =>

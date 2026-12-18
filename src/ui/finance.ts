@@ -1,6 +1,7 @@
 import { financeText as t, ui } from "../i18n/th";
 import { finance as f, cityRules as r } from "../config/balance";
 import type { City, Tool, stats as statsFn } from "../sim/city";
+import { buyable, landPrice } from "../sim/territory";
 import { climate, loanLimit, loanRate, outstanding, rating, worn, renovationCost } from "../sim/economy";
 
 type Metrics = ReturnType<typeof statsFn>;
@@ -105,11 +106,18 @@ export function financePanel(
     else
       html += '<label class="row"><span>%</span><input type="number" min="0" max="' + f.law.max +
         '" step="0.5" value="' + (city.hotel ?? 0) + '" data-hotel></label><p>' + t.hotelNote + "</p>";
+    const next = buyable(city),
+      price = landPrice(city);
+    html += "<h3>" + t.parcels + "</h3><p>" + t.parcelHelp + "</p>" +
+      (next.length
+        ? next.map((d) => '<button data-parcel="' + d + '"' + (city.cash < price ? " disabled" : "") + ">" + t.parcel + " " + (d + 1) + " · " + money(price) + "</button>").join("")
+        : "<p>" + t.parcelDone + "</p>");
     html += "<h3>" + t.land + "</h3><p>" + t.landHelp + "</p>" +
       row(t.burden, String(m.burdened)) + "<p>" + t.burdenHelp + "</p>";
     box.innerHTML = html;
     const at = (v: string) => v.split(",").map(Number) as [number, number],
       all = <E extends HTMLElement>(q: string) => box.querySelectorAll<E>(q);
+    all<HTMLButtonElement>("[data-parcel]").forEach((e) => (e.onclick = () => send({ buyland: +e.dataset.parcel! })));
     all("[data-repay]").forEach((e) => (e.onclick = () => send({ repay: +e.dataset.repay! })));
     all("[data-borrow]").forEach(
       (e) =>

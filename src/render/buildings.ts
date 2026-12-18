@@ -184,6 +184,15 @@ export function buildings(scene: T.Scene) {
         }
         continue;
       }
+      if (c.kind === "tree") {
+        cube(x, 0.06, z, 1, 0.12, 1, "#7cc255");
+        for (const [dx, dz, s] of [[-0.24, -0.2, 1], [0.26, 0.12, 0.8], [-0.1, 0.3, 0.65]]) {
+          cube(x + dx, 0.2 + 0.14 * s, z + dz, 0.07 * s, 0.28 * s, 0.07 * s, "#6b4a2b");
+          cube(x + dx, 0.5 + 0.2 * s, z + dz, 0.42 * s, 0.38 * s, 0.42 * s, "#2f9a4a");
+          cube(x + dx, 0.74 + 0.2 * s, z + dz, 0.26 * s, 0.2 * s, 0.26 * s, "#47b95e");
+        }
+        continue;
+      }
       if (c.kind === "pier") {
         cube(x, 0.08, z, 0.96, 0.16, 0.96, "#9a7a52");
         cube(x - 0.3, 0.4, z - 0.3, 0.06, 0.6, 0.06, "#5b4630");

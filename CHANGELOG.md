@@ -1,5 +1,12 @@
 # Changelog
 
+## Buy land, more starting cash, tree tool · 2026-12-18
+
+- The city now starts with one district and the player buys neighbouring districts one at a time from the finance panel. Price = 30 million x 1.55 per district already bought x (1 + 15% per city level), in balance `territory`. New land opens instantly; gold dashed edges on the map mark what can be bought and unowned districts are shaded. Old saves keep working (`owned` is optional and validated).
+- Starting cash raised: easy 200 million, normal 100 million, hard 40 million (debt unchanged). Design doc and AGENTS.md updated.
+- New tool "ปลูกต้นไม้" (30,000 THB) in the services menu: a small tree cell that raises land value like a park.
+- Tests: land purchase rules, price growth and save validation.
+
 ## Bangkok street vehicles · 2026-12-18
 
 - New vehicle kinds in the traffic: tuk-tuks and red-cream city buses, joining cars, taxis, motorbikes and trucks. Day and night mixes are in balance `traffic.vehicles.mix` and still sum to one.

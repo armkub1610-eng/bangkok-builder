@@ -109,24 +109,6 @@ export function makeMap(scene: T.Scene, start: number) {
       major ? 0.14 : 0.035,
     );
   }
-  const d = w.district;
-  g.fillStyle = "#113f5030";
-  for (let i = 0; i < (w.size / d) ** 2; i++)
-    if (i !== start)
-      g.fillRect(
-        (i % (w.size / d)) * d - half,
-        Math.floor(i / (w.size / d)) * d - half,
-        d,
-        d,
-      );
-  g.strokeStyle = "#fff5aa";
-  g.lineWidth = 0.38;
-  g.strokeRect(
-    (start % (w.size / d)) * d - half,
-    Math.floor(start / (w.size / d)) * d - half,
-    d,
-    d,
-  );
   const groups = new Map<T.BufferGeometry, Array<[T.Matrix4, T.Color]>>();
   const box = new T.BoxGeometry(),
     tree = new T.IcosahedronGeometry(1, 0),
