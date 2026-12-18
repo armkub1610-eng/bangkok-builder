@@ -22,6 +22,9 @@ type Extra = {
   across?: (d: number) => boolean;
   mods?: readonly string[];
   signal?: boolean;
+  top?: number;
+  w?: number;
+  d?: number;
 };
 // Three variants laid out so that tiles next to each other never get the same one.
 export const variant = (x: number, z: number) => (((x + 2 * z) % 3) + 3) % 3;
@@ -1503,6 +1506,130 @@ export function signatures(scene: T.Scene) {
           }
         }
         return false;
+      }
+      case "towertop": {
+        // Roof and podium dressing for the glass towers; the tower body is drawn by the caller.
+        const kind = o.kind ?? "tower",
+          top = (o.top ?? 1) + 0.08,
+          w = o.w ?? 0.8,
+          d = o.d ?? 0.7;
+        // Planters along the podium roof.
+        if (rich) for (const dx of [-0.42, -0.14, 0.14, 0.42]) S(dx, 0.75, 0.43, 0.04, dx > 0 ? "#4f9a45" : "#3f8a4a");
+        if (kind === "luxury") {
+          // Rooftop pool on a timber deck, a pergola, loungers and trees.
+          B(0, top, 0, w, 0.02, d, "#c9a36b");
+          B(w * 0.1, top + 0.02, d * 0.14, w * 0.55, 0.02, d * 0.34, "#3fc3df");
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(-w * 0.26 + sx * w * 0.14, top, -d * 0.28 + sz * d * 0.12, 0.016, 0.16, 0.016, "#8a5f3c");
+          for (let i = 0; i < 3; i++) B(-w * 0.26, top + 0.16, -d * 0.4 + i * d * 0.12, w * 0.34, 0.012, 0.02, "#a9784a");
+          for (const dx of [-0.36, 0.36]) {
+            B(dx * w, top, -d * 0.36, 0.014, 0.1, 0.014, "#6b4a2f");
+            S(dx * w, top + 0.15, -d * 0.36, 0.06, "#4f9a45", 0.9);
+          }
+          if (rich) for (const dx of [-0.1, 0.05, 0.2]) B(dx * w, top + 0.02, -d * 0.12, 0.04, 0.015, 0.09, white);
+        } else if (kind === "techoffice") {
+          // Solar panels, a satellite dish and a cooling unit.
+          for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) B((i - 1) * w * 0.3, top + 0.02, -d * 0.24 + j * d * 0.3, w * 0.26, 0.012, d * 0.24, "#1f3a5f");
+          B(w * 0.3, top, d * 0.32, 0.016, 0.1, 0.016, "#7f8a8f");
+          S(w * 0.3, top + 0.13, d * 0.32, 0.07, "#dfe6ea", 0.5);
+          B(-w * 0.28, top, d * 0.32, w * 0.22, 0.08, d * 0.14, "#c8ccd0");
+        } else if (kind === "hotel") {
+          // Taxi under the entrance canopy and a row of flags on the podium.
+          B(0.02, 0.13, 0.62, 0.24, 0.07, 0.1, "#f0c64a");
+          B(0, 0.2, 0.62, 0.12, 0.04, 0.09, "#2f9a4a");
+          for (const [i, c] of ["#c8102e", "#1c2f6b", "#f0c64a"].entries()) {
+            B(-0.34 + i * 0.1, 0.71, 0.4, 0.012, 0.3, 0.012, "#d9d9d6");
+            B(-0.305 + i * 0.1, 0.92, 0.4, 0.06, 0.08, 0.006, c);
+          }
+        } else if (o.v === 3 || o.v === 0) {
+          // Office tower: cooling towers and an aircraft-warning mast.
+          for (const dx of [0.14, 0.3]) D(dx * w, top, -d * 0.3, 0.05, 0.08, "#b9c0c4");
+          B(-w * 0.36, top, d * 0.34, 0.012, 0.5, 0.012, "#d9dde0");
+          B(-w * 0.36, top + 0.5, d * 0.34, 0.03, 0.03, 0.03, "#ff3924");
+        }
+        return false;
+      }
+      case "conference": {
+        // Convention hall: long vaulted roof, glass front, flag row, fountain plaza and a coach.
+        lot(paving);
+        B(0, G, -0.14, 0.94, 0.4, 0.62, "#e9e6de");
+        for (let i = 0; i < 5; i++) B(0, G + 0.4 + i * 0.04, -0.14, 0.98 - i * 0.17, 0.04, 0.7, i % 2 ? "#9fb0bb" : "#b3c1ca");
+        B(0, G + 0.04, 0.174, 0.82, 0.32, 0.012, "#7fb6d6");
+        light(x, G + 0.2, z + 0.184, 0.78, 0.28);
+        for (let i = -3; i <= 3; i++) B(i * 0.13, G + 0.04, 0.18, 0.012, 0.32, 0.02, "#dfe6ea");
+        B(0, G + 0.3, 0.27, 0.46, 0.025, 0.18, "#3a4650");
+        for (const dx of [-0.2, 0.2]) B(dx, G, 0.34, 0.02, 0.3, 0.02, "#8f999d");
+        for (const [i, c] of ["#c8102e", "#f0c64a", "#2f9a4a", "#2f6fb5", "#e86fb8"].entries()) {
+          B(-0.44 + i * 0.07, G, 0.45, 0.01, 0.34, 0.01, "#d9d9d6");
+          B(-0.415 + i * 0.07, G + 0.25, 0.45, 0.045, 0.08, 0.006, c);
+        }
+        D(0.34, G, 0.38, 0.09, 0.03, "#c9c6ba");
+        D(0.34, G + 0.03, 0.38, 0.07, 0.008, "#4fc3df");
+        B(0.34, G + 0.03, 0.38, 0.014, 0.08, 0.014, "#dff3f5");
+        B(0.06, G + 0.02, 0.42, 0.26, 0.1, 0.1, "#2f6fb5");
+        B(0.06, G + 0.08, 0.42, 0.262, 0.035, 0.09, glass);
+        return true;
+      }
+      case "hostel": {
+        // Budget hostel: a bright three-storey block, rows of small bunk-room windows, a blade
+        // sign, bicycles out front and a roof terrace with parasols.
+        const tone = ["#f0c64a", "#4fb0a8", "#e86f5a"][n % 3];
+        lot("#b9b2a2");
+        B(0, G, -0.12, 0.82, 0.66, 0.6, tone);
+        for (const f of [1, 2]) B(0, G + f * 0.22 - 0.01, -0.12, 0.84, 0.02, 0.62, white);
+        for (const f of [1, 2]) for (let i = 0; i < 5; i++) win(-0.3 + i * 0.15, G + f * 0.22 + 0.05, 0.184, 0.09, 0.1);
+        B(-0.14, G, 0.184, 0.4, 0.17, 0.012, "#2a3238");
+        light(x - 0.14, G + 0.09, z + 0.194, 0.36, 0.13);
+        for (let i = 0; i < 5; i++) B(-0.3 + i * 0.08, G + 0.18, 0.24, 0.08, 0.02, 0.12, i % 2 ? white : "#d6262b");
+        B(0.24, G, 0.184, 0.1, 0.18, 0.012, "#6b4a2f");
+        B(0.44, G + 0.2, 0.2, 0.03, 0.42, 0.1, "#22272b");
+        light(x + 0.44, G + 0.41, z + 0.252, 0.025, 0.38);
+        B(0, G + 0.66, -0.12, 0.86, 0.03, 0.64, "#8f999d");
+        B(0, G + 0.69, 0.19, 0.84, 0.07, 0.01, "#51606b");
+        B(-0.26, G + 0.69, -0.3, 0.24, 0.18, 0.2, white);
+        for (const [i, dx] of [-0.02, 0.26].entries()) {
+          B(dx, G + 0.69, 0, 0.012, 0.18, 0.012, "#d9d9d6");
+          S(dx, G + 0.87, 0, 0.12, ["#d6262b", "#2f6fb5", "#2f9a4a"][(n + i) % 3], 0.3);
+          B(dx, G + 0.74, 0, 0.09, 0.012, 0.09, "#dfe6ea");
+        }
+        for (let i = 0; i < 4; i++) {
+          B(0.08 + i * 0.07, G, 0.4, 0.012, 0.07, 0.14, ["#d6262b", "#22272b", "#2f6fb5", "#f0c64a"][i]);
+          B(0.08 + i * 0.07, G + 0.07, 0.36, 0.04, 0.012, 0.012, "#22272b");
+        }
+        tree(-0.4, 0.38, 0.9);
+        return true;
+      }
+      case "socialflat": {
+        // Public housing slab: open access galleries with washing, a stair tower, roof water
+        // tanks, and a playground and bike parking at its foot.
+        const floors = 8,
+          fh = 0.2,
+          H = floors * fh;
+        lot("#a9b59a");
+        B(-0.04, G, -0.16, 0.88, H, 0.44, n % 2 ? "#d9d2c2" : "#cfd3c6");
+        for (let f = 0; f < floors; f++) {
+          const y = G + f * fh;
+          B(-0.04, y + fh - 0.02, 0.09, 0.88, 0.02, 0.07, "#c4bca9");
+          B(-0.04, y + fh, 0.122, 0.88, 0.05, 0.008, "#8f999d");
+          for (let i = 0; i < 4; i++) {
+            const dx = -0.38 + i * 0.22;
+            B(dx, y + 0.02, 0.064, 0.05, 0.13, 0.008, ["#5a7fa0", "#8a563b", "#5d8f79"][(n + f + i) % 3]);
+            if ((f + i + n) % 2) win(dx + 0.09, y + 0.07, 0.064, 0.08, 0.08);
+          }
+          if (rich && f) for (const [i, c] of ["#e86f5a", "#f3f1ea", "#4fb0a8"].entries()) if ((n + f * 3 + i) % 3) B(-0.3 + i * 0.25 + (f % 2) * 0.08, y + 0.005, 0.13, 0.07, 0.045, 0.006, c);
+        }
+        B(0.42, G, 0.02, 0.14, H + 0.12, 0.3, "#bfb7a4");
+        for (let f = 0; f < floors; f++) B(0.42, G + f * fh + 0.08, 0.172, 0.05, 0.07, 0.006, glass);
+        B(-0.04, G + H, -0.16, 0.9, 0.03, 0.46, "#8f999d");
+        for (const dx of [-0.3, -0.1, 0.1]) D(dx, G + H + 0.03, -0.24, 0.05, 0.1, "#c8ccd0");
+        // Playground: slide, swing frame, tree; then a row of motorbikes.
+        B(-0.36, G, 0.36, 0.03, 0.14, 0.03, "#d6262b");
+        for (let i = 0; i < 3; i++) B(-0.3 + i * 0.05, G + 0.1 - i * 0.04, 0.36, 0.06, 0.02, 0.06, "#f0c64a");
+        for (const dx of [-0.12, 0.04]) B(dx, G, 0.4, 0.014, 0.15, 0.014, "#2f6fb5");
+        B(-0.04, G + 0.15, 0.4, 0.18, 0.014, 0.014, "#2f6fb5");
+        B(-0.04, G + 0.04, 0.4, 0.05, 0.012, 0.03, "#22272b");
+        tree(-0.42, 0.22, 1.1);
+        for (let i = 0; i < 4; i++) B(0.16 + i * 0.07, G, 0.36, 0.035, 0.06, 0.13, ["#d6262b", "#22272b", "#2f6fb5", "#b9c0c4"][(n + i) % 4]);
+        return true;
       }
     }
     return false;

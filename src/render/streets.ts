@@ -447,13 +447,26 @@ export function streets(scene: T.Scene) {
       // skyline mixes blue, green and bronze glass with concrete and white residential blocks.
       const h = (Math.imul(c.x, 73856093) ^ Math.imul(c.z, 19349663)) >>> 0,
         modest = k === "socialflat" || k === "hostel",
-        f = modest ? facades[4 + (h % 2)] : facades[h % facades.length],
-        floors =
-          k === "tower" ? 12 + (h % 16) : k === "hostel" ? 3 : 6 + (n % 6),
-        w0 = [0.8, 0.7, 0.86][(h >>> 3) % 3],
-        d0 = [0.72, 0.64, 0.76][(h >>> 5) % 3],
-        steps = modest ? 0 : (h >>> 7) % 3,
-        crown = modest ? 0 : (h >>> 9) % 4;
+        // Each kind keeps to its own look: white balcony condos, warm hotels with a lit crown,
+        // low green-glass tech offices, and office towers in any glass.
+        lux = k === "luxury",
+        hot = k === "hotel",
+        tech = k === "techoffice",
+        f = modest
+          ? facades[4 + (h % 2)]
+          : lux
+            ? facades[[5, 3][h % 2]]
+            : hot
+              ? facades[[4, 2][h % 2]]
+              : tech
+                ? facades[[1, 0][h % 2]]
+                : facades[h % facades.length],
+        floors = k === "tower" ? 12 + (h % 16) : lux ? 14 + (h % 8) : hot ? 9 + (h % 6) : tech ? 5 + (h % 3) : k === "hostel" ? 3 : 6 + (n % 6),
+        w0 = tech ? 0.9 : lux ? 0.8 : [0.8, 0.7, 0.86][(h >>> 3) % 3],
+        d0 = tech ? 0.8 : lux ? 0.58 : [0.72, 0.64, 0.76][(h >>> 5) % 3],
+        steps = modest || lux || tech ? 0 : hot ? 1 : (h >>> 7) % 3,
+        crown = modest ? 0 : lux || tech ? 4 : hot ? 2 : (h >>> 9) % 4,
+        garden = lux ? floors >> 1 : -1;
       cube(x, 0.36, z, 0.97, 0.7, 0.92, f.podium);
       for (const j of [-1, 0, 1]) {
         cube(x + j * 0.294, 0.355, z + 0.465, 0.256, 0.48, 0.02, "#3b555c");
@@ -480,6 +493,22 @@ export function streets(scene: T.Scene) {
                     : 1;
         w = w0 * shrink;
         d = d0 * (steps === 2 ? shrink : 1);
+        if (i === garden) {
+          // Sky garden: an open floor on columns with planting.
+          cube(x, y, z, w * 0.5, 0.31, d * 0.6, f.wall);
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            cube(x + sx * (w / 2 - 0.03), y, z + sz * (d / 2 - 0.03), 0.05, 0.31, 0.05, f.frame);
+            cube(x + sx * w * 0.36, y - 0.08, z + sz * d * 0.2, 0.12, 0.12, 0.14, "#4f9a45");
+          }
+          cube(x, y + 0.14, z, w + 0.035, 0.033, d + 0.045, f.frame);
+          continue;
+        }
+        if (lux)
+          // A balcony with a glass rail on every floor, front and back.
+          for (const side of [-1, 1]) {
+            cube(x, y - 0.145, z + side * (d / 2 + 0.05), w, 0.02, 0.1, "#f1eee6");
+            cube(x, y - 0.09, z + side * (d / 2 + 0.098), w, 0.09, 0.008, "#9fc3d9");
+          }
         skin.floor(x, y, z, w, d, f.glass, f.frame, f.glassH, f.pier);
         cube(x, y, z, w, 0.31, d, f.wall);
         cube(x, y + 0.14, z, w + 0.035, 0.033, d + 0.045, f.band[h % f.band.length]);
@@ -505,11 +534,28 @@ export function streets(scene: T.Scene) {
         // Stepped pyramid crown.
         for (let j = 0; j < 4; j++)
           cube(x, top + 0.07 + j * 0.14, z, w * (0.9 - j * 0.22), 0.14, d * (0.9 - j * 0.22), f.crown);
+      else if (crown === 4) cube(x, top + 0.04, z, w + 0.04, 0.08, d + 0.05, f.frame);
       else {
         // Flat roof with a parapet, plant room and helipad.
         cube(x, top + 0.04, z, w + 0.04, 0.08, d + 0.05, f.frame);
         cube(x - w * 0.22, top + 0.16, z - d * 0.2, w * 0.3, 0.16, d * 0.3, "#8b9aa5");
         cube(x + w * 0.16, top + 0.095, z + d * 0.12, w * 0.4, 0.03, w * 0.4, "#e9ecee");
+      }
+      sig.draw("towertop", x, z, n, cube, light, { kind: k, top, w, d, v: crown });
+      if (tech) {
+        // Glass atrium rising through the lower floors.
+        cube(x, 0.83 + 0.32, z + d0 / 2 + 0.035, w0 * 0.36, 0.95, 0.07, "#bfe3f0");
+        light(x, 0.83 + 0.32, z + d0 / 2 + 0.075, w0 * 0.3, 0.85);
+      }
+      if (hot) {
+        // Entrance canopy on columns and a tall lit blade sign on the corner.
+        cube(x, 0.5, z + 0.6, 0.52, 0.03, 0.22, "#8a251b");
+        for (const sx of [-0.23, 0.23]) cube(x + sx, 0.3, z + 0.69, 0.025, 0.38, 0.025, "#d8b65a");
+        const mid = 0.83 + (top - 0.83) * 0.55,
+          tall = (top - 0.83) * 0.5;
+        cube(x + w0 / 2 + 0.035, mid, z + d0 / 2 - 0.06, 0.05, tall, 0.1, "#15191d");
+        glow(x + w0 / 2 + 0.035, mid, z + d0 / 2 - 0.005, 0.03, tall * 0.92, 0.016, "#ffd98a");
+        for (const side of [-1, 1]) glow(x, top + 0.57, z + side * (d * 0.12 + 0.02), w * 0.24, 0.02, 0.02, "#ffd98a");
       }
       if (!modest) {
         const tone = neonTones[(h >>> 11) % neonTones.length];
@@ -538,7 +584,7 @@ export function streets(scene: T.Scene) {
           }
         }
         // One tower in three carries a lit rooftop sign with a fictional name.
-        if ((h >>> 17) % 3 === 0)
+        if (hot || (h >>> 17) % 3 === 0)
           put(c.x + 4096, c.z, m.makeScale(0.95, 1.5, 1).setPosition(x, top + (crown === 3 ? 0.3 : 0.62), z + d / 2 + 0.035));
       }
       return true;

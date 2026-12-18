@@ -1,5 +1,12 @@
 # Changelog
 
+## Towers by type · 2026-12-18
+
+- Each tall building type now has its own look instead of sharing one generator: luxury condos are white with a balcony and glass rail on every floor, a sky garden half-way up and a rooftop pool; hotels are warm-toned with a stepped lit crown, a tall blade sign, an entrance canopy with a taxi and flags; tech offices are low green-glass blocks with an atrium, solar panels and a dish; office towers keep their mixed glass and gain rooftop plant and a warning mast.
+- Public housing is a slab block with access galleries, washing, a stair tower, roof tanks and a playground. The hostel is a bright three-storey block with bunk-room windows, bicycles and a roof terrace. The convention centre is a vaulted hall with a glass front, flags, a fountain and a coach.
+- Screen: `docs/screens/round-4/towers-sheet.jpg`. Recognisability check with labels hidden: public housing, hostel and convention centre read correctly; condo, hotel and tech office are told apart from office towers but are small at menu size.
+- Not done: people, moving parts, LOD levels. Not checked in a placed city, at night, on a phone, or for FPS.
+
 ## Roads, houses, townhouses and shops: distinct models and variants · 2026-12-18
 
 - Roads now differ at a glance: the lane is narrow with patched asphalt, drain covers and potted plants and no centre line; the 2-lane road has a dashed yellow line; the 4-lane avenue has a double yellow line and dashed lane dividers; the 6-lane boulevard has a planted median with trees and double-arm lamps; the expressway stands on round piers with crash barriers, lamps and parking in the shade below. Kerbs are striped red and white.
