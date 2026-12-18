@@ -434,6 +434,10 @@ export function step(s: City, hours: number): City {
       };
       continue;
     }
+    if (finance.rentals[c.kind]) {
+      next.cells[k] = { ...c, age: c.age + hours };
+      continue;
+    }
     if (c.kind !== "home" && c.kind !== "shop") continue;
     const neighbors = around(c.x, c.z).map(([x, z]) => s.cells[key(x, z)]);
     if (!neighbors.some(road) || (!s.water && !analysis.supply.count.plant)) {

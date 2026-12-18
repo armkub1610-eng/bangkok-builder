@@ -30,8 +30,8 @@ export function made(s: City) {
   const flooded = active(s).some((a) => a.kind === "flood"),
     out: Record<string, number> = {};
   for (const [kind, p] of Object.entries(t.producers)) {
-    // Skilled factories need educated workers: no secondary school, no output.
-    let n = count(s, kind) * p.yield * (t.skilled.includes(kind) && !count(s, "secondary") ? 0 : 1);
+    // Skilled factories need educated workers: no university, no output.
+    let n = count(s, kind) * p.yield * (t.skilled.includes(kind) && !count(s, "university") ? 0 : 1);
     if (kind === "farm") {
       n *= (harvest(s.hour) ? 1 + t.harvestBoost : 1) * (flooded ? 0 : 1);
       const mills = count(s, "mill");
@@ -101,8 +101,8 @@ export function trade(s: City, shops: number) {
 }
 // Trucks: every producer sends its units to the nearest shop on real roads; a truck ban at peak
 // hours cuts the load but slows business. Used by the traffic plan.
-export const freightPersons = (units: number, banned: boolean) =>
-  units * t.freight.perUnit * (banned ? t.freight.ban : 1);
+export const freightPersons = (units: number, banned: boolean, boat = false) =>
+  units * t.freight.perUnit * (banned ? t.freight.ban : 1) * (boat ? t.freightBoat.cut : 1);
 export const producerKinds = () => Object.keys(t.producers).filter((k) => k !== "techoffice");
 // Farmland near many homes is sold to developers each year unless a green belt protects it.
 export function sprawl(s: City): string[] {

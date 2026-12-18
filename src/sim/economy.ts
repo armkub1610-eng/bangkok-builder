@@ -3,7 +3,9 @@ import {
   cityRules as r,
   services as b,
   time,
+  trade as t,
 } from "../config/balance";
+
 import type { City, Cell } from "./city";
 
 export type Loan = {
@@ -80,7 +82,17 @@ export function occupancy(
   }
   const pct = c.rent ?? r.percent,
     price = pct <= r.percent ? 1 : clamp(1 - (f.rentSlope * (pct - r.percent)) / r.percent, 0, 1);
-  return demand * price;
+  return demand * price * (worn(c) ? t.renovate.occupancy : 1);
+}
+// A city-owned rental older than 20 game years loses tenants until it is renovated.
+export const worn = (c: Cell) => c.age >= t.renovate.years * r.days * time.day;
+export const renovationCost = (c: Cell) => Math.round((r.prices[c.kind as keyof typeof r.prices] || 0) * t.renovate.share);
+export function renovate(s: City, id: string): City {
+  const c = s.cells[id];
+  if (!c || !f.rentals[c.kind] || !worn(c)) return s;
+  const cost = renovationCost(c);
+  if (s.mode !== r.free && s.cash < cost) return s;
+  return { ...s, cash: s.mode === r.free ? s.cash : s.cash - cost, cells: { ...s.cells, [id]: { ...c, age: 0 } } };
 }
 // Daily income of one rental in THB.
 export function rentalIncome(occ: number, c: Cell) {

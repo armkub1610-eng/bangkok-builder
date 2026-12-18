@@ -265,7 +265,7 @@ export function buildings(scene: T.Scene) {
           ? ["", "#a64c2c", "#e57142", "#ab4240"][c.tier]
           : shop
             ? "#157f9c"
-            : ["school", "secondary"].includes(c.kind)
+            : ["school", "secondary", "university"].includes(c.kind)
               ? "#f6ab38"
               : ["plant", "pump", "sewage", "solar", "gas"].includes(c.kind)
                 ? "#287e99"
