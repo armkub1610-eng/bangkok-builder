@@ -1,7 +1,7 @@
 import { displayWindow } from "./store";
 import { surfaces } from "./surfaces";
 import * as T from "three";
-import { streetNames } from "../i18n/th";
+import { shopName } from "../sim/shopnames";
 import { visual } from "../config/balance";
 import type { Cell } from "../sim/city";
 type Box = (
@@ -20,35 +20,75 @@ export function streets(scene: T.Scene) {
     new T.MeshBasicMaterial({ color: 0xffd386, transparent: true }),
     visual.windows,
   );
-  const signs = streetNames.map((label, i) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 64;
-    const g = canvas.getContext("2d")!;
-    const paint = () => {
-      g.fillStyle = ["#bd283c", "#027f74", "#772b84"][i];
-      g.fillRect(0, 0, 256, 64);
-      g.strokeStyle = "#ffda80";
-      g.lineWidth = 4;
-      g.strokeRect(3, 3, 250, 58);
-      g.fillStyle = "white";
-      g.font = 'bold 39px "Noto Sans Thai"';
-      g.textAlign = "center";
-      g.fillText(label, 128, 46, 232);
-    };
-    paint();
-    const map = new T.CanvasTexture(canvas);
-    map.colorSpace = T.SRGBColorSpace;
-    document.fonts.ready.then(() => {
-      paint();
-      map.needsUpdate = true;
-    });
-    return new T.InstancedMesh(
-      new T.PlaneGeometry(0.8, 0.2),
-      new T.MeshBasicMaterial({ map, side: T.DoubleSide }),
-      visual.signs,
-    );
+  // Shop signs share one atlas texture. Each distinct shop name gets a slot that is painted on
+  // first use, so a city can show hundreds of different names with a single draw call.
+  const cols = 12,
+    rows = 48,
+    cw = 170,
+    ch = 42,
+    atlas = document.createElement("canvas");
+  atlas.width = cols * cw;
+  atlas.height = rows * ch;
+  const ag = atlas.getContext("2d")!,
+    atlasMap = new T.CanvasTexture(atlas),
+    slots = new Map<string, number>(),
+    painted: Array<[string, number, boolean]> = [],
+    owner: string[] = [],
+    slotAttr = new T.InstancedBufferAttribute(new Float32Array(visual.signs), 1),
+    tones = ["#bd283c", "#027f74", "#772b84", "#c4651a", "#1c5fa8", "#6b7a1f", "#a1305e", "#2b6b52"];
+  atlasMap.colorSpace = T.SRGBColorSpace;
+  function paint(name: string, slot: number, chain: boolean) {
+    const x = (slot % cols) * cw,
+      y = Math.floor(slot / cols) * ch,
+      hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+    ag.fillStyle = chain ? (name.startsWith("ไนน์") ? "#e8590c" : "#1d4ed8") : tones[hue % tones.length];
+    ag.fillRect(x, y, cw, ch);
+    ag.strokeStyle = chain ? "#ffffff" : "#ffda80";
+    ag.lineWidth = 3;
+    ag.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
+    ag.fillStyle = "white";
+    ag.font = 'bold 25px "Noto Sans Thai"';
+    ag.textAlign = "center";
+    ag.fillText(name, x + cw / 2, y + 30, cw - 14);
+  }
+  document.fonts.ready.then(() => {
+    for (const [n, i, c] of painted) paint(n, i, c);
+    atlasMap.needsUpdate = true;
   });
+  const board = new T.InstancedMesh(
+    new T.PlaneGeometry(0.8, 0.2),
+    new T.MeshBasicMaterial({ map: atlasMap, side: T.DoubleSide }),
+    visual.signs,
+  );
+  board.geometry.setAttribute("slot", slotAttr);
+  board.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float slot;")
+      .replace(
+        "#include <uv_vertex>",
+        `#include <uv_vertex>
+        vMapUv = vec2((mod(slot, ${cols}.) + uv.x) / ${cols}., 1. - (floor(slot / ${cols}.) + 1. - uv.y) / ${rows}.);`,
+      );
+  };
+  let next = 0;
+  const signs = [board];
+  function put(x: number, z: number, matrix: T.Matrix4) {
+    if (board.count >= visual.signs) return;
+    const { name, chain } = shopName(x, z);
+    let slot = slots.get(name);
+    if (slot === undefined) {
+      slot = next++ % (cols * rows);
+      const old = owner[slot];
+      if (old !== undefined) slots.delete(old);
+      owner[slot] = name;
+      slots.set(name, slot);
+      painted[slot] = [name, slot, chain];
+      paint(name, slot, chain);
+      atlasMap.needsUpdate = true;
+    }
+    slotAttr.setX(board.count, slot);
+    board.setMatrixAt(board.count++, matrix);
+  }
   const display = new T.InstancedMesh(
     new T.PlaneGeometry(0.81, 0.35),
     displayWindow(),
@@ -81,6 +121,7 @@ export function streets(scene: T.Scene) {
     skin.flush();
     for (const o of all) {
       o.instanceMatrix.needsUpdate = true;
+      slotAttr.needsUpdate = true;
       o.computeBoundingSphere();
     }
   }
@@ -131,12 +172,7 @@ export function streets(scene: T.Scene) {
     }
     if ((k === "shop" && c.tier) || (k === "home" && c.tier === 3)) {
       skin.storefront(x, z);
-      const board = signs[n % signs.length];
-      if (board.count < visual.signs)
-        board.setMatrixAt(
-          board.count++,
-          m.makeTranslation(x, k === "shop" ? 0.7 : 0.72, z + 0.51),
-        );
+      put(c.x, c.z, m.makeTranslation(x, k === "shop" ? 0.7 : 0.72, z + 0.51));
       if (k === "shop" && display.count < visual.signs) {
         display.setMatrixAt(
           display.count++,
@@ -450,12 +486,7 @@ export function streets(scene: T.Scene) {
             "#e8b753",
           );
       }
-      const board = signs[n % signs.length];
-      if (board.count < visual.signs)
-        board.setMatrixAt(
-          board.count++,
-          m.makeScale(0.74, 0.94, 1).setPosition(x, 1.38, z + 0.122),
-        );
+      put(c.x, c.z, m.makeScale(0.74, 0.94, 1).setPosition(x, 1.38, z + 0.122));
       return true;
     }
     if (
