@@ -77,7 +77,10 @@ export function analyticsPanel(setHeat: (layer: string) => void, current: () => 
       html += "<h3>" + t.polls + "</h3>" + row(t.popularity, (city.popularity ?? balanceIndex(city, info, m).index) + "%") + chart(city.polls ?? [], "#ffda81") +
         "<p>" + t.election + "</p>" + (city.elections ?? []).map((e) => row("วันที่ " + e.day, (e.won ? t.won : t.lost) + " · " + e.popularity + "%")).join("");
     }
+    // Keep opened explanations open when the panel refreshes.
+    const open = [...box.querySelectorAll("details")].map((d) => d.open);
     box.innerHTML = html;
+    box.querySelectorAll("details").forEach((d, i) => (d.open = !!open[i]));
     box.querySelectorAll<HTMLButtonElement>("[data-layer]").forEach((b) => (b.onclick = () => { setHeat(b.dataset.layer!); draw(name, city, info, m); }));
   };
 }
