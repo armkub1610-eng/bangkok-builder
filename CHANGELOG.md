@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 6 part 2: rail, airport, marina, world events · 2026-12-18
+
+- New stations: สถานีรถไฟฟ้ายกระดับ and สถานีโมโนเรล (level 4), สถานีรถไฟใต้ดิน (level 5). Each lifts land value by 15% within 25 tiles and earns fares from the people living nearby (shown in the cash panel).
+- สนามบินนานาชาติ (level 5) raises tourist arrivals by 50%. มารีน่า (level 5) is a new attraction.
+- World-class events appear on the festival list at their city level, with readiness bars and the same 60 and 30 day alerts: คอนเสิร์ตระดับโลกริมน้ำ (level 5), กรังด์ปรีซ์ถนนเมืองกรุง (level 6), เวิลด์เอ็กโซจำลอง (level 7). Names are fictional.
+- Not built yet: bus arrivals, beach nourishment and erosion, the island with ferry and bridge, real rail lines (stations only, no tracks, no trains), pay-per-airport-passenger.
+- Tests: src/sim/rail.test.ts.
+
 ## Phase 4 part 2: production chains, trade, baht, PPP · 2026-12-18
 
 - New เกษตรและอุตสาหกรรม build tab: นาข้าว, โรงสี (L2), โรงงาน, คลังสินค้า, ท่าเรือแม่น้ำ (L3). Farms make rice (a mill is needed or the rice loses half its value; the Nov-Dec harvest gives +30%; a flood destroys the crop). Factories make goods; a warehouse is needed to export them.

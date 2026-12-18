@@ -286,6 +286,8 @@ export function buildings(scene: T.Scene) {
                         ? "#5b6b8c"
                         : ["farm", "mill", "factory", "warehouse", "riverport"].includes(c.kind)
                           ? "#c9a227"
+                          : ["skystation", "monorail", "subway", "airport", "marina"].includes(c.kind)
+                            ? "#2f8fbf"
                     : c.kind === "police"
                       ? "#34428c"
                     : "#e04241",

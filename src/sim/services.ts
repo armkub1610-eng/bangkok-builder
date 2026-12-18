@@ -2,6 +2,7 @@ import {
   services as b,
   cityRules as r,
   finance as f,
+  tourism,
   time,
   weights,
 } from "../config/balance";
@@ -167,8 +168,10 @@ export function personal(p: Resident, index: number) {
 // city loses value everywhere. 1 means an ordinary plot.
 export function landFn(s: City, flood = false) {
   const parks: Point[] = [],
-    dumps: Point[] = [];
+    dumps: Point[] = [],
+    stations: Point[] = [];
   for (const c of Object.values(s.cells)) {
+    if (tourism.rail.kinds.includes(c.kind)) stations.push([c.x, c.z]);
     if (c.kind === "park" || c.kind === "pond") parks.push([c.x, c.z]);
     if (c.kind === "dump" || c.kind === "burn" || c.kind === "factory") dumps.push([c.x, c.z]);
   }
@@ -178,6 +181,7 @@ export function landFn(s: City, flood = false) {
     1 +
     (near(parks, x, z, f.land.parkRange) ? f.land.park : 0) +
     (near(dumps, x, z, f.land.dumpRange) ? f.land.dump : 0) +
+    (near(stations, x, z, tourism.rail.radius) ? tourism.rail.landBoost : 0) +
     (flood ? f.land.flood : 0);
 }
 export function report(s: City) {

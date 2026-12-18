@@ -513,6 +513,7 @@ export function hud(
         [ft.assets, money(m.rent)],
         [tr.title, money(m.tourism)],
         [td.title, money(m.trade.cityIncome)],
+        [ft.assets + " (รถไฟฟ้า)", money(m.railFare)],
         [t.cost, money(-m.upkeep)],
         [ft.interest, money(-m.interest)],
         [t.net, money(m.net)],
