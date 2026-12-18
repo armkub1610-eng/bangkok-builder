@@ -23,7 +23,9 @@ Built and working: zones and tiers, roads and traffic with lights, rush hours, p
 
 Not built (gameplay, optional, none blocks Phase 8): boats drawn on the river, trains drawn moving on track, a separate island map, scenario menu that starts a broken city, river and sea surge, rail breakdown event, police policies, renovation of private buildings, world-expo landmark.
 
-Known gaps: all balance numbers are experimental, mobile FPS has never been measured on a real phone, new building kinds are still plain boxes tinted by group colour (see the `colour` chain in `src/render/buildings.ts`), no sound exists at all, no PWA manifest or service worker exists yet.
+Phase 8 first pass already merged (PRs #24 to #32, see CHANGELOG): lot reasons, lighting, street details and civic silhouettes, 3 Kenney models (sedan, palm, character), quality presets, synthesized ambience, PWA and offline, a balance calibration and QA. The renderer is still `WebGLRenderer` with an `EffectComposer` bloom (`src/render/bloom.ts`).
+
+Known gaps after that pass: the city still reads as stylised blocks next to the photoreal references, only three CC0 models are used, no tuk-tuk, bus, boat or temple models, sound is synthesized only, mobile FPS on a real phone is not documented.
 
 ## Phase 8 task (from docs/design.md)
 
@@ -116,6 +118,72 @@ Signs and shop fronts can be painted texture atlases. Images made with an AI ima
 ### Access note for Codex
 
 If the Codex environment has internet access turned off, npm installs and asset downloads fail. Either turn on internet access for the environment, or have the owner download the asset packs and commit them under `public/models`, `public/textures`, `public/hdri`, `public/audio` before the task starts.
+
+## Phase 8 toolkit, part 2: researched sources (checked 2026-12-18)
+
+Licences below are what the source pages state; open each LICENSE before shipping. The repo has no licence file of its own, so do not copy GPL code into it.
+
+### Already installed, not used yet: three.js 0.187 addons
+
+`node_modules/three/examples/jsm/` ships far more than the game uses today:
+
+- `generators/CityGenerator.js` and `generators/city/*`: `SkyscraperGenerator` (windows with raymarched interior rooms, window air-conditioner boxes, weathering, brick relief), `CarGenerator`, `PersonGenerator`, `StreetTreeGenerator`, `StreetlightGenerator`, `TrafficlightGenerator`, `SidewalkGenerator`, bench, hydrant, trashcan. The AC boxes and weathering are very close to Bangkok towers and shophouses.
+- `generators/TreeGenerator.js`, `ForestGenerator.js`, `TerrainGenerator.js` (trees are branches only; add leaf cards).
+- `tsl/display/*`: `BloomNode`, `SSRNode` (wet roads, glass), `GTAONode`, `SSGINode`, `GodraysNode` (sun through haze), `Lut3DNode` (colour grade), `TRAANode`, `SMAANode`, `DepthOfFieldNode`, `LensflareNode`, `DenoiseNode`.
+- `objects/SkyMesh.js`, `WaterMesh.js`, `Water2Mesh.js`, `GroundedSkybox.js`, `Reflector.js`; `loaders/HDRLoader.js`, `UltraHDRLoader.js`, `IESLoader.js` (real street lamp light profiles), `LUTCubeLoader.js`, `KTX2Loader.js`.
+
+All generators and TSL nodes need `WebGPURenderer` from `three/webgpu`, which falls back to WebGL 2 on devices without WebGPU. Moving `src/main.ts` from `WebGLRenderer` to `WebGPURenderer` and the bloom to the TSL pipeline (`RenderPipeline`, previously `PostProcessing`) is the single biggest unlock. Keep the low preset cheap and measure on a phone after the switch.
+
+### npm packages worth adding
+
+| Package | Licence (as stated) | Why |
+| --- | --- | --- |
+| `@takram/three-atmosphere` (+ `@takram/three-clouds`) | MIT (monorepo) | Physically based sky, sun and aerial perspective: the hazy midday and orange-pink sunset of references 1 and 5. Peer dependency: `postprocessing` |
+| `@three.ez/instanced-mesh` (InstancedMesh2) | check repo | Per-instance frustum culling, LOD, BVH raycasting, sorting for thousands of buildings, cars and trees |
+| `@dgreenheck/ez-tree` | MIT | Procedural trees (rain trees, tamarind, mango) exported to glTF; tune in its web editor |
+| `postprocessing`, `n8ao` | see part 1 | Only if staying on WebGLRenderer |
+
+### More CC0 model packs
+
+- KayKit City Builder Bits (Kay Lousberg, itch.io): CC0, buildings, roads, props.
+- Quaternius 150+ Lowpoly Nature Models (palms) and the Quaternius modular streets/city pack on OpenGameArt: CC0.
+- Kenney City Kit Commercial, Suburban, Roads, Industrial; Watercraft Kit (river boats as a base for long-tail and express boats): CC0.
+- Sketchfab "vehicle topology kit CC0": CC0 base meshes to shape a tuk-tuk, bus or truck from.
+
+No CC0 tuk-tuk, Thai temple or pagoda model turned up; marketplace ones (CGTrader, Unity Asset Store, Sketchfab CC-BY-NC) cannot be used. Build these:
+
+1. Blender headless scripts (see part 1). Free building generators to study or drive from scripts: `durman/buildingnodes` (Blender add-on, GitHub), Buildify (free, Gumroad), `Renart84/Auto-Building`. Check each licence.
+2. Image to 3D: Microsoft TRELLIS / TRELLIS.2 (code and weights MIT when self-hosted; TRELLIS.2 also needs Meta's DINOv3 licence; NVIDIA-hosted endpoints have their own terms). Needs an NVIDIA GPU. Feed it a concept image of a fictional tuk-tuk or temple, export GLB, then clean up and compress with gltf-transform.
+
+### Textures, signs and fonts
+
+- Thai sign fonts: Google Fonts Thai families such as Kanit, Prompt, Mitr, Chakra Petch, Sarabun, Bai Jamjuree, K2D, Mali, Niramit, Charm (most from Cadson Demak, published as open fonts; confirm each family's licence page). Install via `@fontsource/*` like Noto Sans Thai, and add each to CREDITS.md. Bangkok signage mixes many styles, so variety sells the look.
+- Shop fronts, roller shutters, tiled shophouse facades and sign atlases: generate with ChatGPT image generation, all names fictional, tileable where possible.
+- The owner lives in Thailand: their own photos of facades, road surfaces, kerbs and wires make the most authentic textures and are owned by them. Paint out real brand names and faces before use.
+
+### Sound
+
+- No CC0 Bangkok recordings were found; Bangkok packs on Artlist, Uppbeat, Soundstripe and Motion Array are paid licences. Zapsplat has free Chiang Mai traffic with tuk-tuks but under its own licence, not CC0.
+- Best source: the owner records 1 to 2 minutes each of street traffic, tuk-tuk idling, a market, rain on a roof, a river boat and the skytrain on a phone. Self-recorded audio needs no licence. Otherwise use only Freesound results filtered to CC0.
+
+### Agent skills for Codex
+
+Codex loads skills from `.agents/skills/<name>/SKILL.md` in the repo (and `~/.agents/skills` for the user). Community three.js skill packs exist; none is official, so read them before installing and keep AGENTS.md rules above them:
+
+- `wolffe/three.js-skills`: WebGPU and TSL, written for three 0.186.1; closest to the renderer switch above.
+- `cesartevisual/threejs-skills`: 26 skills, documents the Codex `.agents/skills` path.
+- `majidmanzarpour/threejs-game-skills`: browser game polish, QA, optional AI asset generation.
+- `CloudAI-X/threejs-skills` (reported MIT) and `dgreenheck/webgpu-claude-skill` (TSL reference).
+
+### Techniques to read (do not paste GPL code)
+
+- Interior mapping for lit windows: `SkyscraperGenerator` already does it; also Kristian Dixon's branchless interior mapping write-up and `mohsenheydari/three-interior-mapping`.
+- Wet streets: Sébastien Lagarde's rain and wet-surface articles for the shading model; `SSRNode` or `Reflector` for puddles. The Faraz rain-puddle demo is GPL-3.0: read it, do not copy it.
+
+### Verify against the references
+
+- Playwright screenshots of fixed camera positions per reference scene, saved in the PR, plus `pixelmatch` for regressions between PRs.
+- `stats-gl` for frame time on the device; Chrome remote debugging on Android, Safari Web Inspector on iPhone.
 
 ## Hard rules (from AGENTS.md)
 
