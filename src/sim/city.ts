@@ -332,7 +332,7 @@ export function stats(s: City, analysis = report(s)) {
     );
   const income = Math.round((people * r.wage * s.rates[0]) / r.percent),
     business = Math.round(
-      ((shops * r.sales * s.rates[1]) / r.percent) * (1 - penalty) * (1 + (1 - commerce.importShare) * tradeCfg.importMarkup) * (1 - (shock(s) ? eventsCfg.kinds.slowdown.cut! * (shock(s)!.prepared ? eventsCfg.prepCut : 1) : 0)),
+      ((((shops-mixed)*r.sales+mixed*r.shophouseSales) * s.rates[1]) / r.percent) * (1 - penalty) * (1 + (1 - commerce.importShare) * tradeCfg.importMarkup) * (1 - (shock(s) ? eventsCfg.kinds.slowdown.cut! * (shock(s)!.prepared ? eventsCfg.prepCut : 1) : 0)),
     );
   const upkeep = Math.round(
     (roads * r.roadAnnual) / r.days +
