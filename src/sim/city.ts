@@ -8,6 +8,7 @@ import {
   progress,
   tourism,
   events as eventsCfg,
+  tourism as tourismCfg,
   medals as medalCfg,
   trade as tradeCfg,
 } from "../config/balance";
@@ -27,7 +28,7 @@ import { trade as tradeOf, validTrade, sprawl, informal } from "./trade";
 import { dayOfJustice, validJustice, type Justice } from "./justice";
 import { roll, apply, expire, shock, validEvents, type Active, type Logged } from "./events";
 import { tourismText, safetyText, medalText } from "../i18n/th";
-import { visitors, trail, festivals, validTourism } from "./tourism";
+import { visitors, trail, festivals, validTourism, erode } from "./tourism";
 import { promote, popularity, sample, trim, validProgress, type Sample, type Election } from "./progress";
 import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
 import {
@@ -103,6 +104,7 @@ export function create(start = 0, mode = 1, guide = true) {
     justice: undefined as Justice | undefined,
     ppp: undefined as boolean | undefined,
     deal: undefined as number | undefined,
+    beachFest: undefined as number | undefined,
     medals: undefined as { key: string; day: number }[] | undefined,
     ended: undefined as number | undefined,
     greenBelt: undefined as boolean | undefined,
@@ -154,7 +156,10 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
     around(i, j).filter(([p, q]) => road(s.cells[key(p, q)])).length;
   if (traffic.roads.includes(tool))
     positions = positions.filter(([i, j]) => !road(s.cells[key(i, j)]));
-  const level = b.locks[tool as keyof typeof b.locks] || 1;
+  const level = b.locks[tool as keyof typeof b.locks] || 1,
+    isle = tool === "poolvilla",
+    has = (...kinds: string[]) => Object.values(s.cells).some((c) => kinds.includes(c.kind)),
+    beachNear = (i: number, j: number) => Object.values(s.cells).some((c) => c.kind === "beach" && Math.hypot(c.x - i, c.z - j) <= tourismCfg.beach.reach);
   const shore = (x: number, z: number) =>
     [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]].some(([i, j]) =>
       ["river", "canal", "sea"].includes(terrain(i + 0.5, j + 0.5)),
@@ -180,12 +185,12 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
             ? "taken"
             : positions.some(
                   ([i, j]) =>
-                    district(i + 0.5, j + 0.5) !== r.starts[s.start][2],
+                    !isle && district(i + 0.5, j + 0.5) !== r.starts[s.start][2],
                 )
               ? "locked"
               : positions.some(
                     ([i, j]) =>
-                      terrain(i + 0.5, j + 0.5) !== "land" ||
+                      terrain(i + 0.5, j + 0.5) !== (isle ? "island" : "land") ||
                       (i >= 4 && i < 10 && j === 1) ||
                       (i >= 11 && i <= 24 && j >= -8 && j <= 8),
                   )
@@ -204,7 +209,11 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
   const error =
     blocked ||
     (roadside ? "needRoad" : "") ||
-    (tool === "pier" && !shore(a[0], a[1]) ? "needWater" : "");
+    (tool === "pier" && !shore(a[0], a[1]) ? "needWater" : "") ||
+    ((tool === "ferry" || tool === "bridge") && !shore(a[0], a[1]) ? "needWater" : "") ||
+    (tool === "beach" && !shore(a[0], a[1]) && !beachNear(a[0], a[1]) ? "needCoast" : "") ||
+    (["bungalow", "resort", "beachshop"].includes(tool) && !beachNear(a[0], a[1]) ? "needBeach" : "") ||
+    (isle && !has("ferry", "bridge") ? "needFerry" : "");
   return {
     positions,
     error,
@@ -511,6 +520,11 @@ export function step(s: City, hours: number): City {
       next.cash += insight.reward;
       next.news = keep(next.news, [{ day: dayNo, paper: 0, text: "เมืองน่าอยู่! ได้รับรางวัล Livable City ฿" + insight.reward.toLocaleString("th-TH") }]);
     }
+    if (dayNo > 0 && dayNo % r.days === 0)
+      for (const id of erode(next)) {
+        delete next.cells[id];
+        next.news = keep(next.news, [{ day: dayNo, paper: 1, text: tourismCfg.beach.erosion.news + " หนึ่งช่อง (ปลูกป่าชายเลนหรือสร้างเขื่อนกันคลื่นเพื่อกันไว้)" }]);
+      }
     if (dayNo > 0 && dayNo % r.days === 0)
       for (const id of sprawl(next).slice(0, 1)) {
         next.cells[id] = { ...next.cells[id], kind: "home", tier: 0, age: 0 };

@@ -1,15 +1,16 @@
 import { tourismText as t } from "../i18n/th";
 import { tourism as k } from "../config/balance";
 import type { City, stats as statsFn } from "../sim/city";
-import { festivals } from "../sim/tourism";
+import { festivals, festOn } from "../sim/tourism";
 import type { report as reportFn } from "../sim/services";
 
 const money = (n: number) => "฿" + Math.round(n).toLocaleString("th-TH");
 const row = (a: string, b: string) => '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
-export function drawTourism(city: City, info: ReturnType<typeof reportFn>, m: ReturnType<typeof statsFn>) {
+export function drawTourism(city: City, info: ReturnType<typeof reportFn>, m: ReturnType<typeof statsFn>, send: (d: unknown) => void = () => {}) {
   const box = document.getElementById("data");
   if (!box) return;
   const v = m.trip;
+  const hasBeach = Object.values(city.cells).some((c) => c.kind === "beach");
   let html = "";
   if (!v.arrivals) html += "<p>" + t.needAttraction + "</p>";
   html +=
@@ -23,6 +24,8 @@ export function drawTourism(city: City, info: ReturnType<typeof reportFn>, m: Re
     row(t.hotelTax, money(v.hotelTax)) +
     ((city.hotel ?? 0) > k.taxSoft ? "<p>" + t.taxHigh + "</p>" : "") +
     row(t.year, (city.tourists ?? 0).toLocaleString("th-TH")) +
+    (hasBeach ? row(t.beach, Math.round(v.beach * 100) + "%") + (v.beach < k.beach.cleanMin ? "<p>" + t.beachDirty + "</p>" : "") + "<p>" + t.erosion + "</p>" +
+      (festOn(city) ? "<p>" + t.festOn + "</p>" : "<button data-beachfest>" + t.fest + "</button>") : "") +
     "<h3>" + t.festivals + "</h3>";
   for (const f of festivals(city, info)) {
     const pct = Math.round(f.readiness * 100);
@@ -32,4 +35,5 @@ export function drawTourism(city: City, info: ReturnType<typeof reportFn>, m: Re
       "<small>" + money(f.revenue) + "</small></div>";
   }
   box.innerHTML = html;
+  box.querySelector<HTMLButtonElement>("[data-beachfest]")?.addEventListener("click", () => send({ beachFest: true }));
 }
