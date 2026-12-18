@@ -1,5 +1,15 @@
 # Changelog
 
+## Readable buildings · 2026-12-18
+
+- Each building tier has its own silhouette: wooden house (orange gabled roof, 1 floor), townhouse (2 floors, flat roof, balcony), shophouse (3 floors, shop front, striped awning, sign, rooftop tank), 5-floor apartment block (rooftop plant), small shop (one floor, striped awning, yellow sign).
+- Tap or click a building (with no tool selected) to open a Thai info panel: type and tier, residents, jobs, income and sales tax per day, rent, happiness, and the reason for each "!" warning with a suggested fix.
+- New legend button (สัญลักษณ์) lists every building type with an icon, Thai name and a short look hint.
+- On desktop, hovering any building shows a tooltip with its name.
+- Old saves load unchanged: only rendering and UI changed.
+- Not built yet: mall, office and condo tower, because those building types do not exist in the game until a later phase; the legend says so.
+- Tests: src/sim/inspect.test.ts.
+
 ## Two clocks and all-day traffic · 2026-12-18
 
 - Split time into a visual clock (sun, lights, traffic, rush hours: 1 day = 12 real minutes at 1x, 4 at 3x, 72 seconds at 10x) and the economy calendar (date, taxes, rents, loans: unchanged, a year is about 48 minutes at 3x). The HUD shows the calendar date with the visual time of day. Both follow pause, 1x, 3x and 10x. All clock numbers are in `clock` in balance.ts.

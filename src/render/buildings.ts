@@ -145,7 +145,10 @@ export function buildings(scene: T.Scene) {
         if (c.lot === key(c.x, c.z)) {
           cube(x + 0.5, 0.07, z + 0.5, 1.95, 0.14, 1.95, "#80be8c");
           if (c.tier) {
-            cube(x + 0.5, 1.6, z + 0.5, 1.7, 3, 1.65, "#f4ddd0");
+            cube(x + 0.5, 1.6, z + 0.5, 1.7, 3, 1.65, "#c9d6e0");
+            cube(x + 0.5, 3.18, z + 0.5, 1.8, 0.1, 1.75, "#7d8b96");
+            cube(x + 0.2, 3.4, z + 0.3, 0.4, 0.35, 0.4, "#c8ccd0");
+            cube(x + 0.5, 3.3, z + 0.9, 0.5, 0.2, 0.5, "#5f6b75");
             for (let f = 0; f < 5; f++)
               cube(
                 x + 0.5,
@@ -198,6 +201,49 @@ export function buildings(scene: T.Scene) {
         home ? "#58d987" : shop ? "#45b8f2" : "#ffeeae",
       );
       if (!c.tier && (home || shop)) continue;
+      // Each residential tier and the shop has its own silhouette (roof shape, height and
+      // colour) so they can be told apart even when seen from far away.
+      if (home && c.tier === 1) {
+        cube(x, 0.36, z, 0.6, 0.5, 0.58, "#a9784a");
+        for (const [dz, up, w] of [[0.8, 0.64, 0.8], [0.56, 0.72, 0.8], [0.3, 0.8, 0.8], [0.1, 0.88, 0.8]])
+          cube(x, up, z, w, 0.1, dz, "#d9642e");
+        cube(x, 0.3, z + 0.3, 0.14, 0.26, 0.03, "#4a3322");
+        cube(x - 0.2, 0.42, z + 0.3, 0.12, 0.12, 0.03, "#f7e2a0");
+        cube(x + 0.2, 0.42, z + 0.3, 0.12, 0.12, 0.03, "#f7e2a0");
+        continue;
+      }
+      if (home && c.tier === 2) {
+        cube(x, 0.61, z, 0.8, 1, 0.66, "#f3cfc4");
+        cube(x, 1.14, z, 0.88, 0.07, 0.74, "#8d8f94");
+        cube(x, 1.2, z + 0.34, 0.88, 0.1, 0.05, "#8d8f94");
+        cube(x, 0.66, z + 0.42, 0.62, 0.05, 0.16, "#6b7078");
+        cube(x, 0.74, z + 0.5, 0.62, 0.1, 0.02, "#6b7078");
+        for (const f of [0.36, 0.86])
+          for (const sx of [-0.2, 0.2]) cube(x + sx, f, z + 0.34, 0.2, 0.2, 0.03, "#34576a");
+        continue;
+      }
+      if (home && c.tier === 3) {
+        cube(x, 0.9, z, 0.92, 1.5, 0.8, "#ffd96a");
+        cube(x, 1.68, z, 0.98, 0.08, 0.86, "#9a6a52");
+        cube(x - 0.28, 1.84, z - 0.1, 0.22, 0.24, 0.22, "#c8ccd0");
+        cube(x, 0.3, z + 0.4, 0.74, 0.34, 0.03, "#1f3b4d");
+        for (let i = 0; i < 5; i++)
+          cube(x - 0.4 + i * 0.2, 0.5, z + 0.52, 0.2, 0.07, 0.3, i % 2 ? "#ffffff" : "#d9362b");
+        cube(x, 0.68, z + 0.46, 0.7, 0.13, 0.05, "#2f6fb5");
+        for (const f of [0.98, 1.42])
+          for (const sx of [-0.25, 0, 0.25]) cube(x + sx, f, z + 0.41, 0.16, 0.2, 0.03, "#34576a");
+        continue;
+      }
+      if (shop) {
+        cube(x, 0.36, z, 0.9, 0.5, 0.78, "#b2e3f6");
+        cube(x, 0.66, z, 0.98, 0.07, 0.86, "#157f9c");
+        cube(x, 0.28, z + 0.4, 0.7, 0.3, 0.03, "#1f3b4d");
+        for (let i = 0; i < 6; i++)
+          cube(x - 0.4 + i * 0.16, 0.5, z + 0.52, 0.16, 0.06, 0.28, i % 2 ? "#ffffff" : "#ff9a1f");
+        cube(x + 0.3, 0.9, z + 0.3, 0.3, 0.26, 0.05, "#ffc638");
+        cube(x + 0.3, 0.72, z + 0.3, 0.04, 0.12, 0.04, "#364754");
+        continue;
+      }
       const h = home ? 0.52 * c.tier : shop ? 0.77 : 1.32;
       cube(
         x,
