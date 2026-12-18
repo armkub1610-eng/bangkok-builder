@@ -1,5 +1,11 @@
 # Changelog
 
+## Unique fictional shop names · 2026-12-18
+
+- Every independent shop now has its own name built from Thai prefix, middle and suffix words (over 110,000 combinations), stable per position so saves always show the same sign. Roughly one shop in nine is a franchise of one of two fictional convenience chains, and a chain keeps the same name in every branch.
+- Signs are drawn from one shared atlas texture, painted on first use, so the city still draws all signs in one call.
+- Tests: name space size, rare repeats among neighbours, chains sharing a name.
+
 ## Buy land, more starting cash, tree tool · 2026-12-18
 
 - The city now starts with one district and the player buys neighbouring districts one at a time from the finance panel. Price = 30 million x 1.55 per district already bought x (1 + 15% per city level), in balance `territory`. New land opens instantly; gold dashed edges on the map mark what can be bought and unowned districts are shaded. Old saves keep working (`owned` is optional and validated).
