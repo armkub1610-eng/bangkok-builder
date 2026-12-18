@@ -1,5 +1,16 @@
 # Changelog
 
+## Phase 3 (partial) · 2026-12-18
+
+- Added 6-lane roads (5,000 vehicles/h), elevated expressways (8,000/h, drawn on pillars) and a bus depot. Buses now need a depot; bus fare is set in the traffic panel (8-25 baht) and daily ticket income appears in the money panel.
+
+- Added commute simulation: homes route to the nearest shops by road travel time, with an hourly demand profile (rush 07:00-09:00 and 16:30-19:30) and 30% rain slowdown.
+- Added road capacity by type, junction capacity loss without a signal, signal green split (automatic or manual 20-80%), traffic officer at rush hour, and expected accidents per junction.
+- Added mode choice by time and cost across car, bus and motorbike taxi, with new ป้ายรถเมล์ and วินมอเตอร์ไซค์ tools.
+- Added coloured congestion on roads, moving cars with red tail lights at night, and a Thai traffic panel with worst junctions and signal controls.
+- Old saves still load. New optional cell fields `green` and `duty` are validated.
+- Not yet built: player-drawn bus routes, river and canal boats, tuk-tuks and taxis, expressway tolls, bridges, U-turn rules, traffic policies.
+
 ## Demolition · 2026-12-18
 
 - Added a Thai demolition tool with B/Delete shortcuts, footprint preview, displacement warning, confirmation and undo.

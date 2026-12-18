@@ -1,4 +1,4 @@
-import { cityRules as r, time, economy } from "../config/balance";
+import { cityRules as r, time, economy, traffic } from "../config/balance";
 import { services as b } from "../config/balance";
 import {
   frontage,
@@ -10,6 +10,7 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
+import { plan as trafficPlan, fares } from "./traffic";
 import { terrain, district } from "./land";
 export type Tool = keyof typeof r.prices;
 export type Point = [number, number];
@@ -20,6 +21,8 @@ export type Cell = {
   tier: number;
   age: number;
   signal?: boolean;
+  green?: number;
+  duty?: boolean;
   mods?: string[];
   lot?: string;
 };
@@ -54,6 +57,7 @@ export function create(start = 0, mode = 1, guide = true) {
     land: [...r.landRates],
     lastLand: 0,
     loans: 0,
+    fare: traffic.fare.start as number | undefined,
   };
 }
 export type City = ReturnType<typeof create>;
@@ -74,7 +78,7 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
   else if (
     tool === "soi" ||
     tool === "road" ||
-    tool === "avenue" ||
+    traffic.roads.includes(tool) ||
     overlay(tool)
   ) {
     const horizontal = Math.abs(u - x) >= Math.abs(v - z);
@@ -90,10 +94,13 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
   } else if (tool !== "water") positions = [a];
   const adjacent = (i: number, j: number) =>
     around(i, j).filter(([p, q]) => road(s.cells[key(p, q)])).length;
-  if (tool === "road" || tool === "soi" || tool === "avenue")
+  if (traffic.roads.includes(tool))
     positions = positions.filter(([i, j]) => !road(s.cells[key(i, j)]));
   const level = b.locks[tool as keyof typeof b.locks] || 1;
-  const error =
+  const roadside =
+    (tool === "win" || tool === "busstop") &&
+    !around(a[0], a[1]).some(([p, q]) => road(s.cells[key(p, q)]));
+  const blocked =
     s.level < level
       ? "lockedLevel"
       : overlay(tool) &&
@@ -132,6 +139,7 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
                     ? "junction"
                     : "taken"
                   : "";
+  const error = blocked || (roadside ? "needRoad" : "");
   return {
     positions,
     error,
@@ -200,6 +208,7 @@ export function stats(s: City, analysis = report(s)) {
     clinic = 0,
     homes = 0,
     lights = 0,
+    duty = 0,
     soi = 0,
     wood = 0,
     town = 0,
@@ -217,18 +226,22 @@ export function stats(s: City, analysis = report(s)) {
       }
     }
     if (c.kind === "shop" && c.tier) shops++;
-    if (c.kind === "road" || c.kind === "soi" || c.kind === "avenue")
-      roads += r.prices[c.kind];
+    if (traffic.roads.includes(c.kind))
+      roads += r.prices[c.kind as keyof typeof r.prices];
     if (c.kind === "soi") soi++;
     if (c.kind === "police") police++;
     if (c.kind === "clinic") clinic++;
     if (c.signal) lights++;
+    if (c.signal && c.duty) duty++;
   }
   services = police * r.policeMonthly + clinic * r.clinicMonthly;
   const income = Math.round((people * r.wage * s.rates[0]) / r.percent),
     business = Math.round((shops * r.sales * s.rates[1]) / r.percent);
   const upkeep = Math.round(
-    (roads * r.roadAnnual) / r.days + services / r.month + analysis.supply.cost,
+    (roads * r.roadAnnual) / r.days +
+      services / r.month +
+      analysis.supply.cost +
+      duty * traffic.dutyDaily,
   );
   const homesValue = analysis.people.reduce(
     (sum, p) =>
@@ -247,7 +260,8 @@ export function stats(s: City, analysis = report(s)) {
     (homesValue * r.homeValue * s.land[0] + shops * r.shopValue * s.land[1]) /
       r.percent,
   );
-  const mood = analysis.mood;
+  const mood = analysis.mood,
+    transit = people ? fares(s, trafficPlan(s)) : 0;
   return {
     people,
     shops,
@@ -263,7 +277,8 @@ export function stats(s: City, analysis = report(s)) {
     business,
     upkeep,
     land,
-    net: income + business - upkeep,
+    fares: transit,
+    net: income + business + transit - upkeep,
     mood,
     demand: demand(people, shops, s.rates),
   };
@@ -328,7 +343,7 @@ export function step(s: City, hours: number): City {
     )
       tier =
         age >= r.delay * 3 &&
-        neighbors.some((n) => n?.kind === "main" || n?.kind === "avenue") &&
+        neighbors.some((n) => n?.kind === "main" || n?.kind === "avenue" || n?.kind === "boulevard") &&
         m.people >= r.footfall
           ? 3
           : 2;
@@ -416,7 +431,13 @@ export function valid(s: City) {
     !s.rates.every((n) => Number.isFinite(n) && n >= 0 && n <= r.taxCap) ||
     !Array.isArray(s.land) ||
     s.land.length !== 2 ||
-    !s.land.every((n, i) => Number.isFinite(n) && n >= 0 && n <= r.landMax[i])
+    !s.land.every((n, i) => Number.isFinite(n) && n >= 0 && n <= r.landMax[i]) ||
+    (s.fare !== undefined &&
+      !(
+        Number.isFinite(s.fare) &&
+        s.fare >= traffic.fare.min &&
+        s.fare <= traffic.fare.max
+      ))
   )
     return false;
   return Object.entries(s.cells).every(
@@ -435,6 +456,11 @@ export function valid(s: City) {
       c.tier >= 0 &&
       c.tier < r.capacity.length &&
       Number.isFinite(c.age) &&
-      c.age >= 0,
+      c.age >= 0 &&
+      (c.green === undefined ||
+        (Number.isFinite(c.green) &&
+          c.green >= traffic.greenMin &&
+          c.green <= traffic.greenMax)) &&
+      (c.duty === undefined || typeof c.duty === "boolean"),
   );
 }

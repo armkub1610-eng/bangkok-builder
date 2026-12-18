@@ -24,7 +24,7 @@ export function demolition(city: City, point: Point) {
       remember(selected);
       positions.push(point);
       cells[key(...point)] = selected.signal
-        ? { ...selected, signal: false }
+        ? { ...selected, signal: false, duty: false, green: undefined }
         : { ...selected, mods: mods.slice(0, -1) };
     }
   } else {
@@ -51,7 +51,12 @@ export function demolition(city: City, point: Point) {
           frontage(next, c).length < 3
         ) {
           remember(c);
-          cells[key(c.x, c.z)] = { ...c, signal: false };
+          cells[key(c.x, c.z)] = {
+            ...c,
+            signal: false,
+            duty: false,
+            green: undefined,
+          };
         }
         if (!c.tier || !["home", "shop", "flat"].includes(c.kind)) continue;
         if (

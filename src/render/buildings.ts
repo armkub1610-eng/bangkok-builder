@@ -104,6 +104,13 @@ export function buildings(scene: T.Scene) {
         )
           cube(x + 0.88, 1.42, z + 0.38, 1, 0.02, 0.02, "#253340");
         if (flood) cube(x, 0.19, z, 1, 0.08, 1, "#419cba");
+        if (c.kind === "expressway") {
+          cube(x, 0.62, z, 1, 0.12, 0.92, "#8c949b");
+          cube(x, 0.7, z - 0.44, 1, 0.1, 0.04, "#f0f0f0");
+          cube(x, 0.7, z + 0.44, 1, 0.1, 0.04, "#f0f0f0");
+          cube(x, 0.3, z, 0.18, 0.6, 0.18, "#6f777d");
+          continue;
+        }
         const horizontal =
           road(s.cells[key(c.x + 1, c.z)]) || road(s.cells[key(c.x - 1, c.z)]);
         cube(x, 0.045, z, 1, 0.09, 1, "#485159");
@@ -156,6 +163,19 @@ export function buildings(scene: T.Scene) {
       if (c.kind === "park" || c.kind === "pond") {
         cube(x, 0.1, z, 1, 0.2, 1, c.kind === "park" ? "#75bc4a" : "#56bed4");
         cube(x, 0.49, z, 0.5, 0.7, 0.5, "#348656");
+        continue;
+      }
+      if (c.kind === "win" || c.kind === "busstop") {
+        const bus = c.kind === "busstop";
+        cube(x, 0.05, z, 0.96, 0.1, 0.96, "#c9c3b4");
+        cube(x - 0.38, 0.55, z - 0.25, 0.05, 1, 0.05, "#364754");
+        cube(x + 0.38, 0.55, z - 0.25, 0.05, 1, 0.05, "#364754");
+        cube(x, 1.08, z - 0.2, 0.96, 0.08, 0.6, bus ? "#d9362b" : "#ff9a1f");
+        if (bus) cube(x, 0.32, z - 0.3, 0.8, 0.1, 0.14, "#f3ecd6");
+        else {
+          cube(x - 0.15, 0.24, z + 0.15, 0.5, 0.22, 0.16, "#2b2b2b");
+          cube(x + 0.2, 0.24, z + 0.15, 0.4, 0.22, 0.16, "#ff9a1f");
+        }
         continue;
       }
       const home = c.kind === "home",
