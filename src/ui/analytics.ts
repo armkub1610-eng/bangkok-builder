@@ -1,4 +1,5 @@
-import { analyticsText as t, ui } from "../i18n/th";
+import { analyticsText as t, governorText as gt, ui } from "../i18n/th";
+import { scorecard, grant, weakest, kpis } from "../sim/governor";
 import { progress as p, cityRules as r, time } from "../config/balance";
 import type { City, stats as statsFn } from "../sim/city";
 import type { report as reportFn } from "../sim/services";
@@ -33,6 +34,27 @@ export function analyticsPanel(setHeat: (layer: string) => void, current: () => 
             (g.goal.tourists ? row(t.goalTourists, g.tourists.toLocaleString("th-TH") + " / " + g.goal.tourists.toLocaleString("th-TH")) : "") +
             (g.ready ? "<p>" + t.ready + "</p>" : "")
           : "");
+      // Governor scorecard: six results, the weighted total, open letters and the yearly summary.
+      const card = scorecard(city, info, m),
+        gov = city.governor,
+        arrow = (n: number) => (n > 0 ? " ▲" : n < 0 ? " ▼" : ""),
+        bar = (v: number) => '<div class="meter"><i style="width:' + v + "%;background:" + (v < p.governor.low ? "#ff7a6b" : v < 50 ? "#ffda81" : "#94f5c2") + '"></i></div>';
+      html += "<h3>" + gt.title + "</h3>" + row(gt.approval, card.approval + "%") + bar(card.approval) +
+        kpis.map((k) =>
+          "<details><summary>" + row(gt.kpi[k] + arrow(card.trend[k]), card.scores[k] + "%") + bar(card.scores[k]) + "</summary><small>" +
+          gt.why[k] + " · " + gt.weight + " " + Math.round(p.governor.weights[k] * 100) + "%</small></details>").join("") +
+        (card.bonus ? row(gt.bonus, "+" + card.bonus) : "");
+      html += "<h3>" + gt.letters + "</h3>" + (card.letters.length
+        ? card.letters.map((l) => row("✉ " + gt.kpi[l.kpi], card.scores[l.kpi] + "%") + "<small>" + gt.letterLine.replace("{low}", String(p.governor.low)).replace("{day}", String(l.day)) + "</small>").join("")
+        : "<p>" + gt.noLetters + "</p>");
+      const pay = grant(m.people, card.approval, labour(m.people, m.shops).unemployment, card.letters.length);
+      html += "<h3>" + gt.year + "</h3>" + (gov?.year
+        ? row(gt.yearDay, String(gov.year.day)) + row(gt.approval, gov.year.approval + "%" + (gov.prev ? " (" + gt.lastYear + " " + gov.prev.approval + "%)" : "")) +
+          row(gt.grant, money(gov.year.grant)) + row(gt.grantRule, (gov.year.pct > 0 ? "+" : "") + gov.year.pct + "%") +
+          kpis.map((k) => row(gt.kpi[k], gov.year!.scores[k] + "%" + (gov.prev ? " (" + gt.lastYear + " " + gov.prev.scores[k] + "%)" : ""))).join("")
+        : "<p>" + gt.noYear + "</p>") +
+        row(gt.nextGrant, money(pay.total) + " (" + (pay.pct > 0 ? "+" : "") + pay.pct + "%)") +
+        row(gt.fix, weakest(card.scores).map((k) => gt.kpi[k]).join(" · "));
       html += "<h3>" + t.heat + "</h3><p>" + t.heatHelp + "</p>" +
         p.layers.map((l) => '<button data-layer="' + l + '"' + (current() === l ? ' class="on"' : "") + ">" + t.layers[l as keyof typeof t.layers] + "</button>").join("");
       const dr = districtReport(city, info, district);
