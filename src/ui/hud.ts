@@ -1,6 +1,8 @@
 import { civicPanel } from "./civic";
 import { civicText as ct, trafficText as tt } from "../i18n/th";
 import { trafficPanel } from "./traffic";
+import { financePanel } from "./finance";
+import { financeText as ft } from "../i18n/th";
 import { trafficView } from "../render/traffic";
 import { plan as trafficPlan } from "../sim/traffic";
 import { overlay, report, state as civicOf } from "../sim/services";
@@ -104,13 +106,13 @@ export function hud(
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
  <section hidden id="panel"></section><div id="toast" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${tools
+ <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("services", ct.services)}${button("reports", ct.reports)}${button("citizens", ct.citizens)}${button("traffic", tt.title)}${button("finance", ft.title)}${tools
    .filter((k) => k !== "demolish")
    .map((k) => button(k, t.tools[k]))
    .join("")}</footer>`;
   const civic = civicPanel(send, select, panel, focus);
   civic.update(city, report(city));
-  for (const k of ["services", "reports", "citizens", "traffic"])
+  for (const k of ["services", "reports", "citizens", "traffic", "finance"])
     el(k).onclick = () => {
       select();
       panel(menu === k ? "" : k);
@@ -310,11 +312,13 @@ export function hud(
   canvas.addEventListener("pointercancel", () => (down = drag = undefined));
   const row = (a: string, b: string) =>
     '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
-  const drawTraffic = trafficPanel(send, select, focus, () => panel(""));
+  const drawTraffic = trafficPanel(send, select, focus, () => panel("")),
+    drawFinance = financePanel(send, select, focus, () => panel(""));
   function details() {
     civic.draw(menu);
     if (menu === "traffic")
       drawTraffic(city, hour, !!civicOf(city).storm);
+    if (menu === "finance") drawFinance(city, metrics);
     const m = metrics;
     if (menu === "cash")
       el("data").innerHTML = [
@@ -322,7 +326,9 @@ export function hud(
         [t.income, money(m.income)],
         [t.sales, money(m.business)],
         [tt.fares, money(m.fares)],
+        [ft.assets, money(m.rent)],
         [t.cost, money(-m.upkeep)],
+        [ft.interest, money(-m.interest)],
         [t.net, money(m.net)],
         [t.debt, money(city.debt)],
         [t.land, money(m.land)],
@@ -369,6 +375,7 @@ export function hud(
         reports: ct.reports,
         citizens: ct.citizens,
         traffic: tt.title,
+        finance: ft.title,
         cash: t.money,
         pop: t.demand,
         menu: t.manage,
@@ -588,6 +595,10 @@ export function hud(
       if (menu === "traffic" && now - shown > 1500) {
         shown = now;
         drawTraffic(city, hour, !!civicOf(city).storm);
+      }
+      if (menu === "finance" && now - shown > 3000) {
+        shown = now;
+        drawFinance(city, metrics);
       }
       civic.project(camera, !!tool);
       const h = hour % time.day;

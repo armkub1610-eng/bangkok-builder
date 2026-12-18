@@ -1,6 +1,7 @@
 import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
-import { time, cityRules as r, traffic } from "../config/balance";
+import { time, cityRules as r, traffic, finance } from "../config/balance";
+import { borrow, repay, climate } from "./economy";
 import {
   build,
   quote,
@@ -128,6 +129,60 @@ self.onmessage = ({ data: d }) => {
       city = { ...city, cells: { ...city.cells, [id]: next } };
     }
   }
+  if (Array.isArray(d.borrow)) {
+    const m = stats(city),
+      next = borrow(city, d.borrow[0], +d.borrow[1], {
+        revenue: m.income + m.business + m.fares + m.rent,
+        cost: m.upkeep + m.interest,
+        mood: m.mood,
+      });
+    if (typeof next === "string") notice = next === "lockedLevel" ? next : next === "limit" ? next : "invalid";
+    else {
+      city = next;
+      notice = "borrowed";
+    }
+  }
+  if (typeof d.repay === "number") {
+    const next = repay(city, d.repay);
+    if (typeof next === "string") notice = next === "poor" ? "poor" : "invalid";
+    else {
+      city = next;
+      notice = "repaid";
+    }
+  }
+  if (Array.isArray(d.budget)) {
+    const [dept, pct] = d.budget;
+    if (finance.budget.depts.includes(dept) && Number.isFinite(pct))
+      city = {
+        ...city,
+        budget: {
+          ...(city.budget ?? {}),
+          [dept]: Math.round(Math.max(finance.budget.min, Math.min(finance.budget.max, pct))),
+        },
+      };
+  }
+  if (Array.isArray(d.rent)) {
+    const [x, z, pct] = d.rent,
+      id = key(x, z),
+      c = city.cells[id];
+    if (c && finance.rentals[c.kind] && Number.isFinite(pct))
+      city = {
+        ...city,
+        cells: {
+          ...city.cells,
+          [id]: { ...c, rent: Math.round(Math.max(finance.rentMin, Math.min(finance.rentMax, pct))) },
+        },
+      };
+  }
+  if (typeof d.billboards === "boolean") city = { ...city, billboards: d.billboards };
+  if (d.law && !city.law && city.level >= finance.law.level) {
+    if (city.cash >= finance.law.cost || city.mode === r.free) {
+      city = { ...city, law: true, hotel: 0, cash: city.mode === r.free ? city.cash : city.cash - finance.law.cost };
+      notice = "lawPassed";
+    } else notice = "poor";
+  }
+  if (typeof d.hotel === "number" && city.law && Number.isFinite(d.hotel))
+    city = { ...city, hotel: Math.max(0, Math.min(finance.law.max, d.hotel)) };
   if (Array.isArray(d.policy)) {
     const [name, on] = d.policy,
       now = city.policies ?? [];
@@ -207,7 +262,14 @@ setInterval(() => {
             : "level"
           : loans !== city.loans
             ? "loan"
-            : "",
+            : climate(old.hour).quarter !== climate(city.hour).quarter &&
+                climate(old.hour).rate !== climate(city.hour).rate
+              ? climate(city.hour).rate > climate(old.hour).rate
+                ? "ratesUp"
+                : "ratesDown"
+              : JSON.stringify(old.budget) !== JSON.stringify(city.budget)
+                ? "council"
+                : "",
       );
   }
   self.postMessage({ hour: city.hour + elapsed });
