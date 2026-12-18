@@ -6,6 +6,15 @@
 - Empty land and the original main road are skipped; an apartment block is cleared whole; one undo restores the whole area. A single tap still removes one building as before.
 - An area over 900 tiles is refused with a message (`cityRules.demolishMax`).
 - Checked in the dev build on desktop (drag, confirm, undo). Not checked on a phone.
+## Governor scorecard, complaint letters and the annual grant (task I, part 1) · 2026-12-18
+
+- Governor scorecard in the analytics panel: six results from 0 to 100% with trend arrows (income per head 25%, employment 20%, safety 15%, health 15%, education 15%, cleanliness 10%) and the weighted total. Tap a result to see what it measures and how to raise it. Temples and parks add up to +5. It reads the same data as happiness.
+- Complaint letters: a result under 25% for 7 days brings a letter (news and the scorecard). While the letter is open the result drops 1 point a day toward 0; it closes when the cause is fixed.
+- Annual grant every January: 2,000 THB per resident, +5% for each target met (unemployment under 5%, total 60% or more, no open letters; up to +15%), and -5% when the total is under 40%. Sandbox records the year but pays nothing.
+- Yearly summary in the same panel: last January's results against the year before, the grant received, what next year's grant would be today and the three weakest results.
+- New save field `governor` (optional, validated); old saves load. 9 new tests.
+- Not in this part: election thresholds by difficulty (the existing election still uses the old popularity score), growth order, community products, labour and pollution balance, seasons, event odds by difficulty, product sales in the summary. Letters do not yet appear inside the complaint app. Monthly asset maintenance was not added because upkeep is already charged daily.
+- Checked in the dev build on desktop. Not checked on a phone; the January payment is covered by a test, not played through.
 
 ## Towers by type · 2026-12-18
 

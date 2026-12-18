@@ -32,6 +32,9 @@ import { tourismText, safetyText, medalText } from "../i18n/th";
 import { visitors, trail, festivals, validTourism, erode } from "./tourism";
 import { promote, popularity, sample, trim, validProgress, type Sample, type Election } from "./progress";
 import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
+import { scorecard, dayOfGovernor, grant, closeYear, validGovernor, type Governor } from "./governor";
+import { labour } from "./progress";
+import { governorText } from "../i18n/th";
 import {
   budgetDelta,
   climate,
@@ -121,6 +124,7 @@ export function create(start = 0, mode = 1, guide = true) {
     elections: undefined as Election[] | undefined,
     news: undefined as News[] | undefined,
     weekPeople: undefined as number | undefined,
+    governor: undefined as Governor | undefined,
   };
 }
 export type City = ReturnType<typeof create>;
@@ -567,6 +571,21 @@ export function step(s: City, hours: number): City {
     }
     if (dayNo % progress.history.every === 0)
       next.history = trim(s.history, sample(dayNo, next, after, balance.index), progress.history.keep);
+    // Governor scorecard: letters for results that stay low, and the grant every January.
+    const card = scorecard(next, outcome, after),
+      ruled = dayOfGovernor(s.governor, card.raw, dayNo);
+    next.governor = ruled.gov;
+    for (const l of ruled.fresh)
+      next.news = keep(next.news, [{ day: dayNo, paper: 1, text: governorText.letterNews.replace("{kpi}", governorText.kpi[l.kpi]).replace("{days}", String(progress.governor.letterDays)) }]);
+    for (const k of ruled.closed)
+      next.news = keep(next.news, [{ day: dayNo, paper: 0, text: governorText.closedNews.replace("{kpi}", governorText.kpi[k]) }]);
+    if (dayNo > 0 && dayNo % r.days === 0) {
+      const now = scorecard(next, outcome, after),
+        pay = grant(after.people, now.approval, labour(after.people, after.shops).unemployment, now.letters.length);
+      if (s.mode !== r.free) next.cash += pay.total;
+      next.governor = closeYear(next.governor, dayNo, now.scores, now.approval, pay);
+      next.news = keep(next.news, [{ day: dayNo, paper: 0, text: governorText.grantNews.replace("{money}", "฿" + pay.total.toLocaleString("th-TH")).replace("{pct}", (pay.pct > 0 ? "+" : "") + pay.pct) }]);
+    }
     // Quarterly poll; an election every 4 years: a win pays a prize, a loss resets budgets.
     if (dayNo % Math.floor(r.days / 4) === 0) {
       const pop = popularity(after.mood, balance.index);
@@ -660,6 +679,7 @@ export function valid(s: City) {
     !validEconomy(s) ||
     !validInsight(s) ||
     !validProgress(s) ||
+    !validGovernor(s) ||
     !validTourism(s) ||
     !validTrade(s) ||
     !validMedals(s) ||
