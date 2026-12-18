@@ -7,7 +7,7 @@ export function heatView(scene: T.Scene) {
     4000,
   );
   mesh.count = 0;
-  mesh.frustumCulled = false;
+  mesh.frustumCulled = true;
   mesh.renderOrder = 3;
   scene.add(mesh);
   const m = new T.Matrix4(),
@@ -21,7 +21,7 @@ export function heatView(scene: T.Scene) {
         mesh.setMatrixAt(i, m.makeScale(1, 0.05, 1).setPosition(p.x + 0.5, 0.2, p.z + 0.5));
         mesh.setColorAt(i, c.setHSL((p.v / 100) * 0.33, 0.85, 0.5));
       });
-      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     },
   };

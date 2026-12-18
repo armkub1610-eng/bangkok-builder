@@ -85,7 +85,9 @@ export function launch(start: (s: City) => void) {
       ),
     );
 }
-export function hud(
+function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch{return null}}
+ function storePreference(k:string,v:number){try{localStorage.setItem('bb-'+k,String(v))}catch{}}
+ export function hud(
   worker: Worker,
   reset: (island: boolean) => void,
   resize: (q: number) => void,
@@ -116,7 +118,8 @@ export function hud(
     metrics = stats(city),
     speed = time.normal,
     last = speed,
-    battery = false,
+    battery = readPreference('battery')==='1',
+ quality=Number(readPreference('quality')??1),
     tool: Tool | undefined,
     plan: Plan | undefined,
     anchor: Point | undefined,
@@ -630,7 +633,7 @@ export function hud(
           th.settings +
           "</h3>" +
           th.quality.map((q, i) => button("q" + i, q)).join("") +
-          button("battery", th.battery) +
+          button("battery", th.battery) + '<p id="fps"></p>' +
           button("island", th.go) +
           button("return", t.center) +
           "<p>" +
@@ -639,16 +642,16 @@ export function hud(
           th.touch +
           "</p>",
       );
-      el("battery").classList.toggle("on", battery);
+      el("q"+quality).classList.add("on");el("battery").classList.toggle("on", battery);
       el("battery").onclick = () =>
         {
         el("battery").classList.toggle("on", (battery = !battery));
-        flow.saver(battery);
+        flow.saver(battery);storePreference("battery",Number(battery));resize(battery?0:quality);
       };
       th.quality.forEach(
         (_, i) =>
           (el("q" + i).onclick = () => {
-            resize(i);
+            quality=i;storePreference("quality",i);resize(battery?0:i);
             flow.quality(i);
             panel("");
           }),
@@ -780,8 +783,8 @@ export function hud(
     );
     if (plan) preview();
   };
-  resize(1);
-  flow.quality(1);
+  if(![0,1,2].includes(quality))quality=1;resize(battery?0:quality);flow.saver(battery);
+  flow.quality(quality);
   send({ init: city });
   const pad = (n: number) => String(Math.floor(n)).padStart(2, "0");
   const fmt = new Intl.DateTimeFormat("th-TH", {

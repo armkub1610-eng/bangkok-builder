@@ -1,5 +1,5 @@
 export const streetNames=["ครัวริมนที","ตลาดลมใต้","ม่วงนคร"]
-export const th = {
+export const th = {fps:"เฟรมต่อวินาที",
   title: "บางกอก บิลเดอร์",
   home: "พระนคร",
   island: "เกาะเทียน",
