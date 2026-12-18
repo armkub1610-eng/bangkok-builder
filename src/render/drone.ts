@@ -6,6 +6,8 @@ export function drone(
   focus: number[],
   zoom: number,
 ) {
+  let beforePhoto:
+    { pitch: number; yaw: number; distance: number; at: T.Vector3 } | undefined;
   const target = new T.Vector3(world.homeX, 0, 0),
     keys = new Set<string>(),
     points = new Map<number, T.Vector2>();
@@ -100,6 +102,18 @@ export function drone(
   return {
     reset,
     update,
+    photo: (on: boolean) => {
+      if (on) {
+        beforePhoto = { pitch, yaw, distance, at: target.clone() };
+        target.y = 0.74;
+        pitch = v.minPitch;
+        distance = 5;
+      } else if (beforePhoto) {
+        ({ pitch, yaw, distance } = beforePhoto);
+        target.copy(beforePhoto.at);
+        beforePhoto = undefined;
+      }
+    },
     focus: (x: number, z: number) => {
       reset();
       target.set(x, 0, z);

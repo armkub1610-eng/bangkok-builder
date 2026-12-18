@@ -97,7 +97,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   camera: T.PerspectiveCamera,
   canvas: HTMLCanvasElement,
   initial: City,
-  focus: (x: number, z: number) => void,
+  focus: (x: number, z: number) => void,photo:(on:boolean)=>void,
 ) {
   const audio=cityAudio();const atmosphere=weather(scene);const models = buildings(scene),
     flow = trafficView(scene),
@@ -410,7 +410,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   canvas.addEventListener(
     "pointerdown",
     (e) => {
-      if (!e.isPrimary) {
+      if (root.hidden || !e.isPrimary) {
         down = undefined;
         return;
       }
@@ -462,7 +462,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     el("data").innerHTML = infoHtml(city, c);
   }
   canvas.addEventListener("pointerdown", (e) => {
-    tapAt = e.isPrimary && e.button === 0 && !tool ? [e.clientX, e.clientY] : undefined;
+    tapAt = !root.hidden && e.isPrimary && e.button === 0 && !tool ? [e.clientX, e.clientY] : undefined;
   });
   canvas.addEventListener("pointerup", (e) => {
     if (!tapAt || Math.hypot(e.clientX - tapAt[0], e.clientY - tapAt[1]) > 7) return;
@@ -480,7 +480,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     showBuilding();
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" || e.buttons || tipBusy) return;
+    if (root.hidden || e.pointerType !== "mouse" || e.buttons || tipBusy) return;
     tipBusy = true;
     requestAnimationFrame(() => {
       tipBusy = false;
@@ -635,7 +635,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
           th.settings +
           "</h3>" +
           th.quality.map((q, i) => button("q" + i, q)).join("") +
-          button("audio",audio.enabled?th.mute:th.sound)+button("battery", th.battery) + '<p id="fps"></p>' +
+          button("photo",th.photo)+button("audio",audio.enabled?th.mute:th.sound)+button("battery", th.battery) + '<p id="fps"></p>' +
           button("island", th.go) +
           button("return", t.center) +
           "<p>" +
@@ -659,6 +659,16 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
             panel("");
           }),
       );
+      el("photo").onclick=()=>{
+        panel("");photo(true);root.hidden=true
+        const close=document.createElement('button')
+        close.textContent=th.exitPhoto
+        close.style.cssText="position:fixed;right:12px;bottom:16px;z-index:100;min-height:44px"
+        document.body.append(close)
+        const leave=()=>{photo(false);root.hidden=false;close.remove();window.removeEventListener('keydown',esc)}
+        const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')leave()}
+        window.addEventListener('keydown',esc);close.onclick=leave
+      }
       el("island").onclick = () => {
         reset(true);
         panel("");

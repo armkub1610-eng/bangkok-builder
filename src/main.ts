@@ -1,3 +1,4 @@
+import { environment } from "./render/environment";
 import * as T from "three";
 import { view, time, cityRules as r } from "./config/balance";
 import { timeOfDay } from "./sim/model";
@@ -14,10 +15,14 @@ else launch(start);
 function start(city: import("./sim/city").City) {
   const focus = r.starts[city.start];
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.03;
+  renderer.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(view.fov, 1, 0.06, 1800);
   const sky = new T.Color(),
     fog = new T.FogExp2(0, 0.0022);
+  const illuminate = environment(scene);
   scene.background = sky;
   scene.fog = fog;
   const ambient = new T.HemisphereLight(0xfffbee, 0x9fb4bf),
@@ -48,11 +53,20 @@ function start(city: import("./sim/city").City) {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { horizon: { value: sky }, zenith: { value: new T.Color() } },
+      uniforms: {
+        panorama: { value: null as T.Texture | null },
+        cloudMix: { value: 0 },
+        horizon: { value: sky },
+        zenith: { value: new T.Color() },
+      },
       vertexShader:
-        "varying float altitude; void main(){altitude=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `uniform vec3 horizon,zenith; varying float altitude;
+        "varying vec3 dir; varying float altitude; void main(){dir=position;altitude=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader: `uniform vec3 horizon,zenith;uniform sampler2D panorama;uniform float cloudMix;varying vec3 dir; varying float altitude;
  void main(){gl_FragColor=vec4(mix(horizon,zenith,smoothstep(0.,.55,altitude)),1.);
+ vec3 d=normalize(dir);
+ vec2 uv=vec2(atan(d.z,d.x)*.15915494+.5,asin(d.y)*.31830989+.5);
+ vec3 clouds=texture2D(panorama,uv).rgb;
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,clouds/(clouds+vec3(.52)),cloudMix*smoothstep(.005,.13,altitude));
  #include <colorspace_fragment>
  }`,
     }),
@@ -91,6 +105,7 @@ function start(city: import("./sim/city").City) {
     canvas,
     city,
     controls.focus,
+    controls.photo,
   );
   controls.reset();
   const night = new T.Color("#484778"),
@@ -125,6 +140,7 @@ function start(city: import("./sim/city").City) {
       .copy(night)
       .lerp(day, light)
       .lerp(sunset, warm * 0.84);
+    illuminate(hour, light, warm, quality > 0 && !ui.saving(), ui.weather.wet);
     ui.sound(camera.position.distanceTo(target));
     ui.detail(
       light,
@@ -133,14 +149,14 @@ function start(city: import("./sim/city").City) {
     ui.weather.frame(target, hour, light, ui.saving() ? 0 : quality);
     const haze = ui.weather.haze,
       rain = ui.weather.wet;
-    fog.density = haze ? 0.015 : rain ? 0.009 : 0.0028;
+    fog.density = haze ? 0.015 : rain ? 0.012 : 0.0055;
     if (haze || rain) sky.lerp(new T.Color(haze ? "#c6aa8b" : "#7d92a6"), 0.55);
     sun.target.position.copy(target);
     sun.castShadow = !ui.saving() && quality > 0 && light > 0.1 && !rain;
     fog.color.copy(sky);
-    ambient.intensity = 1.25 + light * 0.85;
+    ambient.intensity = 1.12 + light * 0.62;
     ambient.color.copy(night).lerp(day, 0.38 + 0.62 * light);
-    sun.intensity = 0.3 + light * 1.65;
+    sun.intensity = 0.3 + light * 2.45;
     sun.position
       .set(Math.sin(phase), Math.max(0.16, alt), -0.42)
       .normalize()
@@ -150,13 +166,15 @@ function start(city: import("./sim/city").City) {
     sun.color.set("#fff0cd").lerp(sunset, warm);
     glow.intensity = (1 - light) * 130;
     dome.position.copy(camera.position);
+    dome.material.uniforms.panorama.value = scene.environment;
+    dome.material.uniforms.cloudMix.value =
+      scene.environment && quality > 0 && !ui.saving() ? light * 0.88 : 0;
     dome.material.uniforms.zenith.value
       .set("#101633")
       .lerp(new T.Color("#499bed"), light)
       .lerp(new T.Color("#9264ac"), warm * 0.8);
-    const useBloom =
-      quality === 2 && light < 0.95 && !ui.saving() && floatBuffers;
-    if (useBloom && !loading) {
+    const useEffects = quality === 2 && !ui.saving() && floatBuffers;
+    if (useEffects && !loading) {
       loading = true;
       void import("./render/bloom")
         .then((m) => {
@@ -166,7 +184,7 @@ function start(city: import("./sim/city").City) {
           loading = false;
         });
     }
-    if (useBloom && bloom) bloom(1 - light);
+    if (useEffects && bloom) bloom(1 - light);
     else renderer.render(scene, camera);
   });
 }

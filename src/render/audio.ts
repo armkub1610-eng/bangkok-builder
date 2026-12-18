@@ -1,6 +1,6 @@
 import { sound as k } from "../config/balance";
 
-// A user gesture creates the audio graph. No samples or network calls are needed.
+// A user gesture creates the audio graph. Footsteps are optional on browsers without Ogg support.
 export function cityAudio() {
   let ctx: AudioContext | undefined,
     enabled = false,
@@ -9,8 +9,17 @@ export function cityAudio() {
     rain: GainNode,
     wind: GainNode,
     engine: GainNode;
-  let next = 0;
+  let next = 0,
+    stepAt = 0,
+    foot: AudioBuffer | undefined;
   function start(a: AudioContext) {
+    void fetch(import.meta.env.BASE_URL + "footstep00.ogg")
+      .then((r) => r.arrayBuffer())
+      .then((b) => a.decodeAudioData(b))
+      .then((b) => {
+        foot = b;
+      })
+      .catch(() => {});
     master = a.createGain();
     master.gain.value = 0;
     master.connect(a.destination);
@@ -102,6 +111,16 @@ export function cityAudio() {
       set(rain, wet ? 0.12 : 0);
       set(street, near * cars * 0.4);
       set(engine, near * cars * 0.018);
+      if (!paused && near > 0.72 && busy && foot && t > stepAt) {
+        const sample = a.createBufferSource(),
+          gain = a.createGain();
+        sample.buffer = foot;
+        sample.playbackRate.value = 0.85 + Math.random() * 0.28;
+        gain.gain.value = 0.24;
+        sample.connect(gain).connect(street);
+        sample.start();
+        stepAt = t + 0.43 + Math.random() * 0.13;
+      }
       if (!paused && near > 0.45 && busy && t > next) {
         horn(a);
         next = t + k.interval * (1 + Math.random());

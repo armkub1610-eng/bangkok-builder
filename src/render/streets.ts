@@ -1,3 +1,5 @@
+import { displayWindow } from "./store";
+import { surfaces } from "./surfaces";
 import * as T from "three";
 import { streetNames } from "../i18n/th";
 import { visual } from "../config/balance";
@@ -12,6 +14,7 @@ type Box = (
   color: string,
 ) => void;
 export function streets(scene: T.Scene) {
+  const skin = surfaces(scene);
   const windows = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshBasicMaterial({ color: 0xffd386, transparent: true }),
@@ -46,14 +49,36 @@ export function streets(scene: T.Scene) {
       visual.signs,
     );
   });
-  const all = [windows, ...signs];
+  const display = new T.InstancedMesh(
+    new T.PlaneGeometry(0.81, 0.35),
+    displayWindow(),
+    visual.signs,
+  );
+  // Circular barrel vault running the full length of the elevated platform.
+  const vault = new T.CylinderGeometry(0.74, 0.74, 1, 20, 1, true, -0.83, 1.66);
+  vault.rotateZ(Math.PI / 2);
+  vault.rotateX(-Math.PI / 2);
+  const canopy = new T.InstancedMesh(
+    vault,
+    new T.MeshStandardMaterial({
+      color: 0x8f999e,
+      metalness: 0.54,
+      roughness: 0.34,
+      side: T.DoubleSide,
+    }),
+    visual.signs,
+  );
+  canopy.castShadow = canopy.receiveShadow = true;
+  const all = [windows, display, canopy, ...signs];
   scene.add(...all);
   const m = new T.Matrix4();
   function clear() {
+    skin.clear();
     for (const o of all) o.count = 0;
   }
   clear();
   function flush() {
+    skin.flush();
     for (const o of all) {
       o.instanceMatrix.needsUpdate = true;
       o.computeBoundingSphere();
@@ -66,24 +91,32 @@ export function streets(scene: T.Scene) {
         m.makeScale(w, h, 0.018).setPosition(x, y, z),
       );
   }
-  function draw(c: Cell, cube: Box, horizontal: boolean) {
+  function draw(
+    c: Cell,
+    cube: Box,
+    horizontal: boolean,
+    across: (d: number) => boolean,
+  ) {
     const x = c.x + 0.5,
       z = c.z + 0.5,
       k = c.kind,
       n = Math.abs(c.x * 17 + c.z * 13);
-    if (["main", "avenue", "boulevard", "road"].includes(k)) {
+    if (k === "park" || k === "pond") skin.garden(x, z, k === "pond");
+    if (["main", "avenue", "boulevard", "road", "soi"].includes(k)) {
+      skin.asphalt(x, z);
       for (const d of [-1, 1])
-        cube(
-          x + (horizontal ? 0 : d * 0.476),
-          0.12,
-          z + (horizontal ? d * 0.476 : 0),
-          horizontal ? 1 : 0.05,
-          0.06,
-          horizontal ? 0.05 : 1,
-          n % 2 ? "#f9f5df" : "#db3829",
-        );
-      if (n % 5 === 0) {
-        cube(x - 0.39, 0.72, z - 0.39, 0.03, 1.4, 0.03, "#566068");
+        if (!across(d))
+          cube(
+            x + (horizontal ? 0 : d * 0.476),
+            0.12,
+            z + (horizontal ? d * 0.476 : 0),
+            horizontal ? 1 : 0.05,
+            0.06,
+            horizontal ? 0.05 : 1,
+            n % 2 ? "#f9f5df" : "#db3829",
+          );
+      if (k === "main" && n % 9 === 0 && !across(-1)) {
+        cube(x - 0.39, 0.72, z - 0.39, 0.018, 1.4, 0.018, "#566068");
         for (const [i, col] of [
           "#c93535",
           "#fff",
@@ -92,18 +125,28 @@ export function streets(scene: T.Scene) {
           "#fff",
           "#c93535",
         ].entries())
-          cube(x - 0.21, 1.39 - i * 0.036, z - 0.39, 0.35, 0.037, 0.018, col);
+          cube(x - 0.28, 1.39 - i * 0.022, z - 0.39, 0.22, 0.023, 0.018, col);
       }
       return false;
     }
     if ((k === "shop" && c.tier) || (k === "home" && c.tier === 3)) {
+      skin.storefront(x, z);
       const board = signs[n % signs.length];
       if (board.count < visual.signs)
         board.setMatrixAt(
           board.count++,
           m.makeTranslation(x, k === "shop" ? 0.7 : 0.72, z + 0.51),
         );
-      light(x, 0.3, z + 0.423, 0.62, 0.18);
+      if (k === "shop" && display.count < visual.signs) {
+        display.setMatrixAt(
+          display.count++,
+          m.makeTranslation(x, 0.322, z + 0.434),
+        );
+        cube(x, 0.535, z + 0.446, 0.92, 0.032, 0.11, "#e1f2de");
+        light(x, 0.524, z + 0.504, 0.88, 0.023);
+      } else
+        for (const q of [-0.3, -0.1, 0.1, 0.3])
+          light(x + q, 0.32, z + 0.431, 0.177, 0.312);
       if (k === "home") {
         for (const level of [0.98, 1.42])
           for (const j of [-1, 0, 1])
@@ -137,7 +180,7 @@ export function streets(scene: T.Scene) {
       for (const side of [-1, 1])
         light(x + side * 0.2, 0.42, z + 0.324, 0.12, 0.12);
     if (k === "home" && c.tier === 2)
-      light(x - 0.2, 0.86, z + 0.364, 0.18, 0.17);
+      light(x - 0.2, 0.86, z + 0.466, 0.18, 0.17);
     if (k === "flat" && c.tier)
       for (let i = 0; i < 5; i++)
         light(x + 0.5, 0.4 + i * 0.6, z + 1.37, 1.3, 0.17);
@@ -162,16 +205,41 @@ export function streets(scene: T.Scene) {
         "conference",
       ].includes(k)
     ) {
-      const floors = k === "tower" ? 14 : k === "hostel" ? 3 : 7;
+      const floors =
+        k === "tower" ? 15 + (n % 9) : k === "hostel" ? 3 : 6 + (n % 6);
       cube(x, 0.36, z, 0.97, 0.7, 0.92, "#d2d3cb");
+      for (const j of [-1, 0, 1]) {
+        cube(x + j * 0.294, 0.355, z + 0.465, 0.256, 0.48, 0.02, "#3b555c");
+        cube(x + 0.485, 0.355, z + j * 0.29, 0.02, 0.48, 0.25, "#415b64");
+      }
+      cube(x, 0.61, z + 0.45, 0.98, 0.044, 0.22, "#948878");
+      cube(x, 0.13, z + 0.471, 0.91, 0.055, 0.12, "#b7b4ac");
       for (let i = 0; i < floors; i++) {
         const y = 0.83 + i * 0.32,
           w = i > floors * 0.75 ? 0.62 : 0.8;
+        skin.floor(x, y, z, w);
         cube(x, y, z, w, 0.31, 0.72, "#386079");
-        cube(x, y + 0.14, z, w + 0.05, 0.04, 0.78, "#d7dbcd");
+        cube(
+          x,
+          y + 0.14,
+          z,
+          w + 0.035,
+          0.033,
+          0.765,
+          ["#73909b", "#e1d2b9", "#394b60", "#a8a49d"][n % 4],
+        );
         for (let j = 0; j < 3; j++)
-          if ((n + j + i) % 3)
-            light(x + (j - 1) * 0.195, y, z + 0.37, 0.15, 0.17);
+          if ((n * 3 + j * 13 + i * 7 + i * j) % 5 > 1) {
+            light(x + (j - 1) * 0.195, y, z + 0.381, 0.15, 0.17);
+            light(x + (j - 1) * 0.195, y, z - 0.372, 0.15, 0.17);
+            if (windows.count < visual.windows)
+              windows.setMatrixAt(
+                windows.count++,
+                m
+                  .makeScale(0.015, 0.17, 0.14)
+                  .setPosition(x + w / 2 + 0.01, y, z + (j - 1) * 0.19),
+              );
+          }
       }
       cube(x, 1 + floors * 0.32, z, 0.4, 0.38, 0.42, "#8b9aa5");
       return true;
@@ -269,6 +337,13 @@ export function streets(scene: T.Scene) {
         "marina",
       ].includes(k)
     ) {
+      const vertical = !horizontal;
+      const base = cube;
+      if ((k === "track" || k === "skystation") && !horizontal) {
+        cube = (a, b, d, w, h, l, t) =>
+          base(x + d - z, b, z + a - x, l, h, w, t);
+        horizontal = true;
+      }
       const y = k === "subway" ? 0.25 : 1.4;
       cube(x, y / 2, z, 0.22, y, 0.24, "#c2bfad");
       cube(
@@ -290,20 +365,97 @@ export function streets(scene: T.Scene) {
           horizontal ? 0.045 : 1,
           "#344053",
         );
+      if (k === "skystation") {
+        if (canopy.count < visual.signs)
+          canopy.setMatrixAt(
+            canopy.count++,
+            m
+              .makeRotationY(vertical ? Math.PI / 2 : 0)
+              .setPosition(x, y + 0.1, z),
+          );
+        for (const d of [-1, 1]) {
+          cube(x, y + 0.61, z + d * 0.54, 1, 0.045, 0.045, "#e5ded0");
+          light(x, y + 0.56, z + d * 0.49, 0.94, 0.022);
+        }
+        for (const d of [-1, 1]) {
+          cube(x, y + 0.14, z + d * 0.367, 1, 0.12, 0.235, "#e6ddc9");
+          cube(x, y + 0.32, z + d * 0.462, 1, 0.24, 0.027, "#335569");
+          cube(x, y + 0.47, z + d * 0.462, 1, 0.045, 0.042, "#d2e2ed");
+          for (let i = -3; i <= 3; i++)
+            cube(
+              x + i * 0.15,
+              y + 0.34,
+              z + d * 0.48,
+              0.018,
+              0.32,
+              0.018,
+              "#c6bdad",
+            );
+        }
+        for (const j of [-0.17, 0.17]) {
+          cube(x, y + 0.334, z + j, 0.985, 0.33, 0.27, "#edede8");
+          cube(x, y + 0.365, z + j, 0.99, 0.155, 0.28, "#153b50");
+          cube(x, y + 0.255, z + j, 0.99, 0.035, 0.28, "#d34b46");
+          for (const dx of [-0.4, -0.2, 0, 0.2, 0.4])
+            cube(x + dx, y + 0.35, z + j, 0.022, 0.25, 0.29, "#e4e8dc");
+        }
+      }
       if (!["track", "bridge"].includes(k)) {
         for (const d of [-0.4, 0.4])
           cube(x + d, y + 0.34, z, 0.06, 0.69, 0.07, "#cfdfdf");
-        for (let i = -4; i <= 4; i++)
+        if (k !== "skystation")
+          for (let i = -4; i <= 4; i++)
+            cube(
+              x,
+              y + 0.81 - i * i * 0.013,
+              z + i * 0.115,
+              1,
+              0.055,
+              0.122,
+              i % 2 ? "#69848f" : "#8ca3a9",
+            );
+      }
+      return true;
+    }
+    if (k === "weekend") {
+      // Ceremonial entrance for the weekend market.
+      for (const d of [-1, 1]) {
+        cube(x + d * 0.353, 0.83, z, 0.115, 1.62, 0.16, "#a5251a");
+        for (const y of [0.18, 1.14, 1.48])
+          cube(x + d * 0.353, y, z, 0.167, 0.09, 0.218, "#edb749");
+        cube(x + d * 0.258, 1.1, z + 0.13, 0.108, 0.178, 0.105, "#dc3824");
+        light(x + d * 0.258, 1.1, z + 0.19, 0.08, 0.14);
+      }
+      cube(x, 1.38, z, 0.91, 0.27, 0.22, "#8a251b");
+      for (let i = 0; i < 3; i++) {
+        const y = 1.54 + i * 0.146;
+        cube(x, y, z, 1 - i * 0.17, 0.084, 0.45 - i * 0.08, "#d59636");
+        cube(
+          x,
+          y + 0.06,
+          z,
+          0.86 - i * 0.17,
+          0.077,
+          0.37 - i * 0.08,
+          "#315d57",
+        );
+        for (const d of [-1, 1])
           cube(
-            x,
-            y + 0.81 - i * i * 0.013,
-            z + i * 0.115,
-            1,
-            0.055,
-            0.122,
-            "#479ab0",
+            x + d * (0.46 - i * 0.085),
+            y + 0.06,
+            z,
+            0.066,
+            0.13,
+            0.45 - i * 0.08,
+            "#e8b753",
           );
       }
+      const board = signs[n % signs.length];
+      if (board.count < visual.signs)
+        board.setMatrixAt(
+          board.count++,
+          m.makeScale(0.74, 0.94, 1).setPosition(x, 1.38, z + 0.122),
+        );
       return true;
     }
     if (
@@ -316,7 +468,7 @@ export function streets(scene: T.Scene) {
         "temple",
         "streetfood",
         "backpack",
-        "weekend",
+
         "market",
         "themepark",
       ].includes(k)
@@ -344,6 +496,7 @@ export function streets(scene: T.Scene) {
     clear,
     flush,
     frame(day: number, near: boolean) {
+      display.material.color.setScalar(1.28 - 0.49 * day);
       windows.visible = day < 0.97;
       windows.material.opacity = 1 - day;
       for (const sign of signs) {
