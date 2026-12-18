@@ -1,5 +1,9 @@
 # Changelog
 
+## Add synthesized street, rain and wind ambience · 2026-12-18
+
+- Opt in from settings. Camera distance, actual traffic, rain, pause and page visibility drive the Web Audio graph.
+
 ## Persist quality presets and reduce battery load · 2026-12-18
 
 - Scale shadow maps and pixel density, cull traffic and overlays, cap agents immediately and expose measured frame rate in settings.
