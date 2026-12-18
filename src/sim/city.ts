@@ -295,7 +295,8 @@ export function stats(s: City, analysis = report(s)) {
     soi = 0,
     wood = 0,
     town = 0,
-    mixed = 0;
+    mixed = 0,
+    retail = 0;
   for (const c of Object.values(s.cells)) {
     if (c.kind === "flat" && c.tier) people += b.flatSize;
     if (c.kind === "home") {
@@ -309,6 +310,11 @@ export function stats(s: City, analysis = report(s)) {
       }
     }
     if (c.kind === "shop" && c.tier) shops++;
+    // A convenience store or mall trades and employs like several small shops.
+    if (r.retail[c.kind]) {
+      shops += r.retail[c.kind];
+      retail += r.retail[c.kind];
+    }
     if (traffic.roads.includes(c.kind))
       roads += r.prices[c.kind as keyof typeof r.prices];
     if (c.kind === "soi") soi++;
@@ -393,6 +399,8 @@ export function stats(s: City, analysis = report(s)) {
     trade: commerce,
     railFare,
     trains: trains(s),
+    retail,
+    output: Math.round(people * r.wage + (shops - mixed) * r.sales + mixed * r.shophouseSales),
     trip,
     leases: lease.list,
     interest,

@@ -6,7 +6,7 @@ import { balanceIndex } from "./insight";
 
 type Info = ReturnType<typeof report>;
 type Stats = ReturnType<typeof stats>;
-export type Sample = { day: number; people: number; mood: number; index: number; cash: number };
+export type Sample = { day: number; people: number; mood: number; index: number; cash: number; output?: number };
 export type Election = { day: number; won: boolean; popularity: number };
 
 // Levels 4 to 7: population plus one quality condition (balance pillars, tourists per year).
@@ -38,7 +38,7 @@ export function promote(s: City, info: Info, m: Stats): City {
 export const popularity = (mood: number, index: number) =>
   Math.round(p.poll.moodWeight * mood + p.poll.balanceWeight * index);
 export function sample(day: number, s: City, m: Stats, index: number): Sample {
-  return { day, people: m.people, mood: m.mood, index, cash: Math.round(s.cash) };
+  return { day, people: m.people, mood: m.mood, index, cash: Math.round(s.cash), output: m.output };
 }
 export const trim = <T,>(list: T[] | undefined, add: T, keep: number) =>
   [...(list ?? []), add].slice(-keep);
@@ -96,9 +96,26 @@ export function validProgress(s: Partial<City>) {
     (s.popularity === undefined || good(s.popularity, 0, 100)) &&
     (s.history === undefined ||
       (Array.isArray(s.history) && s.history.length <= p.history.keep &&
-        s.history.every((h) => h && good(h.day) && good(h.people) && good(h.mood, 0, 100) && good(h.index, 0, 100) && Number.isFinite(h.cash)))) &&
+        s.history.every((h) => h && good(h.day) && good(h.people) && good(h.mood, 0, 100) && good(h.index, 0, 100) && Number.isFinite(h.cash) && (h.output === undefined || good(h.output))))) &&
     (s.polls === undefined || (Array.isArray(s.polls) && s.polls.length <= p.poll.keep && s.polls.every((n) => good(n, 0, 100)))) &&
     (s.elections === undefined ||
       (Array.isArray(s.elections) && s.elections.length <= 50 && s.elections.every((e) => e && good(e.day) && typeof e.won === "boolean")))
   );
+}
+// Labour market: the workforce is a share of residents, jobs come from shops, malls and
+// convenience stores. Unemployment is the share of the workforce without a job, in percent.
+export function labour(people: number, shops: number) {
+  const workforce = Math.round(people * p.labour.share),
+    jobs = shops * r.shopJobs,
+    employed = Math.min(workforce, jobs);
+  return { workforce, jobs, employed, unemployment: workforce ? Math.round((1 - employed / workforce) * 1000) / 10 : 0 };
+}
+// Growth of the city's daily output against the sample about a year back, or the oldest one
+// that has output when the record is shorter. Plain percent change over `days`, not compounded,
+// so a young city does not show absurd yearly rates. Undefined until there is a sample.
+export function growth(history: Sample[] | undefined, output: number, day: number) {
+  const past = (history ?? []).filter((h) => h.output !== undefined && h.output > 0 && h.day < day).slice(-p.labour.growthSamples)[0];
+  if (!past) return undefined;
+  const rate = Math.round((output / past.output! - 1) * 1000) / 10;
+  return { rate: Math.max(-p.labour.growthCap, Math.min(p.labour.growthCap, rate)), days: day - past.day };
 }

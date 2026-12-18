@@ -7,6 +7,7 @@ import {
   quote,
   valid,
   demand,
+  key,
   type City,
   type Tool,
 } from "./city";
@@ -103,4 +104,33 @@ test("districts are bought one at a time at a rising price", async () => {
   expect(buyLand({ ...a, cash: 1 }, buyable(a)[0])).toBe("poor");
   expect(valid(JSON.parse(JSON.stringify(a)))).toBe(true);
   expect(valid({ ...a, owned: [] })).toBe(false);
+});
+
+test("a convenience store and malls count as several shops for jobs and sales tax", () => {
+  const base = create(0, 1, false),
+    [sx, sz] = r.starts[0],
+    withKind = (kind: string) => ({ ...base, cells: { ...base.cells, [key(sx + 3, sz + 3)]: { x: sx + 3, z: sz + 3, kind, tier: 0, age: 0 } } }) as typeof base,
+    plain = stats(base);
+  for (const kind of ["minimart", "mallsmall", "mallmid"]) {
+    const m = stats(withKind(kind));
+    expect(m.shops - plain.shops).toBe(r.retail[kind]);
+    expect(m.retail).toBe(r.retail[kind]);
+    expect(m.business).toBeGreaterThan(plain.business);
+    expect(m.output).toBeGreaterThan(plain.output);
+    expect(valid(withKind(kind))).toBe(true);
+  }
+  expect(r.retail.mallmid).toBeGreaterThan(r.retail.mallsmall);
+  expect(r.retail.mallsmall).toBeGreaterThan(r.retail.minimart);
+});
+test("the player can place a convenience store and both malls, paying the listed price", () => {
+  let s = { ...create(0), level: 7, cash: r.funds[1] * 2 };
+  const [x, z] = r.starts[0];
+  for (const [i, tool] of (["minimart", "mallsmall", "mallmid"] as Tool[]).entries()) {
+    const before = s.cash;
+    s = place(s, tool, 2 + i, 1);
+    expect(s.cells[key(x + 2 + i, z + 1)].kind).toBe(tool);
+    expect(before - s.cash).toBe(r.prices[tool]);
+  }
+  // The larger malls are locked until the city has grown.
+  expect(quote(create(0), { tool: "mallmid", a: [x + 2, z + 1], b: [x + 2, z + 1] }).error).not.toBe("");
 });

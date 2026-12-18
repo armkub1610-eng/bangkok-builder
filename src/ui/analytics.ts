@@ -1,8 +1,8 @@
 import { analyticsText as t, ui } from "../i18n/th";
-import { progress as p, cityRules as r } from "../config/balance";
+import { progress as p, cityRules as r, time } from "../config/balance";
 import type { City, stats as statsFn } from "../sim/city";
 import type { report as reportFn } from "../sim/services";
-import { calendar, districtReport, levelGoal } from "../sim/progress";
+import { calendar, districtReport, levelGoal, labour, growth } from "../sim/progress";
 import { balanceIndex } from "../sim/insight";
 import { district } from "../sim/land";
 import { th } from "../i18n/th";
@@ -38,6 +38,15 @@ export function analyticsPanel(setHeat: (layer: string) => void, current: () => 
       const dr = districtReport(city, info, district);
       html += "<h3>" + t.districts + "</h3>" + (dr.length ? dr.map((d) => row(th.areas[d.district % th.areas.length] ?? String(d.district), d.people + " " + ui.people + " · ☺ " + d.mood)).join("") : "<p>-</p>");
       const h = city.history ?? [];
+      const work = labour(m.people, m.shops),
+        rate = growth(h, m.output, Math.floor(city.hour / time.day));
+      html += "<h3>" + t.economy + "</h3>" +
+        row(t.unemployment, work.unemployment.toLocaleString("th-TH") + "%") +
+        row(t.jobs, work.jobs.toLocaleString("th-TH") + " / " + work.workforce.toLocaleString("th-TH")) +
+        (m.retail ? row(t.retailJobs, (m.retail * r.shopJobs).toLocaleString("th-TH")) : "") +
+        row(t.output, money(m.output)) +
+        row(rate && rate.days < r.days ? t.growthSince + " " + rate.days + " " + t.growthDays : t.growth, rate === undefined ? t.growthWait : (rate.rate > 0 ? "+" : "") + rate.rate.toLocaleString("th-TH") + "%") +
+        (h.filter((x) => x.output !== undefined).length > 1 ? chart(h.filter((x) => x.output !== undefined).map((x) => x.output!), "#c9a0ff") : "");
       html += "<h3>" + t.history + "</h3>" + (h.length < 2 ? "<p>" + t.noHistory + "</p>" :
         "<small>" + t.people + "</small>" + chart(h.map((x) => x.people), "#94f5c2") +
         "<small>" + t.mood + "</small>" + chart(h.map((x) => x.mood), "#ffda81") +

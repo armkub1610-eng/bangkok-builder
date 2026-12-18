@@ -378,6 +378,66 @@ export function streets(scene: T.Scene) {
       cube(x - 0.45, 0.7, z + 0.45, 0.18, 0.15, 0.18, "#ffe5a5");
       cube(x - 0.45, 0.8, z + 0.45, 0.25, 0.06, 0.25, "#dc4529");
     }
+    if (k === "minimart") {
+      // Convenience store: white box, striped fascia, bright glass front, sign and parked bikes.
+      cube(x, 0.36, z, 0.92, 0.5, 0.8, "#f4f3ee");
+      cube(x, 0.66, z, 0.98, 0.07, 0.86, "#dfe3e4");
+      cube(x - 0.25, 0.77, z - 0.2, 0.22, 0.14, 0.2, "#c8ccd0");
+      for (const [i, col] of ["#0f8f8a", "#ffd23f", "#ffffff"].entries())
+        cube(x, 0.555 + i * 0.03, z + 0.41, 0.94, 0.03, 0.04, col);
+      skin.storefront(x, z);
+      put(c.x, c.z, m.makeTranslation(x, 0.78, z + 0.44));
+      if (display.count < visual.signs) display.setMatrixAt(display.count++, m.makeTranslation(x, 0.322, z + 0.434));
+      light(x, 0.524, z + 0.504, 0.88, 0.023);
+      glow(x, 0.645, z + 0.445, 0.92, 0.014, 0.014, "#35e0ff");
+      for (const dx of [-0.3, -0.12, 0.2]) {
+        cube(x + dx, 0.2, z + 0.66, 0.07, 0.14, 0.24, ["#d44836", "#2f6fb5", "#1c2431"][Math.round((dx + 0.3) * 4) % 3]);
+        cube(x + dx, 0.3, z + 0.6, 0.09, 0.05, 0.06, "#202935");
+      }
+      return true;
+    }
+    if (k === "mallsmall" || k === "mallmid") {
+      // Shopping mall: a wide block with a glass atrium, entrance canopy, advert screens, a lit
+      // rooftop sign and, on the larger one, a glass corner tower.
+      const mid = k === "mallmid",
+        floors = mid ? 5 : 3,
+        hgt = floors * 0.34,
+        roofY = 0.11 + hgt,
+        accent = neonTones[n % neonTones.length];
+      cube(x, 0.11 + hgt / 2, z, 0.96, hgt, 0.92, mid ? "#e6e0d2" : "#efe9dc");
+      cube(x, roofY + 0.03, z, 1, 0.06, 0.96, mid ? "#b8442f" : "#2f7f9c");
+      for (let i = 0; i < floors; i++) {
+        const y = 0.28 + i * 0.34;
+        skin.floor(x, y, z + 0.37, 0.42, 0.2, "#7fb6d6", "#ffffff", 0.3, 0.012);
+        for (const sx of [-0.36, 0.36]) {
+          cube(x + sx, y, z + 0.462, 0.2, 0.16, 0.012, "#3b5563");
+          if ((n + i) % 3) light(x + sx, y, z + 0.47, 0.18, 0.13);
+        }
+        cube(x, y + 0.165, z + 0.465, 0.97, 0.025, 0.02, "#c9c2b2");
+      }
+      cube(x, 0.36, z + 0.56, 0.5, 0.03, 0.16, "#3a4650");
+      for (const sx of [-0.22, 0.22]) cube(x + sx, 0.19, z + 0.62, 0.03, 0.34, 0.03, "#8f999d");
+      // Rooftop: plant, and parking bays on the small mall.
+      cube(x - 0.28, roofY + 0.13, z - 0.26, 0.26, 0.14, 0.28, "#aeb4b8");
+      if (!mid) for (let j = -1; j <= 2; j++) cube(x + j * 0.14, roofY + 0.065, z + 0.05, 0.012, 0.01, 0.3, "#f3f3ee");
+      else {
+        for (let i = 0; i < 4; i++) {
+          skin.floor(x + 0.28, roofY + 0.2 + i * 0.3, z - 0.24, 0.34, 0.34, "#5fa3c9", "#e6ecef", 0.27, 0.012);
+          cube(x + 0.28, roofY + 0.2 + i * 0.3, z - 0.24, 0.33, 0.3, 0.33, "#3d6f96");
+        }
+        cube(x + 0.28, roofY + 1.28, z - 0.24, 0.38, 0.05, 0.38, "#d8b65a");
+      }
+      cube(x + 0.487, 0.11 + hgt * 0.58, z, 0.02, 0.44, 0.72, "#15191d");
+      advert(n, x + 0.5, 0.11 + hgt * 0.58, z, 0.68, true);
+      if (mid) {
+        cube(x - 0.3, roofY - 0.25, z + 0.47, 0.34, 0.22, 0.02, "#15191d");
+        advert(n + 5, x - 0.3, roofY - 0.25, z + 0.485, 0.31, false);
+      }
+      put(c.x + 8192, c.z, m.makeScale(1.05, 1.5, 1).setPosition(x, roofY + 0.24, z + 0.42));
+      glow(x, roofY + 0.07, z + 0.49, 0.98, 0.02, 0.02, accent);
+      glow(x, 0.385, z + 0.645, 0.5, 0.014, 0.014, accent);
+      return true;
+    }
     if (
       [
         "tower",

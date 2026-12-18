@@ -1,5 +1,13 @@
 # Changelog
 
+## Convenience store, malls and economy figures · 2026-12-18
+
+- New build category "ค้าปลีกและห้าง" with three buildings the player places directly: convenience store (฿2M), small mall (฿30M, city level 2) and medium mall (฿90M, city level 4). Each has its own look: striped fascia and parked motorbikes on the store; glass atrium, entrance canopy, advert screens and a lit rooftop sign on the malls; a glass corner tower on the medium mall. All names are invented.
+- They trade and employ like 3, 14 and 36 small shops (`cityRules.retail`), so they raise jobs, housing demand and business tax through the existing formulas.
+- Analytics panel has a new "เศรษฐกิจ" section: unemployment rate, jobs against workforce, jobs from retail, daily output and growth, with an output chart. Workforce is 62% of residents; jobs are shops × 12.
+- Growth is the plain change in daily output against the sample a year back (or the oldest one in a younger city, labelled with the number of days), capped at ±999%. History samples now store output; old saves load unchanged and show "waiting for data" until the next weekly sample.
+- Not done: each mall is one tile, the large mall from the reference image is not built, and unemployment does not yet feed happiness or crime.
+
 ## Pictures in the build menu · 2026-12-18
 
 - Every button in the build menu now shows a small picture of the building it makes, drawn with the same code as the city so it always matches. Roads show a short stretch; add-ons (lamp, walkway, pipe) show on a road.
