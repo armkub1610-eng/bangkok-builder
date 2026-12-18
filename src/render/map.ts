@@ -1,40 +1,9 @@
 import * as T from "three";
 import { world as w, view } from "../config/balance";
-const { sin, cos, abs, hypot } = Math;
-export const river = (z: number) =>
-  w.river[0] * sin(z / w.river[1]) + w.river[2] * sin(z / w.river[3]);
-const canal = (x: number) => {
-  const [center, amplitude, period] = x < 0 ? w.west : w.east;
-  return center + amplitude * sin(x / period);
-};
-const coast = (x: number) =>
-  w.coast + w.shore[0] * cos(x / w.shore[1]) + w.shore[2] * sin(x / w.shore[3]);
-const island = (x: number, z: number) =>
-  hypot(
-    (x - w.islandX) / w.islandRadius[0],
-    (z - w.islandZ) / w.islandRadius[1],
-  );
-export function district(x: number, z: number) {
-  const half = w.size / 2;
-  if (x < -half || z < -half || x >= half || z >= half) return -1;
-  return (
-    Math.floor((x + half) / w.district) +
-    (w.size / w.district) * Math.floor((z + half) / w.district)
-  );
-}
-export function terrain(x: number, z: number) {
-  if (island(x, z) < 1) return "island";
-  if (z > coast(x)) return "sea";
-  if (abs(x - river(z)) < w.riverWidth / 2) return "river";
-  if (
-    x !== 0 &&
-    Math.sign(x) * (x - river(z)) >= -1 &&
-    abs(z - canal(x)) < w.canalWidth / 2
-  )
-    return "canal";
-  return "land";
-}
-export function makeMap(scene: T.Scene) {
+import { district, terrain, river, coast, canal, island } from "../sim/land";
+export { district, terrain, river } from "../sim/land";
+const { sin, cos, abs } = Math;
+export function makeMap(scene: T.Scene, start: number) {
   let seed = w.seed;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const c = document.createElement("canvas"),
@@ -93,7 +62,7 @@ export function makeMap(scene: T.Scene) {
     [0, "#398e96"],
   ] as const) {
     line(
-      samples.filter((z) => z <= 85).map((z) => [river(z), z]),
+      samples.filter((z) => z <= w.coast + 7).map((z) => [river(z), z]),
       color,
       w.riverWidth + width,
     );
@@ -143,7 +112,7 @@ export function makeMap(scene: T.Scene) {
   const d = w.district;
   g.fillStyle = "#113f5030";
   for (let i = 0; i < (w.size / d) ** 2; i++)
-    if (i !== w.start)
+    if (i !== start)
       g.fillRect(
         (i % (w.size / d)) * d - half,
         Math.floor(i / (w.size / d)) * d - half,
@@ -152,7 +121,12 @@ export function makeMap(scene: T.Scene) {
       );
   g.strokeStyle = "#fff5aa";
   g.lineWidth = 0.38;
-  g.strokeRect(-d / 2, -d / 2, d, d);
+  g.strokeRect(
+    (start % (w.size / d)) * d - half,
+    Math.floor(start / (w.size / d)) * d - half,
+    d,
+    d,
+  );
   const groups = new Map<T.BufferGeometry, Array<[T.Matrix4, T.Color]>>();
   const box = new T.BoxGeometry(),
     tree = new T.IcosahedronGeometry(1, 0),
@@ -199,6 +173,7 @@ export function makeMap(scene: T.Scene) {
             ? w.islandZ + rand() * 14 - 7
             : rand() * w.size - half;
     const t = terrain(x, z);
+    if (district(x, z) === start && z < coast(x) - 1) continue;
     if (
       (t !== "land" && t !== "island") ||
       (t === "island" && island(x, z) > 0.8) ||

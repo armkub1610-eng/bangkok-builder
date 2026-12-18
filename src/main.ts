@@ -1,15 +1,16 @@
 import * as T from "three";
-import { view, time } from "./config/balance";
+import { view, time, cityRules as r } from "./config/balance";
 import { th } from "./i18n/th";
-import { makeMap, district, terrain } from "./render/map";
+import { makeMap } from "./render/map";
 import { drone } from "./render/drone";
-import { hud } from "./ui/hud";
+import { launch, hud } from "./ui/hud";
 document.title = th.title;
 const canvas = document.querySelector("canvas")!;
 if (!canvas.getContext("webgl2", { antialias: true }))
   document.body.textContent = th.error;
-else start();
-function start() {
+else launch(start);
+function start(city: import("./sim/city").City) {
+  const focus = r.starts[city.start];
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(view.fov, 1, 0.06, 1800);
@@ -20,7 +21,7 @@ function start() {
   const ambient = new T.HemisphereLight(0xfffbee, 0x9fb4bf),
     sun = new T.DirectionalLight(0xffebbc);
   scene.add(ambient, sun);
-  makeMap(scene);
+  makeMap(scene, focus[2]);
   const glow = new T.PointLight(0xffb735, 0, 24);
   glow.position.set(16, 5, 1);
   scene.add(glow);
@@ -39,14 +40,14 @@ function start() {
     }),
   );
   scene.add(dome);
-  const controls = drone(canvas, camera);
+  const controls = drone(canvas, camera, focus, r.zoom);
   const worker = new Worker(new URL("./sim/clock.ts", import.meta.url), {
     type: "module",
   });
   let hour = time.start,
     quality = 1,
     prev = 0;
-  worker.onmessage = (e) => (hour = e.data);
+
   function resize(q: number) {
     quality = q;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -55,7 +56,7 @@ function start() {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   }
   window.onresize = () => resize(quality);
-  const ui = hud(worker, controls.reset, resize);
+  const ui = hud(worker, controls.reset, resize, scene, camera, canvas, city);
   controls.reset();
   const night = new T.Color("#484778"),
     day = new T.Color("#abe0f5"),
@@ -64,7 +65,8 @@ function start() {
     const dt = now - prev;
     if (ui.saving() && dt < time.second / view.batteryFps - 1) return;
     prev = now;
-    const target = controls.update(Math.min(dt, 100));
+    hour = ui.update();
+    controls.update(Math.min(dt, 100));
     const phase = (hour / time.day) * Math.PI * 2,
       alt = -Math.cos(phase);
     const light = T.MathUtils.smoothstep(alt, -0.55, 0.55),
@@ -79,11 +81,6 @@ function start() {
     sun.intensity = 0.3 + light * 1.65;
     sun.position.set(Math.sin(phase), Math.max(0.25, alt), 0.42);
     sun.color.set("#fff0cd").lerp(sunset, warm);
-    ui.update(
-      hour,
-      district(target.x, target.z),
-      terrain(target.x, target.z) === "island",
-    );
     glow.intensity = (1 - light) * 130;
     dome.position.copy(camera.position);
     dome.material.uniforms.zenith.value
