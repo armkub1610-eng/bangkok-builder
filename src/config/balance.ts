@@ -81,7 +81,14 @@ export const progress={names:['ชุมชน','ตำบล','อำเภอ'
  next:{4:{people:50000,pillars:50,tourists:0,reward:200000000},5:{people:250000,pillars:0,tourists:1000000,reward:1000000000},
   6:{people:1000000,pillars:65,tourists:5000000,reward:3000000000},7:{people:5000000,pillars:70,tourists:30000000,reward:0}} as Record<number,{people:number,pillars:number,tourists:number,reward:number}>,
  maxLevel:7,history:{every:7,keep:104},labour:{share:.62,growthSamples:52,growthCap:999},
- governor:{weights:{income:.25,jobs:.2,safety:.15,health:.15,education:.15,clean:.1},incomeTarget:900,low:25,letterDays:7,decay:1,trendDays:7,bonusKinds:['temple','park'] as string[],bonusEach:1,bonusCap:5,grant:{perHead:2000,step:5,max:15,cut:5,cutBelow:40,jobless:5,approval:60}},
+ governor:{weights:{income:.25,jobs:.2,safety:.15,health:.15,education:.15,clean:.1},incomeTarget:900,low:25,letterDays:7,decay:1,trendDays:7,bonusKinds:['temple','park'] as string[],bonusEach:1,bonusCap:5,grant:{perHead:2000,step:5,max:15,cut:5,cutBelow:40,jobless:5,approval:60},
+  // Election: approval needed by mode (easy, normal, hard, sandbox); a lost term can be restarted for a fine.
+  election:{pass:[50,55,60,0],fineShare:.1,fineMin:5000000},
+  // Growth order: what a home needs before it reaches each tier.
+  // The order starts once the city has growthFrom residents, so the first streets of the tutorial still grow on their own.
+  growth:{2:['jobs'],3:['clinic','police','school']} as Record<number,string[]>,growthFrom:150,
+  // Labour balance per district: jobs per industry building; more industry jobs than workers (plus slack) cuts income and adds pollution.
+  work:{jobs:{farm:20,orchid:10,shrimp:15,mill:40,factory:120,textile:80,carplant:200,techoffice:150,warehouse:30} as Record<string,number>,slack:.15,outputLoss:.5,pollution:30}},
  poll:{moodWeight:.6,balanceWeight:.4,keep:8,electionYears:4,win:50,prize:20000000},
  layers:['mood','housing','work','commute','environment','safety','health','education','leisure','land','rent','income'],
  landScale:[.8,.3],rentScale:.6};

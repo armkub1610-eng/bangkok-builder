@@ -1,5 +1,5 @@
 import { analyticsText as t, governorText as gt, ui } from "../i18n/th";
-import { scorecard, grant, weakest, kpis } from "../sim/governor";
+import { scorecard, grant, weakest, kpis, passMark, electionIn } from "../sim/governor";
 import { progress as p, cityRules as r, time } from "../config/balance";
 import type { City, stats as statsFn } from "../sim/city";
 import type { report as reportFn } from "../sim/services";
@@ -57,6 +57,18 @@ export function analyticsPanel(setHeat: (layer: string) => void, current: () => 
         row(gt.fix, weakest(card.scores).map((k) => gt.kpi[k]).join(" · "));
       html += "<h3>" + t.heat + "</h3><p>" + t.heatHelp + "</p>" +
         p.layers.map((l) => '<button data-layer="' + l + '"' + (current() === l ? ' class="on"' : "") + ">" + t.layers[l as keyof typeof t.layers] + "</button>").join("");
+      // Labour against jobs in each district.
+      html += "<h3>" + gt.work + "</h3><p>" + gt.workHelp + "</p>" + (card.work.length
+        ? card.work.map((x) => {
+            const top = Math.max(x.workforce, x.jobs, 1);
+            return row(th.areas[x.district] ?? String(x.district), gt.workState[x.state]) +
+              '<div class="meter pair"><i style="width:' + (100 * x.workforce) / top + '%;background:#8fd0ff"></i><i style="width:' + (100 * x.jobs) / top + "%;background:" + (x.state === "short" ? "#ff7a6b" : x.state === "idle" ? "#ffda81" : "#94f5c2") + '"></i></div><small>' +
+              gt.workLine.replace("{w}", x.workforce.toLocaleString("th-TH")).replace("{j}", x.jobs.toLocaleString("th-TH")) + "</small>";
+          }).join("")
+        : "<p>" + gt.noWork + "</p>");
+      if (city.mode !== r.free)
+        html += "<p>" + gt.electionRule.replace("{need}", String(passMark(city.mode))) + "</p>" +
+          row(gt.nextElection, electionIn(Math.floor(city.hour / time.day)) + " " + gt.days);
       const dr = districtReport(city, info, district);
       html += "<h3>" + t.districts + "</h3>" + (dr.length ? dr.map((d) => row(th.areas[d.district % th.areas.length] ?? String(d.district), d.people + " " + ui.people + " · ☺ " + d.mood)).join("") : "<p>-</p>");
       const h = city.history ?? [];

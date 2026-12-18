@@ -1,3 +1,4 @@
+import { governorText as gt } from "../i18n/th";
 import { buildingText as bt, civicText, ui } from "../i18n/th";
 import { look, inspect, legend, type Look } from "../sim/inspect";
 import { report, type Issue } from "../sim/services";
@@ -42,6 +43,7 @@ export function infoHtml(city: City, c: Cell): string {
     '<div class="row">' + icon(l) + "<h3>" + bt.names[l] + "</h3></div><p>" +
     bt.tierNames[l] + " · " + bt.hints[l] + "</p>";
   if(i.reason){const [why,action]=bt.vacancy[i.reason];return '<h3>'+bt.names.empty+'</h3><b>'+why+'</b><p>'+action+'</p>'}
+  if (i.stall) html += "<p><b>" + gt.stall + ":</b> " + gt.needs[i.stall as keyof typeof gt.needs] + "</p>";
   if (i.people) html += row(bt.residents, i.people + " " + bt.person);
   else if (l !== "shop") html += row(bt.residents, bt.none);
   if (i.jobs) html += row(bt.jobs, String(i.jobs));

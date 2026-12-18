@@ -3,6 +3,7 @@ import { overlay, reconcile, repair, state, utilities } from "./services";
 import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg, trade as tradeCfg, tourism as tourismCfg } from "../config/balance";
 import { borrow, repay, climate, renovate } from "./economy";
 import { buyLand, openMap } from "./territory";
+import { settle } from "./governor";
 import { visualAdvance } from "./model";
 import { plan as trafficPlan, tolls } from "./traffic";
 import {
@@ -147,6 +148,10 @@ self.onmessage = ({ data: d }) => {
       city = next;
       notice = "borrowed";
     }
+  }
+  if (d.term === "accept" || d.term === "retry" || d.term === "sandbox") {
+    city = settle(city, d.term);
+    notice = "termSet";
   }
   if (d.openmap === true) {
     city = openMap(city);

@@ -600,6 +600,9 @@ svg.chart { width: 100%; height: 42px; display: block; margin-bottom: 6px; }
 #data button.on { background: #ffda81; color: #102d37; }
 #data .meter { height: 6px; border-radius: 3px; background: #ffffff22; margin: 2px 0 8px; overflow: hidden; }
 #data .meter i { display: block; height: 100%; border-radius: 3px; }
+#data .meter.pair { height: 14px; background: none; }
+#data .meter.pair i { height: 6px; margin-bottom: 2px; }
+#data .meter + small { display: block; margin: -4px 0 10px; opacity: .8; }
 #data details > summary { list-style: none; cursor: pointer; min-height: 44px; }
 #data details > summary::-webkit-details-marker { display: none; }
 #data details > small { display: block; margin: -2px 0 10px; opacity: .8; }
@@ -637,3 +640,14 @@ footer i { font-style: normal; }
   #undo:disabled { display: none; }
   #quote { bottom: 82px; }
 }
+
+/* Election countdown strip and the result dialog. */
+#term { position: absolute; left: 50%; transform: translateX(-50%); top: 64px; z-index: 3; max-width: 96vw; min-height: 44px; padding: 6px 12px; border-radius: 14px; background: #102d37f0; color: #fff; font-size: 13px; text-align: center; }
+#term span { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin-top: 2px; font-size: 11px; opacity: .9; }
+#term i { font-style: normal; }
+#term i.low { color: #ff9a8c; }
+#verdict { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #06141acc; padding: 16px; }
+#verdict[hidden] { display: none; }
+#verdict article { max-width: 420px; background: #123541; border-radius: 18px; padding: 20px; color: #fff; display: grid; gap: 10px; }
+#verdict button { min-height: 48px; white-space: normal; }
+@media (max-width: 650px) { #term { top: 126px; width: calc(100vw - 12px); } }

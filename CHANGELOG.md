@@ -1,5 +1,16 @@
 # Changelog
 
+## Elections by difficulty, growth order and labour balance (task I, part 2) · 2026-12-18
+
+- Elections every 4 years are now decided by the governor scorecard total. Pass mark: easy 50%, normal 55%, hard 60%. Sandbox records the vote but is never stopped.
+- After the vote the game pauses and shows the result. Win: serve again and collect the prize. Lose: department budgets reset, then choose to restart the term for a fine (10% of cash, at least 5,000,000 THB) or keep the city and play on in sandbox.
+- In the last year of a term the HUD shows the days left, the total against the pass mark and the six results (red when under the mark).
+- Growth order for homes: jobs before tier 2; clinic, police and school coverage before tier 3. It starts once the city has 150 residents, so the tutorial streets still grow on their own. A stalled home's info panel says what is missing.
+- Labour balance per district in the analytics panel: workers against jobs (shops plus industry) with a state: short of workers, not enough jobs, or balanced. Industry jobs beyond the local workforce (15% slack) lower the income result and add pollution to the health and cleanliness results.
+- New save field `verdict` (optional, validated); old saves load. 4 new tests.
+- Limits: the labour shortage acts on the scorecard (so on approval, the grant and elections), not on tax or trade money. The city-wide employment result still counts shop jobs only. The stalled-home hint is in the building info panel, not in the empty-zone checklist. Part 3 (community products, seasons, event odds) is not started.
+- Checked in the dev build on desktop: countdown strip, losing an election and restarting the term. Winning and the sandbox choice are covered by tests only. Not checked on a phone.
+
 ## Phone layout that is easier to play · 2026-12-18
 
 - Bottom bar on phones: five large actions that fit without scrolling (build menu, road, homes, shops, demolish). Before, homes and shops were off-screen until the bar was scrolled.
