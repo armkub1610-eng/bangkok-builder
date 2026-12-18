@@ -1,5 +1,6 @@
 import { displayWindow } from "./store";
 import { surfaces } from "./surfaces";
+import { signatures } from "./signatures";
 import * as T from "three";
 import { shopName } from "../sim/shopnames";
 import { adWords } from "../i18n/th";
@@ -43,7 +44,8 @@ const facades: Facade[] = [
   { wall: "#27343d", glass: "#3c5563", frame: "#5a656d", band: ["#394b60", "#1f2a31"], crown: "#6f7d87", podium: "#c4c6c2", glassH: 0.268, pier: 0.012 },
 ];
 export function streets(scene: T.Scene) {
-  const skin = surfaces(scene);
+  const skin = surfaces(scene),
+    sig = signatures(scene);
   const windows = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshBasicMaterial({ transparent: true }),
@@ -259,11 +261,13 @@ export function streets(scene: T.Scene) {
   const m = new T.Matrix4();
   function clear() {
     skin.clear();
+    sig.clear();
     for (const o of all) o.count = 0;
   }
   clear();
   function flush() {
     skin.flush();
+    sig.flush();
     for (const o of all) {
       o.instanceMatrix.needsUpdate = true;
       if (o.instanceColor) o.instanceColor.needsUpdate = true;
@@ -378,6 +382,7 @@ export function streets(scene: T.Scene) {
       cube(x - 0.45, 0.7, z + 0.45, 0.18, 0.15, 0.18, "#ffe5a5");
       cube(x - 0.45, 0.8, z + 0.45, 0.25, 0.06, 0.25, "#dc4529");
     }
+    if (sig.draw(k, x, z, n, cube, light)) return true;
     if (k === "minimart") {
       // Convenience store: white box, striped fascia, bright glass front, sign and parked bikes.
       cube(x, 0.36, z, 0.92, 0.5, 0.8, "#f4f3ee");
@@ -796,6 +801,7 @@ export function streets(scene: T.Scene) {
     clear,
     flush,
     frame(day: number, near: boolean) {
+      sig.frame(day);
       display.material.color.setScalar(1.28 - 0.49 * day);
       windows.visible = day < 0.97;
       windows.material.opacity = 1 - day;
