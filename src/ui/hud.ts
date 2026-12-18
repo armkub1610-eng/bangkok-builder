@@ -4,6 +4,8 @@ import { trafficPanel } from "./traffic";
 import { financePanel } from "./finance";
 import { insightPanel } from "./insight";
 import { analyticsPanel } from "./analytics";
+import { drawTourism } from "./tourism";
+import { tourismText as tr } from "../i18n/th";
 import { heatView } from "../render/heat";
 import { heat as heatData } from "../sim/progress";
 import { analyticsText as at } from "../i18n/th";
@@ -122,7 +124,7 @@ export function hud(
  <section hidden id="panel"></section><section hidden id="drawer"></section><div id="toast" hidden></div><div id="tip" hidden></div>
  <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
  <footer>${button("demolish", t.tools.demolish)}${button("undo", "↶ " + t.undo)}${button("center", "⌖")}${button("buildMenu", "🏗 " + mt.title)}${button("infoMenu", "📊 " + mt.info)}${button("home", t.tools.home)}${button("shop", t.tools.shop)}</footer>
- <section hidden id="infoDrawer"><div class="row"><h3>${mt.info}</h3>${button("infoClose", "×")}</div><div class="grid">${["services", "reports", "citizens", "traffic", "finance", "advisors", "analytics", "calendar", "legend"].map((k) => button(k, { services: ct.services, reports: ct.reports, citizens: ct.citizens, traffic: tt.title, finance: ft.title, advisors: it.title, analytics: at.title, calendar: at.calendar, legend: bt.legend }[k]!)).join("")}</div></section>
+ <section hidden id="infoDrawer"><div class="row"><h3>${mt.info}</h3>${button("infoClose", "×")}</div><div class="grid">${["services", "reports", "citizens", "traffic", "finance", "advisors", "analytics", "calendar", "tourism", "legend"].map((k) => button(k, { services: ct.services, reports: ct.reports, citizens: ct.citizens, traffic: tt.title, finance: ft.title, advisors: it.title, analytics: at.title, calendar: at.calendar, tourism: tr.title, legend: bt.legend }[k]!)).join("")}</div></section>
  <div hidden id="spare">${tools
    .filter((k) => !["demolish", "home", "shop"].includes(k))
    .map((k) => button(k, t.tools[k]))
@@ -233,7 +235,7 @@ export function hud(
     else select(k);
   });
   civic.update(city, report(city));
-  for (const k of ["services", "reports", "citizens", "traffic", "finance", "legend", "advisors", "analytics", "calendar"])
+  for (const k of ["services", "reports", "citizens", "traffic", "finance", "legend", "advisors", "analytics", "calendar", "tourism"])
     el(k).onclick = () => {
       select();
       panel(menu === k ? "" : k);
@@ -488,6 +490,7 @@ export function hud(
     civic.draw(menu);
     if (menu === "advisors" && !el("data").contains(document.activeElement)) drawAdvisors(city, report(city), metrics);
     if (menu === "analytics" || menu === "calendar") drawAnalytics(menu, city, report(city), metrics);
+    if (menu === "tourism") drawTourism(city, report(city), metrics);
     if (layer) refreshHeat();
     if (menu === "legend") el("data").innerHTML = legendHtml();
     if (menu === "building") showBuilding();
@@ -502,6 +505,7 @@ export function hud(
         [t.sales, money(m.business)],
         [tt.fares, money(m.fares)],
         [ft.assets, money(m.rent)],
+        [tr.title, money(m.tourism)],
         [t.cost, money(-m.upkeep)],
         [ft.interest, money(-m.interest)],
         [t.net, money(m.net)],
@@ -555,6 +559,7 @@ export function hud(
         advisors: it.title,
         analytics: at.title,
         calendar: at.calendar,
+        tourism: tr.title,
         building: bt.panel,
         cash: t.money,
         pop: t.demand,

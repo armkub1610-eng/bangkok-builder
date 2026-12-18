@@ -1,5 +1,15 @@
 # Changelog
 
+## Phase 6 part 1: tourism and festivals · 2026-12-18
+
+- New tourism buildings in a ท่องเที่ยว build tab: วัดเก่าแก่, ตลาดน้ำ (level 2), ตึกชมวิว (level 5) as attractions, and โฮสเทล (level 2), โรงแรม (level 3), โรงแรม 5 ดาว (level 4) as lodging.
+- Tourists per day come from attractions, high season (Nov to Feb, +50%), city star rating (1 to 5 from environment, safety and happiness; a 5-star hotel helps) and a hotel tax above 2% that lowers arrivals. Rooms cap how many can stay. They pay sales tax through spending, and the hotel tax finally pays the city. Income shows in the daily cash panel and the new ท่องเที่ยว panel.
+- A trailing 365-day tourist count now feeds city level 5 to 7 conditions.
+- Three yearly festivals with readiness bars (fictional names: งานสาดน้ำริมคลอง 13 Apr, ลอยกระทงเมืองแสง 15 Nov, นับถอยหลังปีใหม่ริมแม่น้ำ 31 Dec). Readiness comes from bins, police and clinic coverage and bus stops. News alerts at 60 and 30 days; on the day a ready city earns the revenue times readiness and an unready one gets a chaotic-festival headline.
+- All numbers in balance `tourism`. Old saves load.
+- Not built yet in Phase 6: airport and bus arrival modes, beach nourishment and erosion, the island with ferry and bridge, marina, world-class events table, elevated rail, monorail, subway and station land value.
+- Tests: src/sim/tourism.test.ts.
+
 ## Phase 5 part 2: levels 4-7, analytics, polls, calendar · 2026-12-18
 
 - City levels now go to 7 (ชุมชน, ตำบล, อำเภอ, เมือง, นคร, มหานคร, มหานครโลก). Levels 4 to 7 need population (50,000 / 250,000 / 1,000,000 / 5,000,000) plus a quality condition (all four balance pillars at 50 / 65 / 70, tourists per year 1M / 5M / 30M) and pay 200M / 1,000M / 3,000M baht. Tourists do not exist yet (Phase 6), so level 5 and above cannot be reached until then. All numbers are in balance `progress`.

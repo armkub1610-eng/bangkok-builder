@@ -6,6 +6,7 @@ import {
   finance,
   insight,
   progress,
+  tourism,
 } from "../config/balance";
 import { services as b } from "../config/balance";
 import {
@@ -18,6 +19,8 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
+import { tourismText } from "../i18n/th";
+import { visitors, trail, festivals, validTourism } from "./tourism";
 import { promote, popularity, sample, trim, validProgress, type Sample, type Election } from "./progress";
 import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
 import {
@@ -89,6 +92,7 @@ export function create(start = 0, mode = 1, guide = true) {
     vhour: undefined as number | undefined,
     livable: undefined as number | undefined,
     tourists: undefined as number | undefined,
+    lastTourists: undefined as number | undefined,
     popularity: undefined as number | undefined,
     history: undefined as Sample[] | undefined,
     polls: undefined as number[] | undefined,
@@ -324,7 +328,8 @@ export function stats(s: City, analysis = report(s)) {
       r.percent) *
       analysis.landIndex,
   );
-  const sign = signTax(s, shops);
+  const trip = visitors(s, analysis),
+    sign = signTax(s, shops);
   const mood = analysis.mood,
     flow = people ? trafficPlan(s) : undefined,
     transit = flow ? fares(s, flow) + tolls(flow) : 0;
@@ -345,11 +350,13 @@ export function stats(s: City, analysis = report(s)) {
     land,
     fares: transit,
     rent: lease.total,
+    tourism: trip.income + trip.hotelTax,
+    trip,
     leases: lease.list,
     interest,
     sign,
     burdened: analysis.burdened,
-    net: income + business + transit + lease.total - upkeep - interest,
+    net: income + business + transit + lease.total + trip.income + trip.hotelTax - upkeep - interest,
     mood,
     demand: demand(people, shops, s.rates, climate(s.hour).shift),
   };
@@ -471,6 +478,18 @@ export function step(s: City, hours: number): City {
       next.cash += insight.reward;
       next.news = keep(next.news, [{ day: dayNo, paper: 0, text: "เมืองน่าอยู่! ได้รับรางวัล Livable City ฿" + insight.reward.toLocaleString("th-TH") }]);
     }
+    next.tourists = trail(s.tourists, after.trip.served);
+    // Festivals: pay by readiness on the day, warn 60 and 30 days ahead.
+    for (const f of festivals(next, outcome)) {
+      const spec = tourism.festivals.find((x) => x.key === f.key)!;
+      if (f.left === 0) {
+        const good = f.readiness >= tourism.lowReadiness,
+          pay = Math.round(f.revenue * f.readiness);
+        if (s.mode !== r.free && good) next.cash += pay;
+        next.news = keep(next.news, [{ day: dayNo, paper: 2, text: "งาน" + tourismText.names[spec.key] + (good ? " จัดสำเร็จ ได้รายได้ ฿" + pay.toLocaleString("th-TH") : " วุ่นวาย ความพร้อมเพียง " + Math.round(f.readiness * 100) + "% คนบ่นกันทั้งเมือง") }]);
+      } else if (tourism.alerts.includes(f.left))
+        next.news = keep(next.news, [{ day: dayNo, paper: 2, text: "อีก " + f.left + " วันถึงงาน" + tourismText.names[spec.key] + " ความพร้อม " + Math.round(f.readiness * 100) + "%" }]);
+    }
     if (dayNo % progress.history.every === 0)
       next.history = trim(s.history, sample(dayNo, next, after, balance.index), progress.history.keep);
     // Quarterly poll; an election every 4 years: a win pays a prize, a loss resets budgets.
@@ -555,6 +574,7 @@ export function valid(s: City) {
     !validEconomy(s) ||
     !validInsight(s) ||
     !validProgress(s) ||
+    !validTourism(s) ||
     (s.vhour !== undefined &&
       !(Number.isFinite(s.vhour) && s.vhour >= 0 && s.vhour <= 1e9)) ||
     ![s.hour, s.cash, s.debt, s.lastLand, s.loans].every(
