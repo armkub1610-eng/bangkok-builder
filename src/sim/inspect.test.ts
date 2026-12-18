@@ -37,3 +37,18 @@ test("info panel reports people, tax, jobs and the reason for a warning", () => 
   expect(inspect(s, cell(cx, cz - 1, "soi"))).toBeUndefined();
   expect(valid(s)).toBe(true);
 });
+import {civicState,report} from './services'
+import {stats,demand} from './city'
+for(const reason of ['road','connect','power','water','delay','jobs','buyers','tax','services']){
+ test('vacancy: '+reason,()=>{
+ const lot=cell(cx,cz-(reason==='road'?4:1),reason==='buyers'?'shop':reason==='services'?'flat':'home')
+ const s=put(create(),lot);s.water=reason!=='connect'
+ s.civic={...civicState(),powerOff:reason==='power',waterOff:reason==='water'}
+ const a=report(s),m=stats(s,a)
+ if(reason==='jobs')m.people=755
+ if(reason==='buyers')m.shops=20
+ if(reason==='tax'){m.people=200;s.rates[0]=15}
+ m.demand=demand(m.people,m.shops,s.rates)
+ expect(inspect(s,lot,a,m)?.reason).toBe(reason)
+ })
+}
