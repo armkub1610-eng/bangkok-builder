@@ -40,13 +40,19 @@ function sample(tool: Tool): Cell[] {
 export function thumb(tool: Tool): string {
   const hit = cache.get(tool);
   if (hit !== undefined) return hit;
+  // Road pictures leave out the power poles so the road itself fills the card.
+  const url = picture(sample(tool), !roads.includes(tool));
+  cache.set(tool, url);
+  return url;
+}
+// A picture of any set of cells, used for the menu and for checking models of every tier.
+export function picture(cells: Cell[], wires = true): string {
   let url = "";
   try {
     const s = open(),
-      cells = sample(tool),
       box = new T.Box3();
     s.view.frame(1, true);
-    s.view.update({ ...s.base, cells: Object.fromEntries(cells.map((c) => [key(c.x, c.z), c])) });
+    s.view.update({ ...s.base, water: wires, cells: Object.fromEntries(cells.map((c) => [key(c.x, c.z), c])) });
     // Frame whatever was drawn for this tool.
     s.scene.traverse((o) => {
       const mesh = o as T.InstancedMesh;
@@ -65,6 +71,5 @@ export function thumb(tool: Tool): string {
   } catch {
     url = "";
   }
-  cache.set(tool, url);
   return url;
 }
