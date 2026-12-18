@@ -1,5 +1,11 @@
 # Changelog
 
+## Billboards and LED screens · 2026-12-18
+
+- One tower podium in three carries an LED screen and one tower in four a large billboard on its front or side wall. They are self-lit and glow at night.
+- 12 adverts with invented brands and slogans (`th.ts adWords`), painted once into a shared atlas, so all screens are one draw call.
+- Not done: screens do not change adverts over time, and there are no free-standing billboards beside roads.
+
 ## Night lights and neon · 2026-12-18
 
 - Tower glass keeps a faint blue glow after dark instead of turning black between lit rooms.

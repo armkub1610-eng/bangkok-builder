@@ -2,6 +2,7 @@ import { displayWindow } from "./store";
 import { surfaces } from "./surfaces";
 import * as T from "three";
 import { shopName } from "../sim/shopnames";
+import { adWords } from "../i18n/th";
 import { visual } from "../config/balance";
 import type { Cell } from "../sim/city";
 type Box = (
@@ -140,6 +141,99 @@ export function streets(scene: T.Scene) {
     slotAttr.setX(board.count, slot);
     board.setMatrixAt(board.count++, matrix);
   }
+  // Billboards and LED screens share one atlas, one advert per slot, painted once.
+  const adCols = 4,
+    adRows = Math.ceil(adWords.length / adCols),
+    aw = 320,
+    ah = 180,
+    adCanvas = document.createElement("canvas");
+  adCanvas.width = adCols * aw;
+  adCanvas.height = adRows * ah;
+  const adG = adCanvas.getContext("2d")!,
+    adMap = new T.CanvasTexture(adCanvas),
+    adTones: [string, string, string][] = [
+      ["#0b1020", "#1b3a6b", "#ffd23f"],
+      ["#7a1027", "#d9364b", "#fff3d6"],
+      ["#06382f", "#10a37f", "#eafff6"],
+      ["#2a0f4a", "#7d3fd1", "#ffe36e"],
+      ["#04283f", "#1687c9", "#ffffff"],
+      ["#3a1d05", "#e07a1f", "#fff6e0"],
+    ];
+  adMap.colorSpace = T.SRGBColorSpace;
+  adMap.anisotropy = 4;
+  function paintAds() {
+    adWords.forEach(([brand, line], i) => {
+      const x = (i % adCols) * aw,
+        y = Math.floor(i / adCols) * ah,
+        [dark, mid, ink] = adTones[i % adTones.length],
+        bg = adG.createLinearGradient(x, y, x + aw, y + ah);
+      bg.addColorStop(0, dark);
+      bg.addColorStop(1, mid);
+      adG.fillStyle = bg;
+      adG.fillRect(x, y, aw, ah);
+      // A simple graphic per advert: disc, rays, stripes or a rising bar chart.
+      adG.fillStyle = ink;
+      adG.globalAlpha = 0.9;
+      if (i % 4 === 0) {
+        adG.beginPath();
+        adG.arc(x + 62, y + 70, 38, 0, Math.PI * 2);
+        adG.fill();
+        adG.fillStyle = dark;
+        adG.beginPath();
+        adG.arc(x + 62, y + 70, 28, 0, Math.PI * 2);
+        adG.fill();
+        adG.fillStyle = ink;
+        adG.fillRect(x + 60, y + 48, 4, 24);
+        adG.fillRect(x + 60, y + 68, 18, 4);
+      } else if (i % 4 === 1)
+        for (let k = 0; k < 5; k++) adG.fillRect(x + 22 + k * 17, y + 30 + k * 8, 10, 86 - k * 16);
+      else if (i % 4 === 2) {
+        adG.beginPath();
+        adG.moveTo(x + 20, y + 112);
+        adG.lineTo(x + 62, y + 28);
+        adG.lineTo(x + 104, y + 112);
+        adG.fill();
+      } else for (let k = 0; k < 4; k++) adG.fillRect(x + 24 + k * 20, y + 108 - k * 22, 14, 10 + k * 22);
+      adG.globalAlpha = 1;
+      adG.fillStyle = "#ffffff";
+      adG.textAlign = "left";
+      adG.font = 'bold 34px "Noto Sans Thai"';
+      adG.fillText(brand, x + 120, y + 78, aw - 132);
+      adG.fillStyle = ink;
+      adG.font = '22px "Noto Sans Thai"';
+      adG.fillText(line, x + 120, y + 116, aw - 132);
+      adG.fillRect(x + 120, y + 130, 60, 5);
+    });
+    adMap.needsUpdate = true;
+  }
+  paintAds();
+  document.fonts.ready.then(paintAds);
+  const adSlot = new T.InstancedBufferAttribute(new Float32Array(visual.ads), 1),
+    screens = new T.InstancedMesh(
+      new T.PlaneGeometry(1, ah / aw),
+      new T.MeshBasicMaterial({ map: adMap, toneMapped: false }),
+      visual.ads,
+    );
+  screens.geometry.setAttribute("slot", adSlot);
+  screens.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float slot;")
+      .replace(
+        "#include <uv_vertex>",
+        `#include <uv_vertex>
+        vMapUv = vec2((mod(slot, ${adCols}.) + uv.x) / ${adCols}., 1. - (floor(slot / ${adCols}.) + 1. - uv.y) / ${adRows}.);`,
+      );
+  };
+  // `side` turns the screen to face +x instead of +z.
+  const turn = new T.Matrix4().makeRotationY(Math.PI / 2),
+    size = new T.Vector3();
+  function advert(pick: number, x: number, y: number, z: number, width: number, side: boolean) {
+    if (screens.count >= visual.ads) return;
+    adSlot.setX(screens.count, pick % adWords.length);
+    m.identity();
+    if (side) m.copy(turn);
+    screens.setMatrixAt(screens.count++, m.scale(size.set(width, width, 1)).setPosition(x, y, z));
+  }
   const display = new T.InstancedMesh(
     new T.PlaneGeometry(0.81, 0.35),
     displayWindow(),
@@ -160,7 +254,7 @@ export function streets(scene: T.Scene) {
     visual.signs,
   );
   canopy.castShadow = canopy.receiveShadow = true;
-  const all = [windows, display, canopy, neon, ...signs];
+  const all = [windows, display, canopy, neon, screens, ...signs];
   scene.add(...all);
   const m = new T.Matrix4();
   function clear() {
@@ -174,6 +268,7 @@ export function streets(scene: T.Scene) {
       o.instanceMatrix.needsUpdate = true;
       if (o.instanceColor) o.instanceColor.needsUpdate = true;
       slotAttr.needsUpdate = true;
+      adSlot.needsUpdate = true;
       o.computeBoundingSphere();
     }
   }
@@ -370,6 +465,24 @@ export function streets(scene: T.Scene) {
         if ((h >>> 14) % 2 === 0)
           for (const side of [-1, 1]) glow(x, top + 0.015, z + side * (d / 2 + 0.03), w + 0.04, 0.02, 0.02, tone);
         if ((h >>> 15) % 4 === 0) glow(x - w0 / 2 - 0.02, 0.83 + (top - 0.83) * 0.35, z + d0 / 2 + 0.02, 0.02, (top - 0.83) * 0.7, 0.02, tone);
+        // LED screen on one podium in three; a large billboard on one tower wall in four.
+        if ((h >>> 19) % 3 === 0) {
+          cube(x, 0.37, z + 0.482, 0.68, 0.4, 0.02, "#15191d");
+          advert(h >>> 4, x, 0.37, z + 0.497, 0.64, false);
+        }
+        if ((h >>> 21) % 4 === 0 && floors >= 10) {
+          const by = 0.83 + floors * 0.32 * 0.4,
+            side = (h >>> 23) % 2 === 1,
+            bw = (side ? d0 : w0) * 0.95,
+            bh = (bw * ah) / aw;
+          if (side) {
+            cube(x + w0 / 2 + 0.025, by, z, 0.03, bh + 0.05, bw + 0.05, "#15191d");
+            advert(h >>> 6, x + w0 / 2 + 0.045, by, z, bw, true);
+          } else {
+            cube(x, by, z + d0 / 2 + 0.03, bw + 0.05, bh + 0.05, 0.03, "#15191d");
+            advert(h >>> 6, x, by, z + d0 / 2 + 0.05, bw, false);
+          }
+        }
         // One tower in three carries a lit rooftop sign with a fictional name.
         if ((h >>> 17) % 3 === 0)
           put(c.x + 4096, c.z, m.makeScale(0.95, 1.5, 1).setPosition(x, top + (crown === 3 ? 0.3 : 0.62), z + d / 2 + 0.035));
@@ -626,6 +739,8 @@ export function streets(scene: T.Scene) {
       display.material.color.setScalar(1.28 - 0.49 * day);
       windows.visible = day < 0.97;
       windows.material.opacity = 1 - day;
+      // Screens are self-lit: a little brighter than the scene by day, clearly glowing at night.
+      screens.material.color.setScalar(1 + (1 - day) * visual.adGlow);
       neon.visible = day < visual.night.neonFrom;
       neon.material.opacity = Math.min(1, (1 - day) * visual.night.neon);
       skin.night(1 - day);
