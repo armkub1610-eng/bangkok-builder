@@ -9,7 +9,7 @@ export const weights=[15,15,15,15,10,10,10,10]
 export const cityRules={
  starts:[[-12,9,12],[96,0,14],[-48,76,21]], roadHalf:9, zoom:25,
  funds:[100000000,50000000,20000000,0],hardDebt:10000000,free:3,
- prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,orchid:6000000,shrimp:8000000,textile:40000000,carplant:120000000,techoffice:250000000,railyard:150000000,deepport:900000000,cargo:700000000,skystation:300000000,monorail:250000000,subway:900000000,airport:2500000000,marina:600000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
+ prices:{demolish:0,fire:4000000,school:20000000,secondary:80000000,park:1000000,walk:50000,lamp:30000,cctv:200000,buried:150000,solar:30000000,gas:900000000,plant:120000000,sewage:200000000,bin:20000,truck:500000,transfer:2000000,recycle:5000000,burn:30000000,dump:1000000,pipe:80000,pump:5000000,pond:3000000,levee:4000000,tunnel:3000000000,flat:0,hospital:150000000,station:40000000,brigade:35000000,avenue:600000,soi:120000,road:250000,home:0,shop:0,police:3000000,clinic:5000000,signal:1500000,win:200000,busstop:300000,depot:20000000,pier:5000000,market:8000000,university:800000000,orchid:6000000,shrimp:8000000,textile:40000000,carplant:120000000,techoffice:250000000,railyard:150000000,deepport:900000000,cargo:700000000,skystation:300000000,monorail:250000000,subway:900000000,airport:2500000000,marina:600000000,farm:3000000,mill:20000000,factory:60000000,warehouse:30000000,riverport:80000000,youth:8000000,justicehub:5000000,court:40000000,crimecourt:150000000,probation:10000000,prison:200000000,jobcenter:10000000,hostel:3000000,hotel:60000000,luxury:400000000,temple:5000000,floating:12000000,tower:900000000,rowhouse:12000000,socialflat:150000000,parking:60000000,boulevard:1200000,expressway:8000000,water:11000000},
  delay:7.5,capacity:[0,4,5,8],radius:6,footfall:20,undo:10,
  wage:400,sales:8000,roadAnnual:.01,policeMonthly:60000,clinicMonthly:100000,
  year:2026,days:365,month:30,april:3,homeValue:1500000,shopValue:3000000,
@@ -26,7 +26,7 @@ export const services={
  ranges:{police:8,fire:10,clinic:10,school:15,park:5,bin:8},
  minutes:{soi:1.5,road:1,main:.65,avenue:.65,boulevard:.5,expressway:.3},
  monthly:{depot:500000,fire:70000,hospital:2000000,station:600000,brigade:500000,school:100000,secondary:250000,park:20000},
- locks:{rowhouse:2,socialflat:2,orchid:3,shrimp:3,textile:3,carplant:4,techoffice:5,railyard:4,deepport:5,cargo:5,skystation:4,monorail:4,subway:5,airport:5,marina:5,farm:2,mill:2,factory:3,warehouse:3,riverport:3,youth:2,justicehub:2,court:3,crimecourt:5,probation:3,prison:4,jobcenter:4,hostel:2,hotel:3,luxury:4,temple:2,floating:2,tower:5,parking:3,pier:2,busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
+ locks:{rowhouse:2,socialflat:2,university:4,orchid:3,shrimp:3,textile:3,carplant:4,techoffice:5,railyard:4,deepport:5,cargo:5,skystation:4,monorail:4,subway:5,airport:5,marina:5,farm:2,mill:2,factory:3,warehouse:3,riverport:3,youth:2,justicehub:2,court:3,crimecourt:5,probation:3,prison:4,jobcenter:4,hostel:2,hotel:3,luxury:4,temple:2,floating:2,tower:5,parking:3,pier:2,busstop:2,depot:2,boulevard:3,expressway:3,school:2,secondary:2,cctv:2,flat:2,hospital:3,station:3,brigade:3,avenue:3,tunnel:6},
  overlays:['walk','lamp','cctv','buried','pipe'],drain:{pipe:1,pump:15,pond:10,levee:5,tunnel:40},
  base:60,maximum:100,storm:80,repair:15000,relief:72,leakYears:30,fill:50000,
  threshold:10000,coverage:70,reward:50000000,flatSize:120,rangeLarge:24,rangeSecondary:40,
@@ -115,6 +115,7 @@ export const events={smallEvery:14,bigPerYear:2,
 // Trade: farms and mills make rice, factories and warehouses make goods, shops buy them. What the
 // city cannot supply is imported at +20%; the surplus is exported through a river port.
 export const trade={
+ freightBoat:{items:['rice','seafood','goods','cloth'],cut:.5},
  // producer building -> item and daily yield
  producers:{farm:{item:'rice',yield:25},orchid:{item:'orchid',yield:10},shrimp:{item:'seafood',yield:15},factory:{item:'goods',yield:30},
   textile:{item:'cloth',yield:20},carplant:{item:'parts',yield:12},techoffice:{item:'digital',yield:15}} as Record<string,{item:string,yield:number}>,

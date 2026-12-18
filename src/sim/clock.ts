@@ -1,7 +1,7 @@
 import { restore } from "./demolition";
 import { overlay, reconcile, repair, state, utilities } from "./services";
 import { time, cityRules as r, cityRules, traffic, finance, events as eventsCfg, trade as tradeCfg } from "../config/balance";
-import { borrow, repay, climate } from "./economy";
+import { borrow, repay, climate, renovate } from "./economy";
 import { visualAdvance } from "./model";
 import { plan as trafficPlan, tolls } from "./traffic";
 import {
@@ -179,6 +179,7 @@ self.onmessage = ({ data: d }) => {
         },
       };
   }
+  if (typeof d.renovate === "string") city = renovate(city, d.renovate);
   if (typeof d.billboards === "boolean") city = { ...city, billboards: d.billboards };
   if (d.ppp && !city.ppp && city.level >= 4) {
     const plan = trafficPlan(city);

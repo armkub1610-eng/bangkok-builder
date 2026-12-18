@@ -104,7 +104,7 @@ test("every producer exports through a channel that can carry it; orchids need t
   const parts = [cell(cx + 3, cz - 1, "carplant"), cell(cx + 3, cz - 3, "warehouse"), cell(cx + 4, cz - 1, "railyard")];
   const noSchool = trade(base(...parts), SHOPS).ledger.find((l) => l.item === "parts")!;
   expect(noSchool.made).toBe(0);
-  const withSchool = trade(base(...parts, cell(cx + 5, cz - 1, "secondary")), SHOPS).ledger.find((l) => l.item === "parts")!;
+  const withSchool = trade(base(...parts, cell(cx + 5, cz - 1, "university")), SHOPS).ledger.find((l) => l.item === "parts")!;
   expect(withSchool.exported).toBe(12);
 });
 
@@ -113,7 +113,7 @@ test("a deal raises seafood income; digital goods need no port", async () => {
   const plain = trade(base(...shrimp), SHOPS), dealt = trade({ ...base(...shrimp), deal: 999 * time.day }, SHOPS);
   expect(dealt.deal).toBe(true);
   expect(dealt.exportIncome).toBeGreaterThan(plain.exportIncome);
-  const dig = trade(base(cell(cx + 3, cz - 1, "techoffice"), cell(cx + 5, cz - 1, "secondary")), SHOPS).ledger.find((l) => l.item === "digital")!;
+  const dig = trade(base(cell(cx + 3, cz - 1, "techoffice"), cell(cx + 5, cz - 1, "university")), SHOPS).ledger.find((l) => l.item === "digital")!;
   expect(dig.exported).toBe(15);
 });
 
@@ -132,4 +132,22 @@ test("trucks load the roads and a truck ban cuts it; green belt stops sprawl", a
   expect(sprawl({ ...homes, greenBelt: true })).toEqual([]);
   expect(valid({ ...create(0), deal: 5, greenBelt: true })).toBe(true);
   expect(valid({ ...create(0), deal: -1 } as City)).toBe(false);
+});
+
+test("a river port moves goods by boat, so trucks carry less; old rentals need renovation", async () => {
+  const { plan } = await import("./traffic");
+  const { worn, renovate, occupancy } = await import("./economy");
+  const fac = put(base(), cell(cx, cz - 6, "soi"), cell(cx + 1, cz - 6, "factory"));
+  const trucks = plan(fac).trips.find((q) => q.freight)!.veh;
+  const boats = plan(put(fac, cell(cx + 2, cz - 6, "riverport"))).trips.find((q) => q.freight)!.veh;
+  expect(boats).toBeCloseTo(trucks * t.freightBoat.cut, 6);
+  const old = put(base(), { ...cell(cx + 3, cz - 2, "market"), age: t.renovate.years * r.days * time.day });
+  const mk = old.cells[key(cx + 3, cz - 2)];
+  expect(worn(mk)).toBe(true);
+  const people = [{ x: mk.x, z: mk.z, size: 9999 }];
+  const fresh = occupancy(old, { ...mk, age: 0 }, people, []);
+  expect(occupancy(old, mk, people, [])).toBeCloseTo(fresh * t.renovate.occupancy, 6);
+  const fixed = renovate({ ...old, cash: 1e9 }, key(mk.x, mk.z));
+  expect(worn(fixed.cells[key(mk.x, mk.z)])).toBe(false);
+  expect(fixed.cash).toBeLessThan(1e9);
 });

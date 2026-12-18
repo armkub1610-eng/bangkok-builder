@@ -1,7 +1,7 @@
 import { financeText as t, ui } from "../i18n/th";
 import { finance as f, cityRules as r } from "../config/balance";
 import type { City, Tool, stats as statsFn } from "../sim/city";
-import { climate, loanLimit, loanRate, outstanding, rating } from "../sim/economy";
+import { climate, loanLimit, loanRate, outstanding, rating, worn, renovationCost } from "../sim/economy";
 
 type Metrics = ReturnType<typeof statsFn>;
 const money = (n: number) => "฿" + Math.round(n).toLocaleString("th-TH");
@@ -92,7 +92,8 @@ export function financePanel(
         '<label class="row"><span>' + t.rent + ' %</span><input type="number" min="' + f.rentMin +
         '" max="' + f.rentMax + '" step="5" value="' + (l.cell.rent ?? r.percent) +
         '" data-rent="' + l.cell.x + "," + l.cell.z + '"></label><button data-go="' +
-        l.cell.x + "," + l.cell.z + '">' + t.visit + "</button></div>";
+        l.cell.x + "," + l.cell.z + '">' + t.visit + "</button>" +
+        (worn(l.cell) ? '<p>⚠ ' + t.worn + '</p><button data-renovate="' + l.cell.x + "," + l.cell.z + '">' + t.renovate + " " + money(renovationCost(l.cell)) + "</button>" : "") + "</div>";
     html += "<h3>" + t.tax + "</h3>" +
       row(t.sign, money(m.sign)) +
       '<label class="row"><span>' + t.billboard + '</span><input type="checkbox" data-billboards' +
@@ -121,6 +122,7 @@ export function financePanel(
     all<HTMLInputElement>("[data-budget]").forEach(
       (e) => (e.onchange = () => send({ budget: [e.dataset.budget, +e.value] })),
     );
+    all<HTMLButtonElement>("[data-renovate]").forEach((e) => (e.onclick = () => send({ renovate: e.dataset.renovate })));
     all<HTMLInputElement>("[data-rent]").forEach(
       (e) => (e.onchange = () => send({ rent: [...at(e.dataset.rent!), +e.value] })),
     );

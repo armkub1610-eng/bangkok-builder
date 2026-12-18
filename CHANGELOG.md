@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 4 finished: university, river boats, renovation · 2026-12-18
+
+- มหาวิทยาลัย (฿800 ล้าน, level 4) in the services tab. Car part factories and high-tech offices now need a university, not just a secondary school.
+- River port boats: with a river port, rice, seafood, goods and cloth reach shops by boat, so truck traffic from those factories halves.
+- Renovation: city-owned rentals older than 20 game years lose 30% of their tenants. A รีโนเวต button in the finance panel costs 30% of the build price and makes the building new again.
+- Not built: boats drawn on the river for goods, and renovation of private buildings.
+- Tests added in src/sim/trade.test.ts.
+
 ## Phase 4 complete: full production chains, 4 export channels, trucks, deals · 2026-12-18
 
 - 13 industry buildings in เกษตรและอุตสาหกรรม: นาข้าว, ฟาร์มกล้วยไม้, บ่อกุ้งและกระชังปลา, โรงสี, โรงงาน, โรงงานสิ่งทอ, โรงงานชิ้นส่วนรถ, ออฟฟิศไฮเทค, คลังสินค้า, ท่าเรือแม่น้ำ, ลานรถไฟสินค้า, ท่าเรือน้ำลึก, สนามบินขนส่งสินค้า.

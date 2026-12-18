@@ -280,7 +280,7 @@ let memo: { sig: string; plan: Plan } | undefined;
 export function signature(s: City) {
   let sig = s.start + ":" + (s.fare ?? k.fare.start) + ":" + (s.policies ?? []).join() + ":";
   for (const [id, c] of Object.entries(s.cells))
-    if (isStreet(c) || headcount(c) || c.kind === "shop" || c.kind === "win" || c.kind === "busstop" || c.kind === "depot" || c.kind === "pier" || tradeCfg.producers[c.kind])
+    if (isStreet(c) || headcount(c) || c.kind === "shop" || c.kind === "win" || c.kind === "busstop" || c.kind === "depot" || c.kind === "pier" || c.kind === "riverport" || tradeCfg.producers[c.kind])
       sig += id + c.kind + c.tier + ";";
   return sig;
 }
@@ -336,7 +336,8 @@ export function plan(s: City): Plan {
   }
   // Freight: every producer sends its units to the nearest shop street on real roads. A truck
   // ban at peak hours cuts the load. Trucks always drive, so their share is fixed.
-  const banned = !!s.policies?.includes("truckBan");
+  const banned = !!s.policies?.includes("truckBan"),
+    boats = Object.values(s.cells).some((c) => c.kind === "riverport");
   for (const c of Object.values(s.cells)) {
     const spec = tradeCfg.producers[c.kind];
     if (!spec || c.kind === "techoffice") continue;
@@ -346,7 +347,7 @@ export function plan(s: City): Plan {
     if (!found) continue;
     trips.push({
       path: found.path,
-      persons: freightPersons(spec.yield, banned) * k.occupancy,
+      persons: freightPersons(spec.yield, banned, boats && tradeCfg.freightBoat.items.includes(spec.item)) * k.occupancy,
       free: found.free,
       win: false,
       toll: false,
