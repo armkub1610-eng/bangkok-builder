@@ -363,7 +363,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
       soi: [0, 0, 0, -4],
       road: [0, 0, 0, -4],
       home: [-6, -1, -1, -1],
-      shop: [1, -1, city.mode === 2 ? 9 : 3, -1],
+      shop: [1, -1, r.starterShops, -1],
       police: [-2, 1, -2, 1],
       clinic: [2, 1, 2, 1],
       water: [0, 0, 0, 0],

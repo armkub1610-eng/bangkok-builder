@@ -1,5 +1,9 @@
 # Changelog
 
+## Calibrate first-city income and measure progression limits · 2026-12-18
+
+- Benchmark three tutorial sites and park recovery at 3x. Separate mixed-use retail turnover. Twenty hours describes the calendar only. One buildable district cannot hold five million residents.
+
 ## Installable and offline Bangkok Builder · 2026-12-18
 
 - Precache the complete revision, fonts, worker, split chunks, model textures and icons under the project scope. Add Thai install controls.
