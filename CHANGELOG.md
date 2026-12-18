@@ -1,5 +1,9 @@
 # Changelog
 
+## Instance CC0 vehicles, palms and pedestrians · 2026-12-18
+
+- Use Kenney models near the camera with procedural fallback, far vehicle dots and bundled CC0 notices.
+
 ## Bangkok streets and civic silhouettes · 2026-12-18
 
 - Model industrial, court, hospitality, elevated rail and waterfront profiles, illuminated windows, fictional Thai storefronts, flags, kerbs, spirit houses and carts.
