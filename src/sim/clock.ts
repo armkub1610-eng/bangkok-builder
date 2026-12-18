@@ -128,6 +128,15 @@ self.onmessage = ({ data: d }) => {
       city = { ...city, cells: { ...city.cells, [id]: next } };
     }
   }
+  if (Array.isArray(d.policy)) {
+    const [name, on] = d.policy,
+      now = city.policies ?? [];
+    if (Object.hasOwn(traffic.policies, name))
+      city = {
+        ...city,
+        policies: on ? [...new Set([...now, name])] : now.filter((p) => p !== name),
+      };
+  }
   if (typeof d.fare === "number" && Number.isFinite(d.fare))
     city = {
       ...city,
