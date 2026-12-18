@@ -4,6 +4,7 @@ import {
   economy,
   traffic,
   finance,
+  insight,
 } from "../config/balance";
 import { services as b } from "../config/balance";
 import {
@@ -16,6 +17,7 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
+import { balanceIndex, livable, keep, weeklyNews, validInsight, type News } from "./insight";
 import {
   budgetDelta,
   climate,
@@ -83,6 +85,9 @@ export function create(start = 0, mode = 1, guide = true) {
     law: undefined as boolean | undefined,
     hotel: undefined as number | undefined,
     vhour: undefined as number | undefined,
+    livable: undefined as number | undefined,
+    news: undefined as News[] | undefined,
+    weekPeople: undefined as number | undefined,
   };
 }
 export type City = ReturnType<typeof create>;
@@ -450,6 +455,20 @@ export function step(s: City, hours: number): City {
           : 0),
     };
   }
+  if (Math.floor(s.hour / time.day) !== Math.floor(next.hour / time.day)) {
+    const dayNo = Math.floor(next.hour / time.day),
+      balance = balanceIndex(next, outcome, after),
+      run = livable(s.livable ?? 0, balance.index);
+    next.livable = run.days;
+    if (run.paid && s.mode !== r.free) {
+      next.cash += insight.reward;
+      next.news = keep(next.news, [{ day: dayNo, paper: 0, text: "เมืองน่าอยู่! ได้รับรางวัล Livable City ฿" + insight.reward.toLocaleString("th-TH") }]);
+    }
+    if (dayNo % insight.newsEvery === 0) {
+      next.news = keep(next.news, weeklyNews(next, dayNo, outcome, after, s.weekPeople ?? after.people));
+      next.weekPeople = after.people;
+    }
+  }
   if (
     s.level === 1 &&
     after.people >= r.levelPeople &&
@@ -508,6 +527,7 @@ export function valid(s: City) {
     return false;
   if (
     !validEconomy(s) ||
+    !validInsight(s) ||
     (s.vhour !== undefined &&
       !(Number.isFinite(s.vhour) && s.vhour >= 0 && s.vhour <= 1e9)) ||
     ![s.hour, s.cash, s.debt, s.lastLand, s.loans].every(

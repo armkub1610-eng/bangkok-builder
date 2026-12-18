@@ -64,6 +64,12 @@ export const traffic={
 // Phase 4. Rental yields follow the design table: market 18%, row houses 7%, social flats 5.6%,
 // parking 10% a year at full occupancy. Rates, loans, budget effects, burden and sign fees are
 // prototype values. Money in THB, rent per unit per month unless noted.
+// Insight: advisors, City Balance Index, Livable City bonus and weekly news.
+export const insight={livable:70,streak:30,reward:20000000,newsEvery:7,newsKeep:12,costFloor:1000000,top:3,
+ revenueSpan:50,advisors:['finance','utilities','waste','environment','safety','health','education','housing','traffic'],
+ urgency:{water:1,power:1,flood:1,sewage:.8,waste:.7,wire:.4,dark:.5,walk:.4,coverage:.6,rent:.6,deficit:.9,transit:.5},
+ severity:{coverage:.7,deficit:.8,rent:.6,transit:.5},busPeople:200,
+ papers:['ข่าวเช้าบางกอก','เสียงชาวซอย','เดอะซิตี้โพสต์จำลอง']};
 export const finance={
  rentals:{
   market:{units:40,rent:3000,people:2000,radius:10},

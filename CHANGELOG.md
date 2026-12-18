@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 5 part 1: advisors, balance index, weekly news · 2026-12-18
+
+- New ที่ปรึกษา panel with 9 advisors (finance, utilities, waste, environment, safety, health, education, housing, traffic). The top 3 actions are ranked by people affected x severity x urgency / cost, each with options sorted by price and a one-tap button that opens the tool with the best spot chosen and the camera moved there.
+- City Balance Index (0 to 100): peace, happiness, sustainable revenue, environment. Staying at 70 or more for 30 days in a row pays the Livable City bonus of 20 million baht.
+- Weekly news every 7 in-game days from 3 fictional papers (ข่าวเช้าบางกอก, เสียงชาวซอย, เดอะซิตี้โพสต์จำลอง), built from the week's real population, cash flow, complaints and index. The jokes only tease the city and the player's decisions. The last 36 items are kept.
+- All numbers are in balance `insight`. Old saves load: `livable`, `news` and `weekPeople` are optional and validated.
+- Not built yet in Phase 5: the extra city levels 4 to 7 with conditions and rewards, the analytics screen (12 heatmaps, district reports, history charts, polls, elections) and the yearly calendar.
+- Tests: src/sim/insight.test.ts.
+
 ## Build menu and complaint app · 2026-12-18
 
 - New bottom build drawer with Thai categories: ถนนและทางเท้า, สาธารณูปโภค, ขยะ, บริการเมือง, ขนส่งมวลชน, ที่อยู่และทรัพย์สิน. Every buildable tool is listed in one place at all times. Items are locked only by city level (balance `services.locks`), shown with a lock icon and the level needed, never by complaints. It is a bottom sheet on phones and a centred sheet on desktop.
