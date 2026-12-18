@@ -1,5 +1,5 @@
 export const streetNames=["ครัวริมนที","ตลาดลมใต้","ม่วงนคร"]
-export const th = {fps:"เฟรมต่อวินาที",
+export const th = {fps:"เฟรมต่อวินาที",mute:"ปิดเสียง",sound:"เปิดเสียง",audioFailed:"อุปกรณ์นี้เปิดเสียงไม่ได้",
   title: "บางกอก บิลเดอร์",
   home: "พระนคร",
   island: "เกาะเทียน",

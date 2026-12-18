@@ -26,6 +26,7 @@ import { financeText as ft } from "../i18n/th";
 import { trafficView } from "../render/traffic";
 import { plan as trafficPlan } from "../sim/traffic";
 import { overlay, report, state as civicOf } from "../sim/services";
+import {cityAudio} from '../render/audio'
 import {weather} from "../render/weather";
 import * as T from "three";
 import { th, ui as t } from "../i18n/th";
@@ -97,7 +98,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   initial: City,
   focus: (x: number, z: number) => void,
 ) {
-  const atmosphere=weather(scene);const models = buildings(scene),
+  const audio=cityAudio();const atmosphere=weather(scene);const models = buildings(scene),
     flow = trafficView(scene),
     heatMap = heatView(scene),
     tools: Tool[] = [
@@ -633,7 +634,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
           th.settings +
           "</h3>" +
           th.quality.map((q, i) => button("q" + i, q)).join("") +
-          button("battery", th.battery) + '<p id="fps"></p>' +
+          button("audio",audio.enabled?th.mute:th.sound)+button("battery", th.battery) + '<p id="fps"></p>' +
           button("island", th.go) +
           button("return", t.center) +
           "<p>" +
@@ -642,7 +643,8 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
           th.touch +
           "</p>",
       );
-      el("q"+quality).classList.add("on");el("battery").classList.toggle("on", battery);
+      el('audio').onclick=async(e)=>{const btn=e.currentTarget as HTMLElement;try{btn.textContent=await audio.toggle()?th.mute:th.sound}catch{notify(th.audioFailed)}}
+ el("q"+quality).classList.add("on");el("battery").classList.toggle("on", battery);
       el("battery").onclick = () =>
         {
         el("battery").classList.toggle("on", (battery = !battery));
@@ -796,7 +798,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   let frameAt = 0,
     shown = 0;
   return {
-    detail:models.frame,weather:atmosphere,saving: () => battery,
+    sound:(distance:number)=>audio.frame(distance,atmosphere.wet,flow.count(),!speed),detail:models.frame,weather:atmosphere,saving: () => battery,
     update: () => {
       const now = performance.now();
       flow.frame(vhour, Math.min(100, now - (frameAt || now)), camera);

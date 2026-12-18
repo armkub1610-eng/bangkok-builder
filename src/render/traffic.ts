@@ -104,6 +104,7 @@ export function trafficView(scene: T.Scene) {
     });
   }
   return {
+    count:()=>agents.length,
     set(s: City, p: Plan, rain: boolean) {
       city = s;fleet.set(s);
       plan = p;
