@@ -1,5 +1,9 @@
 # Changelog
 
+## Demolition · 2026-12-18
+
+- Added a Thai demolition tool with B/Delete shortcuts, footprint preview, displacement warning, confirmation and undo.
+
 ## Phase 2 · 2026-12-18
 
 - Added travel-time coverage, eight-part happiness, household profiles and service construction.

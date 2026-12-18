@@ -9,13 +9,14 @@ import {
   validCivic,
   type Civic,
 } from "./services";
+import { demolition } from "./demolition";
 import { terrain, district } from "./land";
 export type Tool = keyof typeof r.prices;
 export type Point = [number, number];
 export type Cell = {
   x: number;
   z: number;
-  kind: Exclude<Tool, "water" | "signal"> | "main";
+  kind: Exclude<Tool, "water" | "signal" | "demolish"> | "main";
   tier: number;
   age: number;
   signal?: boolean;
@@ -59,6 +60,7 @@ export type City = ReturnType<typeof create>;
 export const date = (hour: number) =>
   new Date(Date.UTC(r.year, 0, 1 + Math.floor(hour / time.day)));
 export function quote(s: City, { tool, a, b: end }: Plan) {
+  if (tool === "demolish") return demolition(s, a);
   let positions: Point[] = [];
   const [x, z] = a,
     [u, v] = end;
@@ -140,6 +142,10 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
   };
 }
 export function build(s: City, p: Plan) {
+  if (p.tool === "demolish") {
+    const q = demolition(s, p.a);
+    return q.error ? null : q.next;
+  }
   const { positions, cost, error } = quote(s, p);
   if (error || cost > s.cash) return null;
   const cells = { ...s.cells };
@@ -423,7 +429,7 @@ export function valid(s: City) {
       (c.kind === "main" ||
         (Object.hasOwn(r.prices, c.kind) &&
           !overlay(c.kind) &&
-          !["water", "signal"].includes(c.kind))) &&
+          !["water", "signal", "demolish"].includes(c.kind))) &&
       (!c.mods || (Array.isArray(c.mods) && c.mods.every(overlay))) &&
       Number.isInteger(c.tier) &&
       c.tier >= 0 &&
