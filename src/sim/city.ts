@@ -45,6 +45,7 @@ import {
 } from "./economy";
 import { plan as trafficPlan, fares, tolls } from "./traffic";
 import { terrain, district } from "./land";
+import { owns } from "./territory";
 export type Tool = keyof typeof r.prices;
 export type Point = [number, number];
 export type Cell = {
@@ -95,6 +96,7 @@ export function create(start = 0, mode = 1, guide = true) {
     policies: [] as string[] | undefined,
     loanBook: undefined as Loan[] | undefined,
     budget: undefined as Record<string, number> | undefined,
+    owned: undefined as number[] | undefined,
     billboards: undefined as boolean | undefined,
     law: undefined as boolean | undefined,
     hotel: undefined as number | undefined,
@@ -186,7 +188,7 @@ export function quote(s: City, { tool, a, b: end }: Plan) {
             ? "taken"
             : positions.some(
                   ([i, j]) =>
-                    !isle && district(i + 0.5, j + 0.5) !== r.starts[s.start][2],
+                    !isle && !owns(s, i + 0.5, j + 0.5),
                 )
               ? "locked"
               : positions.some(
@@ -640,6 +642,7 @@ export function valid(s: City) {
     !r.starts[s.start] ||
     !Number.isInteger(s.mode) ||
     r.funds[s.mode] === undefined ||
+    (s.owned !== undefined && !(Array.isArray(s.owned) && s.owned.length > 0 && s.owned.length < 100 && s.owned.every(Number.isInteger))) ||
     !s.cells ||
     typeof s.cells !== "object" ||
     Array.isArray(s.cells)
@@ -690,7 +693,7 @@ export function valid(s: City) {
       Number.isInteger(c.x) &&
       Number.isInteger(c.z) &&
       k === key(c.x, c.z) &&
-      district(c.x + 0.5, c.z + 0.5) === r.starts[s.start][2] &&
+      owns(s, c.x + 0.5, c.z + 0.5) &&
       (c.kind === "main" ||
         (Object.hasOwn(r.prices, c.kind) &&
           !overlay(c.kind) &&

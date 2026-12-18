@@ -8,7 +8,7 @@ export const categories: Category[] = [
   { id: "roads", tools: ["soi", "road", "avenue", "boulevard", "expressway", "walk", "lamp", "signal"] },
   { id: "utilities", tools: ["water", "plant", "solar", "gas", "buried", "sewage", "pipe", "pump", "pond", "levee", "tunnel"] },
   { id: "waste", tools: ["bin", "truck", "transfer", "recycle", "burn", "dump"] },
-  { id: "services", tools: ["police", "station", "fire", "brigade", "clinic", "hospital", "school", "secondary", "university", "park", "cctv"] },
+  { id: "services", tools: ["police", "station", "fire", "brigade", "clinic", "hospital", "school", "secondary", "university", "park", "tree", "cctv"] },
   { id: "transit", tools: ["win", "busstop", "depot", "pier", "track", "skystation", "monorail", "subway"] },
   { id: "industry", tools: ["farm", "orchid", "shrimp", "mill", "factory", "textile", "carplant", "techoffice", "warehouse", "riverport", "railyard", "deepport", "cargo"] },
   { id: "justice", tools: ["justicehub", "youth", "court", "crimecourt", "probation", "prison", "jobcenter"] },

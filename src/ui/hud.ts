@@ -1,6 +1,7 @@
 import { civicPanel } from "./civic";
 import { civicText as ct, trafficText as tt } from "../i18n/th";
 import { trafficPanel } from "./traffic";
+import { territory } from "../render/territory";
 import { financePanel } from "./finance";
 import { insightPanel } from "./insight";
 import { analyticsPanel } from "./analytics";
@@ -99,7 +100,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   initial: City,
   focus: (x: number, z: number) => void,photo:(on:boolean)=>void,
 ) {
-  const audio=cityAudio();const atmosphere=weather(scene);const models = buildings(scene),
+  const audio=cityAudio();const atmosphere=weather(scene),shade=territory(scene);const models = buildings(scene),
     flow = trafficView(scene),
     heatMap = heatView(scene),
     tools: Tool[] = [
@@ -767,7 +768,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
         notify(t.notice.failed);
       }
     if (d.notice) notify(t.notice[d.notice as keyof typeof t.notice]);
-    atmosphere.set(city,info.supply.flood);models.update(city, info.supply.flood);
+    shade(city);atmosphere.set(city,info.supply.flood);models.update(city, info.supply.flood);
     flow.set(city, trafficPlan(city), !!civicOf(city).storm);
     details();
     const n = stage(city, metrics);
