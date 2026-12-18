@@ -1,5 +1,15 @@
 # Changelog
 
+## Phase 4 (partial) · 2026-12-18
+
+- Added city-owned rentals: ตลาดสดของเมือง, ตึกแถวให้เช่า, คอนโดเคหะ, ที่จอดรถหลายชั้น with occupancy from nearby people and an editable rent of 50-150% of market. Yields match the design table.
+- Added loans (short, project, bond locked until a later level), credit rating AAA to C, a loan limit of 3 times yearly income, early repayment with a 1% fee, daily interest, and interest on emergency debt.
+- Added department budgets (50-150%) that change cost and happiness, with a council vote each 1 October that cuts budgets above 100% when happiness is under 40.
+- Added land value from parks, dumps and floods, rent burden over 30% of income (blocks upgrades and slowly moves households out), sign tax with a billboard option, and a locked hotel tax with a bill to unlock it.
+- Added quarterly central bank rate events that change loan rates and home demand.
+- Added the การเงินเมือง panel. Old saves still load and all new fields are validated.
+- Not built yet: farming and industry chains, imports and exports, trade balance screen, PPP concessions, baht exchange events, renovation of 20-year-old assets.
+
 ## Phase 3 part 2 · 2026-12-18
 
 - Added river express: ท่าเรือ (5M, must touch a river, canal or sea tile). Riders between two piers skip the roads and pay a fare.

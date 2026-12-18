@@ -1,6 +1,7 @@
 import {
   services as b,
   cityRules as r,
+  finance as f,
   time,
   weights,
 } from "../config/balance";
@@ -143,6 +144,8 @@ export type Resident = {
   income: number;
   access: Record<string, boolean>;
   issues: Issue[];
+  burdened: boolean;
+  rent: number;
 };
 export function personal(p: Resident, index: number) {
   const group = (p.group + index) % b.groups,
@@ -157,15 +160,35 @@ export function personal(p: Resident, index: number) {
   );
   return { group, parts, mood: Math.round(happiness(parts)) };
 }
+// Land value index around a tile: parks lift it, dumps and burners lower it, and a flooded
+// city loses value everywhere. 1 means an ordinary plot.
+export function landFn(s: City, flood = false) {
+  const parks: Point[] = [],
+    dumps: Point[] = [];
+  for (const c of Object.values(s.cells)) {
+    if (c.kind === "park" || c.kind === "pond") parks.push([c.x, c.z]);
+    if (c.kind === "dump" || c.kind === "burn") dumps.push([c.x, c.z]);
+  }
+  const near = (list: Point[], x: number, z: number, range: number) =>
+    list.some(([a, c]) => Math.hypot(a - x, c - z) <= range);
+  return (x: number, z: number) =>
+    1 +
+    (near(parks, x, z, f.land.parkRange) ? f.land.park : 0) +
+    (near(dumps, x, z, f.land.dumpRange) ? f.land.dump : 0) +
+    (flood ? f.land.flood : 0);
+}
 export function report(s: City) {
   const u = state(s),
     supply = utilities(s),
+    land = landFn(s, supply.flood),
     maps = network(s),
     people: Resident[] = [],
     parts = weights.map(() => 0);
   const issues = new Map<Issue, Resident>(),
     votes: Record<string, number> = {},
     coverage: Record<string, number> = {};
+  let landSum = 0,
+    burdened = 0;
   const active = (k: Issue) =>
     k === "water" || k === "power" || (u.relief[k] || 0) <= s.hour;
   for (const c of Object.values(s.cells)) {
@@ -193,8 +216,21 @@ export function report(s: City) {
     issue("sewage", !supply.count.sewage);
     const bad = (k: Issue) => problems.includes(k);
     const a = b.scores;
+    const klass =
+      c.tier === 3 && access.school && access.park
+        ? 2
+        : c.tier > 1 || c.kind === "flat"
+          ? 1
+          : 0;
+    const idx = land(c.x, c.z),
+      rent = Math.round(
+        (c.kind === "flat" ? f.flatRent : f.privateRent[c.tier]) * idx,
+      ),
+      late = rent / b.income[klass] > f.burden;
+    landSum += idx * size;
+    if (late) burdened += size;
     const scores = [
-      bad("water") ? a.dry : a.housing,
+      Math.max(0, (bad("water") ? a.dry : a.housing) - Number(late) * f.burdenPenalty),
       bad("power") ? a.outage : s.rates[1] > a.taxLimit ? a.highTax : a.work,
       bad("flood") ? a.flood : bad("walk") ? a.noWalk : a.good,
       Math.max(
@@ -220,17 +256,24 @@ export function report(s: City) {
       size,
       parts: scores,
       group: Math.abs(c.x + c.z) % b.groups,
-      income:
-        c.tier === 3 && access.school && access.park
-          ? 2
-          : c.tier > 1 || c.kind === "flat"
-            ? 1
-            : 0,
+      income: klass,
       access,
       issues: problems,
+      burdened: late,
+      rent,
     };
     people.push(p);
     for (const k of problems) if (!issues.has(k)) issues.set(k, p);
+    for (const [dept, part] of Object.entries(f.budget.parts))
+      scores[part] = Math.max(
+        0,
+        Math.min(
+          r.percent,
+          scores[part] + ((s.budget?.[dept] ?? f.budget.start) - f.budget.start) * f.budget.mood,
+        ),
+      );
+    if (s.billboards)
+      scores[3] = Math.max(0, scores[3] - f.sign.beauty);
     for (let i = 0; i < parts.length; i++) parts[i] += scores[i] * size;
   }
   for (const name of Object.keys(coverage))
@@ -245,6 +288,8 @@ export function report(s: City) {
     votes,
     coverage,
     parts: average,
+    landIndex: supply.pop ? landSum / supply.pop : 1,
+    burdened,
     supply,
     mood: supply.pop ? Math.round(happiness(average)) : r.mood,
   };

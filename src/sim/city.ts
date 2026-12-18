@@ -1,4 +1,10 @@
-import { cityRules as r, time, economy, traffic } from "../config/balance";
+import {
+  cityRules as r,
+  time,
+  economy,
+  traffic,
+  finance,
+} from "../config/balance";
 import { services as b } from "../config/balance";
 import {
   frontage,
@@ -10,6 +16,17 @@ import {
   type Civic,
 } from "./services";
 import { demolition } from "./demolition";
+import {
+  budgetDelta,
+  climate,
+  interestDaily,
+  rentals,
+  service,
+  signTax,
+  validEconomy,
+  validRent,
+  type Loan,
+} from "./economy";
 import { plan as trafficPlan, fares, tolls } from "./traffic";
 import { terrain, district } from "./land";
 export type Tool = keyof typeof r.prices;
@@ -23,6 +40,7 @@ export type Cell = {
   signal?: boolean;
   green?: number;
   duty?: boolean;
+  rent?: number;
   mods?: string[];
   lot?: string;
 };
@@ -59,6 +77,11 @@ export function create(start = 0, mode = 1, guide = true) {
     loans: 0,
     fare: traffic.fare.start as number | undefined,
     policies: [] as string[] | undefined,
+    loanBook: undefined as Loan[] | undefined,
+    budget: undefined as Record<string, number> | undefined,
+    billboards: undefined as boolean | undefined,
+    law: undefined as boolean | undefined,
+    hotel: undefined as number | undefined,
   };
 }
 export type City = ReturnType<typeof create>;
@@ -187,7 +210,12 @@ export function build(s: City, p: Plan) {
     water: s.water || p.tool === "water",
   };
 }
-export function demand(people: number, shops: number, rates: number[]) {
+export function demand(
+  people: number,
+  shops: number,
+  rates: number[],
+  shift = 0,
+) {
   const jobs = shops * r.shopJobs;
   return r.baseDemand.map((base, i) =>
     Math.max(
@@ -201,7 +229,8 @@ export function demand(people: number, shops: number, rates: number[]) {
               : i === 1
                 ? Math.min(40, (people - jobs) / 2)
                 : people / 20) -
-            rates[i] * r.taxPenalty,
+            rates[i] * r.taxPenalty -
+            (i === 0 ? shift * finance.climate.demand : 0),
         ),
       ),
     ),
@@ -259,8 +288,11 @@ export function stats(s: City, analysis = report(s)) {
       (s.policies ?? []).reduce(
         (n, p) => n + (traffic.policies[p]?.cost ?? 0),
         0,
-      ),
+      ) +
+      budgetDelta(s),
   );
+  const lease = rentals(s, analysis.people),
+    interest = interestDaily(s);
   const homesValue = analysis.people.reduce(
     (sum, p) =>
       sum +
@@ -275,9 +307,11 @@ export function stats(s: City, analysis = report(s)) {
     0,
   );
   const land = Math.round(
-    (homesValue * r.homeValue * s.land[0] + shops * r.shopValue * s.land[1]) /
-      r.percent,
+    ((homesValue * r.homeValue * s.land[0] + shops * r.shopValue * s.land[1]) /
+      r.percent) *
+      analysis.landIndex,
   );
+  const sign = signTax(s, shops);
   const mood = analysis.mood,
     flow = people ? trafficPlan(s) : undefined,
     transit = flow ? fares(s, flow) + tolls(flow) : 0;
@@ -297,9 +331,14 @@ export function stats(s: City, analysis = report(s)) {
     upkeep,
     land,
     fares: transit,
-    net: income + business + transit - upkeep,
+    rent: lease.total,
+    leases: lease.list,
+    interest,
+    sign,
+    burdened: analysis.burdened,
+    net: income + business + transit + lease.total - upkeep - interest,
     mood,
-    demand: demand(people, shops, s.rates),
+    demand: demand(people, shops, s.rates, climate(s.hour).shift),
   };
 }
 export function stage(s: City, m = stats(s)) {
@@ -326,6 +365,13 @@ export function step(s: City, hours: number): City {
   const shops = Object.values(s.cells).filter(
     (c) => c.kind === "shop" && c.tier,
   );
+  const late = new Set(
+      analysis.people.filter((p) => p.burdened).map((p) => key(p.x, p.z)),
+    ),
+    dayNumber = Math.floor(next.hour / time.day),
+    monthEnd =
+      dayNumber !== Math.floor(s.hour / time.day) &&
+      dayNumber % finance.burdenMonth === 0;
   for (const [k, c] of Object.entries(s.cells)) {
     if (c.kind === "flat" && c.lot === k) {
       const streets = frontage(s, c);
@@ -366,6 +412,14 @@ export function step(s: City, hours: number): City {
         m.people >= r.footfall
           ? 3
           : 2;
+    // Households that cannot afford the rent stop upgrading and slowly move out.
+    if (late.has(k)) {
+      if (tier > c.tier) tier = c.tier;
+      if (monthEnd && c.kind === "home" && tier > 1) {
+        tier--;
+        age = 0;
+      }
+    }
     next.cells[k] = { ...c, tier, age };
   }
   const populationChanged = Object.keys(s.cells).some(
@@ -409,10 +463,26 @@ export function step(s: City, hours: number): City {
   ) {
     const day = date(next.hour);
     next.cash += after.net;
+    const book = service(s);
+    next.cash -= book.paid - after.interest;
+    next.loanBook = s.loanBook ? book.book : undefined;
     if (day.getUTCMonth() === r.april && day.getUTCDate() === 1) {
       next.lastLand = after.land;
-      next.cash += after.land;
+      next.cash += after.land + after.sign;
     }
+    // Council vote each 1 October: with low happiness it cuts budgets above 100%.
+    if (
+      day.getUTCMonth() === finance.budget.month &&
+      day.getUTCDate() === 1 &&
+      after.mood < finance.budget.vote &&
+      s.budget
+    )
+      next.budget = Object.fromEntries(
+        Object.entries(s.budget).map(([k, v]) => [
+          k,
+          Math.min(v, finance.budget.start),
+        ]),
+      );
     if (next.cash < 0) {
       next.cash += r.loan;
       next.debt += r.loan;
@@ -436,6 +506,7 @@ export function valid(s: City) {
   )
     return false;
   if (
+    !validEconomy(s) ||
     ![s.hour, s.cash, s.debt, s.lastLand, s.loans].every(
       (n) => Number.isFinite(n) && n >= 0,
     ) ||
@@ -485,6 +556,7 @@ export function valid(s: City) {
         (Number.isFinite(c.green) &&
           c.green >= traffic.greenMin &&
           c.green <= traffic.greenMax)) &&
-      (c.duty === undefined || typeof c.duty === "boolean"),
+      (c.duty === undefined || typeof c.duty === "boolean") &&
+      validRent(c),
   );
 }

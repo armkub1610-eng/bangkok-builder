@@ -232,8 +232,10 @@ export function buildings(scene: T.Scene) {
                       "burn",
                     ].includes(c.kind)
                   ? "#587b4a"
-                  : c.kind === "police"
-                    ? "#34428c"
+                  : ["market", "rowhouse", "socialflat", "parking"].includes(c.kind)
+                    ? "#7a4fb5"
+                    : c.kind === "police"
+                      ? "#34428c"
                     : "#e04241",
       );
       for (let floor = 0; floor < Math.max(1, c.tier); floor++)
