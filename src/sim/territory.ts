@@ -4,10 +4,16 @@ import type { City } from "./city";
 
 // The player starts with one district and buys the neighbours one at a time.
 const cols = w.size / w.district;
-export const owned = (s: Pick<City, "start" | "owned">) => s.owned ?? [r.starts[s.start][2]];
-export const owns = (s: Pick<City, "start" | "owned">, x: number, z: number) => owned(s).includes(district(x, z));
+type Land = Pick<City, "start" | "owned"> & Partial<Pick<City, "open" | "mode">>;
+export const owned = (s: Land) => s.owned ?? [r.starts[s.start][2]];
+// Open map: every district, the coast and the island are buildable. Sandbox is always open.
+export const isOpen = (s: Land) => !!s.open || s.mode === r.free;
+export const owns = (s: Land, x: number, z: number) => isOpen(s) || owned(s).includes(district(x, z));
+// Switching a save to the open map keeps the bought districts and cannot be undone.
+export const openMap = (s: City): City => (s.open ? s : { ...s, open: true });
 // Districts that touch an owned district along an edge and are not owned yet.
-export function buyable(s: Pick<City, "start" | "owned">) {
+export function buyable(s: Land) {
+  if (isOpen(s)) return [];
   const mine = owned(s),
     out = new Set<number>();
   for (const d of mine) {

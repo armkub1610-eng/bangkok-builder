@@ -1,5 +1,15 @@
 # Changelog
 
+## Build anywhere on the map · 2026-12-18
+
+- New-game option "ขนาดพื้นที่": open map (default; all 25 districts, the coast and the island) or buy districts by city level (the old rules, as a challenge). Sandbox is always open.
+- Settings has "เปิดทั้งแผนที่" for existing saves; it asks first and cannot be undone. Bought districts are kept.
+- On the open map the dashed borders and the dim overlay are gone; district names show as faint labels when zoomed out.
+- Every tool works on any land tile. Water tiles take only bridges, piers, ferries and marinas, and only beside land. The island takes every tool once a ferry or a bridge exists. Roads, power, water and service rules are unchanged.
+- New save field `open` (optional, validated); old saves load and stay on their current rules. 5 new tests (a road in each of the 25 districts, water rules, island, mode switch, new-game choices).
+- Not done: chunked terrain and building meshes, per-chunk LOD and culling. The simulation already loops only over built tiles, so empty districts cost nothing there.
+- Not measured: frame rate. The test browser showed 3-5 frames a second for this build and for the previous live build alike, at low quality too, with an idle main thread, so it could not be used to measure. Not checked on a phone.
+
 ## Drag to demolish · 2026-12-18
 
 - The demolish tool now clears an area: drag with the mouse, or on touch tap one corner and then the opposite corner, then confirm. The bar shows how many tiles go and how many residents must move.
