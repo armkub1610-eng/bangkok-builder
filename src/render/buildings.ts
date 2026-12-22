@@ -3,8 +3,9 @@ import * as T from "three";
 import { type City, type Point, road, key } from "../sim/city";
 import { cityRules as r, visual } from "../config/balance";
 import { variant } from "./signatures";
+import { hasModel, kit } from "./kit";
 export function buildings(scene: T.Scene) {
-  const detail=streets(scene);const geometry = new T.BoxGeometry(),
+  const detail=streets(scene),models=kit(scene);const geometry = new T.BoxGeometry(),
     material = new T.MeshLambertMaterial();
   const plaster=new T.TextureLoader().load(import.meta.env.BASE_URL+'painted_plaster_wall.webp')
   plaster.colorSpace=T.SRGBColorSpace
@@ -61,7 +62,7 @@ export function buildings(scene: T.Scene) {
         s.water;
     if (hash === stamp) return;
     stamp = hash;
-    cityMesh.count = 0;detail.clear();
+    cityMesh.count = 0;detail.clear();models.clear();
     owner = undefined;
     highlighted = [];
     markKey = "";
@@ -91,30 +92,49 @@ export function buildings(scene: T.Scene) {
         return c.kind==='track'||c.kind==='skystation'?other?.kind==='track'||other?.kind==='skystation':road(other)
       })
  const across=(d:number)=>road(s.cells[key(c.x+(along?0:d),c.z+(along?d:0))])
+ const name=c.kind==='home'||c.kind==='shop'?(c.tier?(c.kind==='shop'?'shop':'home'+c.tier):'homeEmpty'):c.kind
+ if(hasModel(name)){
+  if(c.kind==='flat'){
+   // One block fills the whole 2 x 2 lot; every tile of the lot still answers to a tap.
+   if(c.lot===key(c.x,c.z))models.place(c.tier?name:'homeEmpty',[c.x,c.z],variant(c.x,c.z),0,1,c.x+1,c.z+1)
+   continue
+  }
+  const rail=(dx:number,dz:number)=>['track','skystation','monorail','subway'].includes(s.cells[key(c.x+dx,c.z+dz)]?.kind??'')
+  if(c.kind==='track'){
+   // A pier plus one deck arm towards each neighbour, so bends and junctions join up.
+   const arms=([[1,0,0],[0,-1,Math.PI/2],[-1,0,Math.PI],[0,1,-Math.PI/2]] as const).filter(([dx,dz])=>rail(dx,dz)).map(a=>a[2] as number)
+   if(!arms.length)arms.push(0)
+   if(arms.length===1)arms.push(arms[0]+Math.PI)
+   models.place('track',[c.x,c.z],0)
+   for(const a of arms)models.place('trackarm',[c.x,c.z],0,a,1,undefined,undefined,false)
+   continue
+  }
+  if(c.kind==='skystation'||c.kind==='monorail'){models.place(name,[c.x,c.z],0,!rail(1,0)&&!rail(-1,0)&&(rail(0,1)||rail(0,-1))?Math.PI/2:0);continue}
+  // Fronts face a road: the near side first, then left, right and the far side.
+  const turn=([[0,1,0],[1,0,Math.PI/2],[-1,0,-Math.PI/2],[0,-1,Math.PI]] as const).find(([dx,dz])=>road(s.cells[key(c.x+dx,c.z+dz)]))?.[2]??0
+  const h=(Math.imul(c.x,73856093)^Math.imul(c.z,19349663))>>>0,tower=visual.towers.includes(c.kind)
+  const m=models.place(name,[c.x,c.z],tower?h%997:variant(c.x,c.z),turn,tower?.86+(h>>>9)%40/100:1)
+  detail.board(name,c.x,c.z,m,variant(c.x,c.z))
+  continue
+ }
+ if(road(c)&&c.kind!=='expressway'){
+  const turn=along?0:-Math.PI/2,add=(kind:string)=>models.place(kind,[c.x,c.z],0,turn,1,undefined,undefined,false)
+  if(c.mods?.includes('lamp'))add('streetlamp')
+  if(c.mods?.includes('cctv'))add('camera')
+  if(c.signal)add('signals')
+  if(c.mods?.includes('walk')&&!across(-1)&&!across(1)&&(c.x+c.z)%2===0)add('streettree')
+  if(c.kind==='main'&&!across(-1)){if(c.x%4===0)add('streetlamp');else if(c.x%4===2||c.x%4===-2)add('verge')}
+  // Overhead cables run along the street until they are buried.
+  if(s.water&&!c.mods?.includes('buried')&&!across(1)){
+   const u=along?c.x:c.z
+   add('wires')
+   if(u%3===0){add('pole');if(u%9===0)add('transformer')}
+  }
+ }
  if(detail.draw(c,cube,along,across))continue
  if (road(c)) {
         if (c.mods?.includes("pipe"))
           cube(x, 0.14, z + 0.4, 0.9, 0.09, 0.09, "#45bad4");
-        if (c.mods?.includes("cctv")) {
-          cube(x - 0.35, 0.65, z - 0.3, 0.05, 1.3, 0.05, "#364754");
-          cube(
-            x - 0.35,
-            1.31,
-            z - 0.3,
-            0.24,
-            0.15,
-            0.17,
-            "#acdefb",
-          );
-        }
-        if (s.water && !c.mods?.includes("buried") && c.x % 3 === 0)
-          cube(x + 0.38, 0.72, z + 0.38, 0.055, 1.44, 0.055, "#765a41");
-        if (
-          s.water &&
-          !c.mods?.includes("buried") &&
-          road(s.cells[key(c.x + 1, c.z)])
-        )
-          for(const dy of [0,.065,.1])cube(x+.88,1.42-dy,z+.38,1,.014,.016,"#253340");
         // The weather layer draws the wet road surface.
         if (c.kind === "expressway") {
           // The detail layer adds piers, barriers, lamps and the parking underneath.
@@ -125,199 +145,13 @@ export function buildings(scene: T.Scene) {
           road(s.cells[key(c.x + 1, c.z)]) || road(s.cells[key(c.x - 1, c.z)]);
         cube(x, 0.045, z, 1, 0.09, 1, "#485159");
         // Lane markings, kerbs, pavements, lamps and signals are drawn by the detail layer.
-        if (!c.signal && s.fixed && c.x === cx && c.z === cz) {
-          cube(x + 0.32, 0.51, z + 0.32, 0.07, 1, 0.07, "#293843");
-          cube(
-            x + 0.32,
-            1.06,
-            z + 0.32,
-            0.23,
-            0.26,
-            0.23,
-            "#fff094",
-          );
-        }
         continue;
-      }
-      if (c.kind === "flat") {
-        if (c.lot === key(c.x, c.z)) {
-          cube(x + 0.5, 0.07, z + 0.5, 1.95, 0.14, 1.95, "#80be8c");
-          if (c.tier) {
-            cube(x + 0.5, 1.6, z + 0.5, 1.7, 3, 1.65, "#c9d6e0");
-            cube(x + 0.5, 3.18, z + 0.5, 1.8, 0.1, 1.75, "#7d8b96");
-            cube(x + 0.2, 3.4, z + 0.3, 0.4, 0.35, 0.4, "#c8ccd0");
-            cube(x + 0.5, 3.3, z + 0.9, 0.5, 0.2, 0.5, "#5f6b75");
-            for (let f = 0; f < 5; f++)
-              cube(
-                x + 0.5,
-                0.4 + f * 0.6,
-                z + 1.34,
-                1.5,
-                0.26,
-                0.08,
-                "#35617a",
-              );
-          }
-        }
-        continue;
-      }
-      if (c.kind === "park" || c.kind === "pond") {
-        cube(x, 0.1, z, 1, 0.2, 1, c.kind === "park" ? "#75bc4a" : "#56bed4");
-        if(c.kind==='park'){
-          cube(x,.212,z+.29,1,.015,.18,"#c5b594")
-          
-        }
-        continue;
-      }
-      if (c.kind === "tree") {
-        cube(x, 0.06, z, 1, 0.12, 1, "#7cc255");
-        for (const [dx, dz, s] of [[-0.24, -0.2, 1], [0.26, 0.12, 0.8], [-0.1, 0.3, 0.65]]) {
-          cube(x + dx, 0.2 + 0.14 * s, z + dz, 0.07 * s, 0.28 * s, 0.07 * s, "#6b4a2b");
-          cube(x + dx, 0.5 + 0.2 * s, z + dz, 0.42 * s, 0.38 * s, 0.42 * s, "#2f9a4a");
-          cube(x + dx, 0.74 + 0.2 * s, z + dz, 0.26 * s, 0.2 * s, 0.26 * s, "#47b95e");
-        }
-        continue;
-      }
-      if (c.kind === "pier") {
-        cube(x, 0.08, z, 0.96, 0.16, 0.96, "#9a7a52");
-        cube(x - 0.3, 0.4, z - 0.3, 0.06, 0.6, 0.06, "#5b4630");
-        cube(x + 0.3, 0.4, z - 0.3, 0.06, 0.6, 0.06, "#5b4630");
-        cube(x, 0.74, z - 0.2, 0.9, 0.06, 0.6, "#2f7fa5");
-        cube(x, 0.22, z + 0.22, 0.7, 0.14, 0.22, "#e8e2cf");
-        continue;
-      }
-      if (c.kind === "win" || c.kind === "busstop") {
-        const bus = c.kind === "busstop";
-        cube(x, 0.05, z, 0.96, 0.1, 0.96, "#c9c3b4");
-        cube(x - 0.38, 0.55, z - 0.25, 0.05, 1, 0.05, "#364754");
-        cube(x + 0.38, 0.55, z - 0.25, 0.05, 1, 0.05, "#364754");
-        cube(x, 1.08, z - 0.2, 0.96, 0.08, 0.6, bus ? "#d9362b" : "#ff9a1f");
-        if (bus) cube(x, 0.32, z - 0.3, 0.8, 0.1, 0.14, "#f3ecd6");
-        else {
-          cube(x - 0.15, 0.24, z + 0.15, 0.5, 0.22, 0.16, "#2b2b2b");
-          cube(x + 0.2, 0.24, z + 0.15, 0.4, 0.22, 0.16, "#ff9a1f");
-        }
-        continue;
-      }
-      const home = c.kind === "home",
-        shop = c.kind === "shop";
-      cube(
-        x,
-        0.055,
-        z,
-        0.98,
-        0.11,
-        0.98,
-        c.tier ? "#b3aa98" : home ? "#58d987" : shop ? "#45b8f2" : "#ffeeae",
-      );
-      if (!c.tier && (home || shop)) continue;
-      // Each residential tier and the shop has its own silhouette (roof shape, height and
-      // colour) so they can be told apart even when seen from far away.
-      if (home && c.tier === 1) {
-        cube(x, 0.36, z, 0.6, 0.5, 0.58, "#a9784a");
-        for (const [dz, up, w] of [[0.8, 0.64, 0.8], [0.56, 0.72, 0.8], [0.3, 0.8, 0.8], [0.1, 0.88, 0.8]])
-          cube(x, up, z, w, 0.1, dz, "#d9642e");
-        cube(x, 0.3, z + 0.3, 0.14, 0.26, 0.03, "#4a3322");
-        cube(x - 0.2, 0.42, z + 0.3, 0.12, 0.12, 0.03, "#f7e2a0");
-        cube(x + 0.2, 0.42, z + 0.3, 0.12, 0.12, 0.03, "#f7e2a0");
-        continue;
-      }
-      if (home && c.tier === 2) {
-        // Keep the selectable core inside both dressed facades and at distant LOD.
-        cube(x, .58,z,.65,.96,.62,"#baa69b");
-        cube(x,1.07,z,.69,.055,.66,"#818b90");
-        for(const f of [.39,.78])cube(x,f,z+.315,.49,.17,.012,"#476477");
-        continue;
-      }
-      if (home && c.tier === 3) {
-        cube(x, 0.9, z, 0.92, 1.5, 0.8, ["#d2b18b","#e6dccc","#adb8b1","#c09882"][Math.abs(c.x)%4]);
-        cube(x, 1.68, z, 0.98, 0.08, 0.86, "#9a6a52");
-        if (!variant(c.x, c.z)) cube(x - 0.28, 1.84, z - 0.1, 0.22, 0.24, 0.22, "#c8ccd0");
-        cube(x, 0.3, z + 0.4, 0.74, 0.34, 0.03, "#1f3b4d");
-        for (let i = 0; i < 5; i++)
-          cube(x - 0.4 + i * 0.2, 0.5, z + 0.52, 0.2, 0.07, 0.3, i % 2 ? "#ffffff" : "#d9362b");
-        cube(x, 0.68, z + 0.46, 0.7, 0.13, 0.05, "#2f6fb5");
-        for (const f of [0.98, 1.42])
-          for (const sx of [-0.25, 0, 0.25]) cube(x + sx, f, z + 0.41, 0.16, 0.2, 0.03, "#34576a");
-        continue;
-      }
-      if (shop) {
-        cube(x, 0.36, z, 0.9, 0.5, 0.78, ["#e9dcc3", "#d9e3d0", "#ecd3c0", "#d3dde3"][Math.abs(c.x * 3 + c.z) % 4]);
-        cube(x, 0.66, z, 0.98, 0.07, 0.86, "#a9a59a");
-        cube(x, 0.28, z + 0.4, 0.7, 0.3, 0.03, "#1f3b4d");
-        for(const [i,col] of ['#007a75','#ffb740','#fff7c4'].entries())cube(x,.57+i*.028,z+.48,.98,.028,.1,col)
-        if (!variant(c.x, c.z)) {
-          cube(x + 0.3, 0.9, z + 0.3, 0.3, 0.26, 0.05, "#ffc638");
-          cube(x + 0.3, 0.72, z + 0.3, 0.04, 0.12, 0.04, "#364754");
-        }
-        continue;
-      }
-      const h = home ? 0.52 * c.tier : shop ? 0.77 : 1.32;
-      cube(
-        x,
-        h / 2 + 0.11,
-        z,
-        0.78,
-        h,
-        0.76,
-        home ? "#ffdfb9" : shop ? "#b2e3f6" : "#fcf4d7",
-      );
-      cube(
-        x,
-        h + 0.17,
-        z,
-        0.87,
-        0.14,
-        0.85,
-        home
-          ? ["", "#a64c2c", "#e57142", "#ab4240"][c.tier]
-          : shop
-            ? "#157f9c"
-            : ["school", "secondary", "university"].includes(c.kind)
-              ? "#f6ab38"
-              : ["plant", "pump", "sewage", "solar", "gas"].includes(c.kind)
-                ? "#287e99"
-                : [
-                      "bin",
-                      "transfer",
-                      "dump",
-                      "truck",
-                      "recycle",
-                      "burn",
-                    ].includes(c.kind)
-                  ? "#587b4a"
-                  : ["market", "rowhouse", "socialflat", "parking"].includes(c.kind)
-                    ? "#7a4fb5"
-                    : ["hostel", "hotel", "luxury", "temple", "floating", "tower"].includes(c.kind)
-                      ? "#d4a017"
-                      : ["youth", "justicehub", "court", "crimecourt", "probation", "prison", "jobcenter"].includes(c.kind)
-                        ? "#5b6b8c"
-                        : ["farm", "orchid", "shrimp", "mill", "factory", "textile", "carplant", "techoffice", "warehouse", "riverport", "railyard", "deepport", "cargo"].includes(c.kind)
-                          ? "#c9a227"
-                          : ["track", "seawall", "skystation", "monorail", "subway", "airport", "marina", "ferry", "bridge", "busstation"].includes(c.kind)
-                            ? "#2f8fbf"
-                            : c.kind === "beach"
-                              ? "#e8d8a0"
-                              : ["mangrove", "beachshop", "bungalow", "resort", "poolvilla"].includes(c.kind)
-                                ? "#e58aa6"
-                                : ["streetfood", "weekend", "backpack", "boxing", "themepark", "conference"].includes(c.kind)
-                                  ? "#d9772b"
-                    : c.kind === "police"
-                      ? "#34428c"
-                    : "#e04241",
-      );
-      for (let floor = 0; floor < Math.max(1, c.tier); floor++)
-        cube(x, 0.38 + floor * 0.5, z + 0.39, 0.56, 0.21, 0.04, "#34576a");
-      if (shop || c.tier === 3)
-        cube(x, 0.54, z + 0.5, 0.84, 0.09, 0.29, "#ffc638");
-      if (c.kind === "clinic") {
-        cube(x, 1.6, z, 0.55, 0.05, 0.17, "white");
-        cube(x, 1.6, z, 0.17, 0.05, 0.55, "white");
       }
     }
-    detail.flush();flush(cityMesh);
+    detail.flush();models.flush();flush(cityMesh);
   }
   function mark(points: Point[], bad: boolean, removing = false) {
+    models.mark(removing ? points : []);
     const tag = removing ? points.join("|") : "";
     if (tag !== markKey) {
       for (const i of highlighted)
@@ -350,10 +184,16 @@ export function buildings(scene: T.Scene) {
     flush(preview);
   }
   return {
-    frame:detail.frame,update,
+    frame(day: number, near: boolean, camera?: T.Camera) {
+      detail.frame(day, near);
+      models.frame(day, camera, near);
+    },
+    update,
     mark,
     pick(ray: T.Raycaster) {
-      const hit = ray.intersectObject(cityMesh, false)[0];
+      const hit = ray.intersectObject(cityMesh, false)[0],
+        model = models.pick(ray);
+      if (model && (!hit || model.distance < hit.distance)) return model.tile;
       return hit?.instanceId === undefined ? undefined : owners[hit.instanceId];
     },
   };

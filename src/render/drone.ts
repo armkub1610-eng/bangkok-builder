@@ -23,6 +23,12 @@ export function drone(
     yaw = v.yaw;
     pitch = v.pitch;
     distance = zoom * Math.max(1, v.portraitFit / camera.aspect);
+    // Dev only: ?cam=dx,dz,yaw,pitch,distance,height frames a repeatable shot for screenshots.
+    const shot = import.meta.env.DEV && new URLSearchParams(location.search).get("cam")?.split(",").map(Number);
+    if (shot && shot.length >= 5 && shot.every(Number.isFinite)) {
+      target.set(focus[0] + shot[0], shot[5] ?? 0, focus[1] + shot[1]);
+      [, , yaw, pitch, distance] = shot;
+    }
   }
   function pan(dx: number, dy: number) {
     const k = (distance * v.pan) / canvas.clientHeight;
