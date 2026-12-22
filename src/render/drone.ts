@@ -11,6 +11,12 @@ export function drone(
   const target = new T.Vector3(world.homeX, 0, 0),
     keys = new Set<string>(),
     points = new Map<number, T.Vector2>();
+  // Two-finger gesture: pinch always zooms; turning starts only after a clear twist and tilting
+  // only when both fingers slide the same way, so a pinch no longer spins or tips the camera.
+  let grip = { twist: 0, spread: 0, slide: new Map<number, number>(), turning: false, tilting: false },
+    swing = 0,
+    drawing = false;
+  const regrip = () => (grip = { twist: 0, spread: 0, slide: new Map(), turning: false, tilting: false });
   let yaw = v.yaw,
     pitch = v.pitch,
     distance = zoom * Math.max(1, v.portraitFit / camera.aspect);
@@ -43,12 +49,14 @@ export function drone(
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
     points.set(e.pointerId, new T.Vector2(e.clientX, e.clientY));
+    regrip();
   };
   canvas.onlostpointercapture =
     canvas.onpointercancel =
     canvas.onpointerup =
       (e) => {
         points.delete(e.pointerId);
+        regrip();
       };
   canvas.onpointermove = (e) => {
     const old = points.get(e.pointerId);
@@ -60,15 +68,30 @@ export function drone(
       const other = [...points.values()].find((p) => p !== old)!;
       const a = old.clone().sub(other),
         b = next.clone().sub(other);
+      const g = v.gesture;
+      grip.slide.set(e.pointerId, (grip.slide.get(e.pointerId) || 0) + dy);
       if (a.length() > 1 && b.length() > 1) {
-        distance *= a.length() / b.length();
-        yaw += Math.atan2(a.cross(b), a.dot(b));
+        const angle = Math.atan2(a.cross(b), a.dot(b)),
+          ratio = a.length() / b.length();
+        grip.twist += angle;
+        grip.spread += Math.log(ratio);
+        const slides = [...grip.slide.values()];
+        // With a drawing tool in hand one finger draws, so two fingers move the map instead of tilting.
+        if (drawing) pan(dx / 2, dy / 2);
+        else if (!grip.tilting && !grip.turning && Math.abs(grip.spread) < g.spread && Math.abs(grip.twist) < g.twist / 2 &&
+          slides.length === 2 && slides.every((n) => Math.abs(n) > g.lift && n * slides[0] > 0))
+          grip.tilting = true;
+        if (!grip.tilting && Math.abs(grip.twist) > g.twist) grip.turning = true;
+        if (grip.tilting) pitch += (dy * v.turn) / 2;
+        else {
+          distance *= ratio;
+          if (grip.turning) yaw += angle;
+        }
       }
-      pitch += (dy * v.turn) / 2;
     } else if (e.buttons === 1 && e.pointerType === "mouse") {
       yaw -= dx * v.turn;
       pitch += dy * v.turn;
-    } else pan(dx, dy);
+    } else if (!drawing || e.pointerType === "mouse") pan(dx, dy);
     old.copy(next);
   };
   window.addEventListener("keydown", (e) => keys.add(e.code));
@@ -84,6 +107,9 @@ export function drone(
   function update(dt: number) {
     const step = dt / time.second;
     yaw += axis("KeyE", "KeyQ") * step;
+    const part = swing * Math.min(1, step * v.gesture.ease);
+    yaw += part;
+    swing -= part;
     pitch = T.MathUtils.clamp(
       pitch + axis("ArrowUp", "ArrowDown") * step,
       v.minPitch,
@@ -108,6 +134,14 @@ export function drone(
   return {
     reset,
     update,
+    // One tap on the rotate button swings the view an eighth of a turn.
+    turn: () => {
+      swing += v.gesture.quarter;
+    },
+    // While a road or zone tool is in hand a single finger draws instead of moving the map.
+    hold: (on: boolean) => {
+      drawing = on;
+    },
     photo: (on: boolean) => {
       if (on) {
         beforePhoto = { pitch, yaw, distance, at: target.clone() };

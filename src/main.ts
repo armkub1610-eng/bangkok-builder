@@ -106,6 +106,8 @@ function start(city: import("./sim/city").City) {
     city,
     controls.focus,
     controls.photo,
+    controls.turn,
+    controls.hold,
   );
   controls.reset();
   const hazeTint = new T.Color("#e8eef2");

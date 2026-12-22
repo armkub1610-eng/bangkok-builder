@@ -37,7 +37,7 @@ import {weather} from "../render/weather";
 import {installButton} from "./install"
 import * as T from "three";
 import { th, ui as t } from "../i18n/th";
-import { cityRules as r, time, traffic } from "../config/balance";
+import { cityRules as r, time, traffic, view } from "../config/balance";
 import {
   create,
   key,
@@ -107,7 +107,12 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   canvas: HTMLCanvasElement,
   initial: City,
   focus: (x: number, z: number) => void,photo:(on:boolean)=>void,
+  turn: () => void,
+  hold: (on: boolean) => void,
 ) {
+  // Phones and tablets: tap to choose, tap again to adjust, then confirm.
+  const coarse = () => matchMedia("(pointer: coarse)").matches,
+    buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch {} };
   const audio=cityAudio();const atmosphere=weather(scene),shade=territory(scene);const models = buildings(scene),
     flow = trafficView(scene),
     rails = transit(scene),
@@ -144,8 +149,8 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
  <aside><small id="step"></small><div id="goal"></div>${button("suggest", t.suggest)}${button("skip", t.skip)}</aside>
  <button hidden id="term"></button><div hidden id="verdict"></div>
  <section hidden id="panel"></section><section hidden id="drawer"></section><div id="toast" hidden></div><div id="tip" hidden></div>
- <div id="quote" hidden><span id="price"></span>${button("ok", t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
- <footer>${button("demolish", "<i>🧹</i> " + t.tools.demolish)}${button("undo", "↶ <span>" + t.undo + "</span>")}${button("center", "⌖")}${button("buildMenu", "<i>🏗</i> " + mt.title)}${button("infoMenu", "📊 <span>" + mt.info + "</span>")}${button("roadQuick", "<i>🛣</i> " + th.roadQuick)}${button("home", "<i>🏠</i> " + t.tools.home)}${button("shop", "<i>🏪</i> " + t.tools.shop)}</footer>
+ <div id="quote" hidden><img id="quoteThumb" alt="" hidden><div id="quoteText"><span id="price"></span><small id="hint"></small></div>${button("ok", "✓ " + t.confirm)}${button("fast", t.fast)}${button("cancel", t.cancel)}</div>
+ <footer>${button("demolish", "<i>🧹</i> " + t.tools.demolish)}${button("undo", "↶ <span>" + t.undo + "</span>")}${button("center", "⌖")}${button("turn", "⟳")}${button("buildMenu", "<i>🏗</i> " + mt.title)}${button("infoMenu", "📊 <span>" + mt.info + "</span>")}${button("roadQuick", "<i>🛣</i> " + th.roadQuick)}${button("home", "<i>🏠</i> " + t.tools.home)}${button("shop", "<i>🏪</i> " + t.tools.shop)}</footer>
  <section hidden id="infoDrawer"><div class="row"><h3>${mt.info}</h3>${button("infoClose", "×")}</div><div class="grid">${["services", "reports", "citizens", "traffic", "finance", "advisors", "analytics", "calendar", "tourism", "safety", "trade", "medals", "legend"].map((k) => button(k, { services: ct.services, reports: ct.reports, citizens: ct.citizens, traffic: tt.title, finance: ft.title, advisors: it.title, analytics: at.title, calendar: at.calendar, tourism: tr.title, safety: sf.title, trade: td.title, medals: md.title, legend: bt.legend }[k]!)).join("")}</div></section>
  <div hidden id="spare">${tools
    .filter((k) => !["demolish", "home", "shop"].includes(k))
@@ -159,6 +164,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     infoBox.hidden = true;
   }
   el("infoMenu").onclick = () => {
+    panel("");
     drawer = "";
     el("drawer").hidden = true;
     infoBox.hidden = !infoBox.hidden;
@@ -180,8 +186,8 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
       categories
         .map(
           (c) =>
-            '<button data-cat="' + c.id + '"' + (c.id === drawer ? ' class="on"' : "") + ">" +
-            mt[c.id as keyof typeof mt] + "</button>",
+            '<button data-cat="' + c.id + '"' + (c.id === drawer ? ' class="on"' : "") + "><i>" + th.menuIcon[c.id] + '</i><span class="long">' +
+            mt[c.id as keyof typeof mt] + '</span><span class="short">' + th.menuShort[c.id] + "</span></button>",
         )
         .join("") +
       "</div>" + button("drawerClose", "×") + '</div><div class="grid">' +
@@ -288,8 +294,25 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     const q = plan && quote(city, plan);
     const removing = tool === "demolish";
     models.mark(q?.positions || [], !!q?.error, removing);
+    const finger = coarse(),
+      multi = !!tool && (overlay(tool) || [...traffic.roads, "home", "shop", "demolish"].includes(tool)),
+      one = !!plan && plan.a.toString() === plan.b.toString();
+    models.pin(finger && anchor && tool !== "water" ? anchor : undefined);
+    // The first tap of a road often lands on an existing road: ask for the end, not an error.
+    const starting = finger && multi && one && !removing && !!q && !!q.error;
+    el("hint").textContent = starting ? th.tapEnd : !finger || !tool || tool === "water" || q?.error
+      ? ""
+      : !plan ? (multi ? th.tapStart : th.tapSpot) : multi ? (one ? th.tapMore : th.tapAdjust) : th.tapMove;
+    el("cancel").textContent = finger && !plan && tool !== "water" ? th.done : t.cancel;
+    const picture = el<HTMLImageElement>("quoteThumb");
+    if (picture.dataset.tool !== (tool || "")) {
+      picture.dataset.tool = tool || "";
+      const url = tool && tool !== "demolish" ? thumb(tool) : "";
+      picture.hidden = !url;
+      if (url) picture.src = url;
+    }
     bar.classList.toggle("removing", removing);
-    el("ok").textContent = removing ? t.demolishConfirm : t.confirm;
+    el("ok").textContent = removing ? t.demolishConfirm : "✓ " + t.confirm;
     el("ok").hidden = !q || !!q.error || q.cost > city.cash;
     el("fast").hidden = !q || !!q.error || q.cost <= city.cash || !!target;
     if (removing) {
@@ -312,10 +335,10 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     }
     el("price").textContent = tool
       ? t.tools[tool] +
-        " · " +
+        ((q && !starting) || !finger ? " · " : "") +
         (q
           ? q.error
-            ? t.notice[q.error as keyof typeof t.notice]
+            ? starting ? "" : t.notice[q.error as keyof typeof t.notice]
             : (target ? t.forward + " " : "") +
               (q.positions.length
                 ? q.positions.length + " " + t.tiles + " · "
@@ -323,20 +346,23 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
               money(q.cost)
           : overlay(tool) ||
               [...traffic.roads, "home", "shop"].includes(tool)
-            ? (matchMedia("(pointer: coarse)").matches ? th.planTouch : t.plan)
-            : t.single)
+            ? (finger ? "" : t.plan)
+            : finger ? "" : t.single)
       : "";
   }
   function select(k?: Tool) {
     if (target) send(time.normal);
     tool = k;
     anchor = undefined;
+    hold(!!k && k !== "water" && (overlay(k) || [...traffic.roads, "home", "shop", "demolish"].includes(k)));
     plan = k === "water" ? { tool: k, a: [0, 0], b: [0, 0] } : undefined;
     preview();
   }
   tools.forEach((k) => {
     el(k).onclick = () => {
       panel("");
+      showDrawer("");
+      closeInfo();
       select(tool === k ? undefined : k);
     };
     el(k).title =
@@ -344,12 +370,19 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   });
   el("cancel").onclick = () => {
     if (target) send(time.normal);
-    select();
+    // On a phone the first press drops the current choice, the second leaves the tool.
+    select(coarse() && plan && tool !== "water" ? tool : undefined);
   };
   el("ok").onclick = () => {
+    const stay = coarse() && plan && tool !== "water" ? tool : undefined;
     if (plan) send({ plan });
-    select();
+    buzz(view.haptic.build);
+    // Phones keep the tool in hand so the next tap builds again.
+    select(stay);
   };
+  el("turn").title = th.turn;
+  el("turn").setAttribute("aria-label", th.turn);
+  el("turn").onclick = turn;
   el("fast").onclick = () => {
     if (plan) send({ fast: quote(city, plan).cost });
   };
@@ -417,13 +450,20 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
       return [Math.floor(p.x), Math.floor(p.z)];
   }
   let down: Point | undefined, drag: Point | undefined;
+  // Finger drawing: the tile under the finger when it landed, and whether a stroke has begun.
+  let from: Point | undefined, stroke = false, queued = false;
+  const strip = () => !!tool && (overlay(tool) || [...traffic.roads, "home", "shop", "demolish"].includes(tool));
   function pick(e: PointerEvent, end = false) {
     const p = hit(e);
     if (!p || !tool || tool === "water") return;
     const multi =
       overlay(tool) || [...traffic.roads, "home", "shop", "demolish"].includes(tool);
     plan = { tool, a: multi ? anchor || drag || p : p, b: p };
-    if (end)
+    // A finger keeps the start point: every later tap moves the end until confirm or cancel.
+    if (end && e.pointerType !== "mouse") {
+      anchor = multi ? anchor || p : undefined;
+      buzz(view.haptic.tap);
+    } else if (end)
       anchor =
         multi && !anchor && (!drag || drag.toString() === p.toString())
           ? p
@@ -439,6 +479,8 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
       }
       if (!tool || tool === "water" || e.button !== 0) return;
       down = [e.clientX, e.clientY];
+      stroke = false;
+      from = e.pointerType !== "mouse" && strip() ? hit(e) : undefined;
       if (e.pointerType === "mouse") {
         e.stopImmediatePropagation();
         canvas.setPointerCapture(e.pointerId);
@@ -453,8 +495,28 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     (e) => {
       if (!down) return;
       if (e.pointerType === "mouse" && drag) pick(e);
-      else if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7)
-        down = undefined;
+      else if (stroke || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7) {
+        if (!from || !tool || !e.isPrimary) {
+          down = undefined;
+          return;
+        }
+        // Drag with one finger: the stroke starts at the pin, or where the finger landed.
+        if (!stroke) {
+          stroke = true;
+          // A drag from the end point adjusts it; a drag from anywhere else starts a new stroke.
+          anchor = plan && anchor && from.toString() === plan.b.toString() ? anchor : from;
+          buzz(view.haptic.tap);
+        }
+        const p = hit(e);
+        if (!p || !anchor || (plan && plan.b.toString() === p.toString())) return;
+        plan = { tool, a: anchor, b: p };
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          preview();
+        });
+      }
     },
     true,
   );
@@ -462,11 +524,15 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     "pointerup",
     (e) => {
       if (down && e.isPrimary) pick(e, true);
-      down = drag = undefined;
+      down = drag = from = undefined;
+      stroke = false;
     },
     true,
   );
-  canvas.addEventListener("pointercancel", () => (down = drag = undefined));
+  canvas.addEventListener("pointercancel", () => {
+    down = drag = from = undefined;
+    stroke = false;
+  });
   const row = (a: string, b: string) =>
     '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
   const drawTraffic = trafficPanel(send, select, focus, () => panel("")),
@@ -491,11 +557,17 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     if (!tapAt || Math.hypot(e.clientX - tapAt[0], e.clientY - tapAt[1]) > 7) return;
     tapAt = undefined;
     if (tool) return;
+    // A tap on the map closes an open menu sheet first.
+    if (e.pointerType !== "mouse" && (drawer || !infoBox.hidden)) {
+      showDrawer("");
+      closeInfo();
+      return;
+    }
     rayAt(e);
     const tile = models.pick(ray),
       c = tile && city.cells[key(tile[0], tile[1])];
     if (!c || !nameOf(c)) {
-      if (menu === "building") panel("");
+      if (menu === "building" || (menu && e.pointerType !== "mouse")) panel("");
       return;
     }
     selected = tile;
@@ -745,6 +817,8 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   el("speedCycle").onclick = () => send(time.speeds[(time.speeds.indexOf(speed) + 1) % time.speeds.length]);
   el("roadQuick").onclick = () => {
     panel("");
+    showDrawer("");
+    closeInfo();
     select(tool === "road" ? undefined : "road");
   };
   window.addEventListener("keydown", (e) => {
