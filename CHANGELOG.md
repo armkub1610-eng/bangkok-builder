@@ -3,7 +3,8 @@
 ## Phone play: tap, adjust, confirm (mobile round 2) · 2026-12-22
 
 - Build bar on phones: a full-width card above the bottom bar with the picture of the tool in hand, a step hint ("tap the start", "tap the end", "tap elsewhere to move it") and a large green confirm button.
-- Tap flow (touch only, still no drag-to-build): the first tap drops an orange pin, every later tap moves the end point until confirm; cancel drops the choice, a second press leaves the tool. After confirm the tool stays in hand so the next tap builds again. Starting a road on an existing road asks for the end point instead of showing an error.
+- Finger drawing (owner's decision; AGENTS.md and docs/design.md updated): with a road, zone, overlay or demolish tool in hand, drag one finger to draw and use two fingers to move the map. A drag from the end point adjusts it; a drag from anywhere else starts a new stroke. Nothing is built before confirm. Single buildings are still placed by tap, and one finger still moves the map then.
+- Tap flow (touch only): the first tap drops an orange pin, every later tap moves the end point until confirm; cancel drops the choice, a second press leaves the tool. After confirm the tool stays in hand so the next tap builds again. Starting a road on an existing road asks for the end point instead of showing an error.
 - The chosen tiles pulse so they are easy to see in daylight.
 - Panels on phones are bottom sheets that fit their content (62% of the screen at most). Before, tapping a building covered the whole map with an almost empty panel. A tap on the map closes an open sheet or menu.
 - Build menu on phones: all 10 categories fit as icon tabs in two rows (no sideways scrolling), three building cards per row. Choosing a quick tool now closes the menu.
@@ -11,7 +12,7 @@
 - Sideways phones get the phone layout too: slim full-width bottom bar, tabs in one row, panels as a side sheet. Before, the round buttons were cut off.
 - Room for the notch and the home indicator (safe-area insets); the toast moved under the top bar so it no longer covers the build bar. Short vibration on tap and on confirm where the browser supports it.
 - Desktop mouse flow is unchanged. New values `view.gesture`, `view.haptic` and `visual.pin` in balance.ts; new strings in th.ts. No rule or save changes.
-- Checked in headless Chrome with touch emulation at 390x844 and 844x390 (roads, zones, single buildings, demolish, info sheets, simulated two-finger pinch, twist and tilt); every visible button is 44 px or larger. Not checked on a real phone or tablet, in iOS Safari, or with a screen reader. Icons are still emoji, which look different per phone.
+- Checked in headless Chrome with touch emulation at 390x844 and 844x390 (roads and zones by tap and by drag, single buildings, demolish selection, info sheets, simulated two-finger pinch, twist, tilt and pan); every visible button is 44 px or larger. Not checked on a real phone or tablet, in iOS Safari, or with a screen reader. Icons are still emoji, which look different per phone. No edge scrolling while drawing, and roads are one straight run per stroke.
 
 ## Every building, vehicle and prop redrawn as a real model (art round 5) · 2026-12-22
 

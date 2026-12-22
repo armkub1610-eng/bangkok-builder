@@ -108,6 +108,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
   initial: City,
   focus: (x: number, z: number) => void,photo:(on:boolean)=>void,
   turn: () => void,
+  hold: (on: boolean) => void,
 ) {
   // Phones and tablets: tap to choose, tap again to adjust, then confirm.
   const coarse = () => matchMedia("(pointer: coarse)").matches,
@@ -353,6 +354,7 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     if (target) send(time.normal);
     tool = k;
     anchor = undefined;
+    hold(!!k && k !== "water" && (overlay(k) || [...traffic.roads, "home", "shop", "demolish"].includes(k)));
     plan = k === "water" ? { tool: k, a: [0, 0], b: [0, 0] } : undefined;
     preview();
   }
@@ -448,6 +450,9 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
       return [Math.floor(p.x), Math.floor(p.z)];
   }
   let down: Point | undefined, drag: Point | undefined;
+  // Finger drawing: the tile under the finger when it landed, and whether a stroke has begun.
+  let from: Point | undefined, stroke = false, queued = false;
+  const strip = () => !!tool && (overlay(tool) || [...traffic.roads, "home", "shop", "demolish"].includes(tool));
   function pick(e: PointerEvent, end = false) {
     const p = hit(e);
     if (!p || !tool || tool === "water") return;
@@ -474,6 +479,8 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
       }
       if (!tool || tool === "water" || e.button !== 0) return;
       down = [e.clientX, e.clientY];
+      stroke = false;
+      from = e.pointerType !== "mouse" && strip() ? hit(e) : undefined;
       if (e.pointerType === "mouse") {
         e.stopImmediatePropagation();
         canvas.setPointerCapture(e.pointerId);
@@ -488,8 +495,28 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     (e) => {
       if (!down) return;
       if (e.pointerType === "mouse" && drag) pick(e);
-      else if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7)
-        down = undefined;
+      else if (stroke || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7) {
+        if (!from || !tool || !e.isPrimary) {
+          down = undefined;
+          return;
+        }
+        // Drag with one finger: the stroke starts at the pin, or where the finger landed.
+        if (!stroke) {
+          stroke = true;
+          // A drag from the end point adjusts it; a drag from anywhere else starts a new stroke.
+          anchor = plan && anchor && from.toString() === plan.b.toString() ? anchor : from;
+          buzz(view.haptic.tap);
+        }
+        const p = hit(e);
+        if (!p || !anchor || (plan && plan.b.toString() === p.toString())) return;
+        plan = { tool, a: anchor, b: p };
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          preview();
+        });
+      }
     },
     true,
   );
@@ -497,11 +524,15 @@ function readPreference(k:string){try{return localStorage.getItem('bb-'+k)}catch
     "pointerup",
     (e) => {
       if (down && e.isPrimary) pick(e, true);
-      down = drag = undefined;
+      down = drag = from = undefined;
+      stroke = false;
     },
     true,
   );
-  canvas.addEventListener("pointercancel", () => (down = drag = undefined));
+  canvas.addEventListener("pointercancel", () => {
+    down = drag = from = undefined;
+    stroke = false;
+  });
   const row = (a: string, b: string) =>
     '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
   const drawTraffic = trafficPanel(send, select, focus, () => panel("")),

@@ -14,7 +14,8 @@ export function drone(
   // Two-finger gesture: pinch always zooms; turning starts only after a clear twist and tilting
   // only when both fingers slide the same way, so a pinch no longer spins or tips the camera.
   let grip = { twist: 0, spread: 0, slide: new Map<number, number>(), turning: false, tilting: false },
-    swing = 0;
+    swing = 0,
+    drawing = false;
   const regrip = () => (grip = { twist: 0, spread: 0, slide: new Map(), turning: false, tilting: false });
   let yaw = v.yaw,
     pitch = v.pitch,
@@ -75,7 +76,9 @@ export function drone(
         grip.twist += angle;
         grip.spread += Math.log(ratio);
         const slides = [...grip.slide.values()];
-        if (!grip.tilting && !grip.turning && Math.abs(grip.spread) < g.spread && Math.abs(grip.twist) < g.twist / 2 &&
+        // With a drawing tool in hand one finger draws, so two fingers move the map instead of tilting.
+        if (drawing) pan(dx / 2, dy / 2);
+        else if (!grip.tilting && !grip.turning && Math.abs(grip.spread) < g.spread && Math.abs(grip.twist) < g.twist / 2 &&
           slides.length === 2 && slides.every((n) => Math.abs(n) > g.lift && n * slides[0] > 0))
           grip.tilting = true;
         if (!grip.tilting && Math.abs(grip.twist) > g.twist) grip.turning = true;
@@ -88,7 +91,7 @@ export function drone(
     } else if (e.buttons === 1 && e.pointerType === "mouse") {
       yaw -= dx * v.turn;
       pitch += dy * v.turn;
-    } else pan(dx, dy);
+    } else if (!drawing || e.pointerType === "mouse") pan(dx, dy);
     old.copy(next);
   };
   window.addEventListener("keydown", (e) => keys.add(e.code));
@@ -134,6 +137,10 @@ export function drone(
     // One tap on the rotate button swings the view an eighth of a turn.
     turn: () => {
       swing += v.gesture.quarter;
+    },
+    // While a road or zone tool is in hand a single finger draws instead of moving the map.
+    hold: (on: boolean) => {
+      drawing = on;
     },
     photo: (on: boolean) => {
       if (on) {
