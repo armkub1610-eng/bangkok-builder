@@ -1,5 +1,18 @@
 # Changelog
 
+## Phone play: tap, adjust, confirm (mobile round 2) · 2026-12-22
+
+- Build bar on phones: a full-width card above the bottom bar with the picture of the tool in hand, a step hint ("tap the start", "tap the end", "tap elsewhere to move it") and a large green confirm button.
+- Tap flow (touch only, still no drag-to-build): the first tap drops an orange pin, every later tap moves the end point until confirm; cancel drops the choice, a second press leaves the tool. After confirm the tool stays in hand so the next tap builds again. Starting a road on an existing road asks for the end point instead of showing an error.
+- The chosen tiles pulse so they are easy to see in daylight.
+- Panels on phones are bottom sheets that fit their content (62% of the screen at most). Before, tapping a building covered the whole map with an almost empty panel. A tap on the map closes an open sheet or menu.
+- Build menu on phones: all 10 categories fit as icon tabs in two rows (no sideways scrolling), three building cards per row. Choosing a quick tool now closes the menu.
+- Camera on touch: pinch only zooms; turning needs a clear twist and tilting needs both fingers sliding the same way, so a sloppy pinch no longer spins or tips the view. New round rotate button (45° per tap) for one-handed play.
+- Sideways phones get the phone layout too: slim full-width bottom bar, tabs in one row, panels as a side sheet. Before, the round buttons were cut off.
+- Room for the notch and the home indicator (safe-area insets); the toast moved under the top bar so it no longer covers the build bar. Short vibration on tap and on confirm where the browser supports it.
+- Desktop mouse flow is unchanged. New values `view.gesture`, `view.haptic` and `visual.pin` in balance.ts; new strings in th.ts. No rule or save changes.
+- Checked in headless Chrome with touch emulation at 390x844 and 844x390 (roads, zones, single buildings, demolish, info sheets, simulated two-finger pinch, twist and tilt); every visible button is 44 px or larger. Not checked on a real phone or tablet, in iOS Safari, or with a screen reader. Icons are still emoji, which look different per phone.
+
 ## Every building, vehicle and prop redrawn as a real model (art round 5) · 2026-12-22
 
 - New model kit in `src/render/kit`: each of the 100+ building kinds has its own shape, lot (paving, fence, parking, trees), people and night lighting instead of coloured boxes. All buildings share one material and one texture atlas, so a whole city is 3-4 draw calls.

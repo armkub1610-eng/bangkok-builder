@@ -1,5 +1,5 @@
 export const streetNames=["ครัวริมนที","ตลาดลมใต้","ม่วงนคร"]
-export const th = {roadQuick:"ถนน",planTouch:"แตะจุดเริ่ม แล้วแตะจุดสิ้นสุด",photo:"โหมดถ่ายภาพ",exitPhoto:"กลับเข้าเกม",install:"ติดตั้งเกม",installHelp:"เปิดเมนูเบราว์เซอร์หรือปุ่มแชร์ แล้วเลือกเพิ่มไปยังหน้าจอโฮม",fps:"เฟรมต่อวินาที",mute:"ปิดเสียง",sound:"เปิดเสียง",audioFailed:"อุปกรณ์นี้เปิดเสียงไม่ได้",
+export const th = {roadQuick:"ถนน",tapStart:"แตะจุดเริ่มบนแผนที่",tapEnd:"แตะจุดสิ้นสุดบนแผนที่",tapMore:"แตะอีกจุดเพื่อขยาย หรือกดยืนยัน",tapAdjust:"แตะที่อื่นเพื่อย้ายจุดสิ้นสุด",tapSpot:"แตะตำแหน่งบนแผนที่",tapMove:"แตะที่อื่นเพื่อย้ายตำแหน่ง",done:"เสร็จ",turn:"หมุนมุมมอง",menuShort:{roads:"ถนน",utilities:"น้ำไฟ",waste:"ขยะ",services:"บริการ",transit:"ขนส่ง",industry:"อุตสาหกรรม",justice:"ยุติธรรม",tourism:"ท่องเที่ยว",retail:"ห้างร้าน",estate:"ที่อยู่"} as Record<string,string>,menuIcon:{roads:"🛣",utilities:"💧",waste:"♻️",services:"🏥",transit:"🚌",industry:"🏭",justice:"⚖️",tourism:"🏖",retail:"🛍",estate:"🏘"} as Record<string,string>,planTouch:"แตะจุดเริ่ม แล้วแตะจุดสิ้นสุด",photo:"โหมดถ่ายภาพ",exitPhoto:"กลับเข้าเกม",install:"ติดตั้งเกม",installHelp:"เปิดเมนูเบราว์เซอร์หรือปุ่มแชร์ แล้วเลือกเพิ่มไปยังหน้าจอโฮม",fps:"เฟรมต่อวินาที",mute:"ปิดเสียง",sound:"เปิดเสียง",audioFailed:"อุปกรณ์นี้เปิดเสียงไม่ได้",
   title: "บางกอก บิลเดอร์",
   home: "พระนคร",
   island: "เกาะเทียน",

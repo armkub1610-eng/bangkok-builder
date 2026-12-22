@@ -19,7 +19,20 @@ export function buildings(scene: T.Scene) {
     2400,
   );
   cityMesh.count = preview.count = 0;
-  scene.add(cityMesh, preview);
+  // Start-point marker for tap-to-build: a pin that bobs above the chosen tile.
+  const pin = new T.Group(),
+    pinPaint = new T.MeshBasicMaterial({ color: visual.pin.color, depthTest: false, transparent: true });
+  const head = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), pinPaint),
+    stem = new T.Mesh(new T.ConeGeometry(0.13, 0.42, 12).rotateX(Math.PI), pinPaint),
+    dot = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), new T.MeshBasicMaterial({ color: "#fff", depthTest: false, transparent: true }));
+  head.position.y = 0.5;
+  stem.position.y = 0.22;
+  dot.position.y = 0.5;
+  for (const m of [head, stem, dot]) m.renderOrder = 12;
+  dot.renderOrder = 13;
+  pin.add(head, stem, dot);
+  pin.visible = false;
+  scene.add(cityMesh, preview, pin);
   const matrix = new T.Matrix4(),
     color = new T.Color();
   function cube(
@@ -185,11 +198,22 @@ export function buildings(scene: T.Scene) {
   }
   return {
     frame(day: number, near: boolean, camera?: T.Camera) {
+      const beat = performance.now() / 1000;
+      if (preview.count && preview.renderOrder === 0)
+        preview.material.opacity = visual.pin.glow[0] + visual.pin.glow[1] * Math.sin(beat * visual.pin.pulse);
+      if (pin.visible) {
+        pin.position.y = visual.pin.lift + visual.pin.bob * Math.abs(Math.sin(beat * visual.pin.pulse * 0.5));
+        if (camera) pin.scale.setScalar(Math.max(1, camera.position.distanceTo(pin.position) / visual.pin.reach));
+      }
       detail.frame(day, near);
       models.frame(day, camera, near);
     },
     update,
     mark,
+    pin(at?: Point) {
+      pin.visible = !!at;
+      if (at) pin.position.set(at[0] + 0.5, visual.pin.lift, at[1] + 0.5);
+    },
     pick(ray: T.Raycaster) {
       const hit = ray.intersectObject(cityMesh, false)[0],
         model = models.pick(ray);

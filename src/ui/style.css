@@ -611,7 +611,7 @@ svg.chart { width: 100%; height: 42px; display: block; margin-bottom: 6px; }
    round side buttons for undo, recentre and city data. */
 footer i { font-style: normal; }
 #speedCycle, #roadQuick { display: none; }
-@media (max-width: 650px) {
+@media (max-width: 650px), (max-height: 500px) and (pointer: coarse) {
   header { flex-wrap: nowrap; gap: 4px; padding: 6px; justify-content: space-between; }
   #clock, nav button:not(#speedCycle), #menu span { display: none; }
   #speedCycle { display: block; min-width: 86px; min-height: 48px; line-height: 1.15; padding: 4px 8px; }
@@ -651,3 +651,84 @@ footer i { font-style: normal; }
 #verdict article { max-width: 420px; background: #123541; border-radius: 18px; padding: 20px; color: #fff; display: grid; gap: 10px; }
 #verdict button { min-height: 48px; white-space: normal; }
 @media (max-width: 650px) { #term { top: 126px; width: calc(100vw - 12px); } }
+
+/* Phone play: sheets that fit their content, a thumb-sized build bar with the picture of the
+   tool in hand, icon tabs that all fit on one screen, and room for the home indicator. */
+#turn, #quoteThumb, #drawer .tabs i, #drawer .tabs .short { display: none; }
+#quoteText { display: contents; }
+#hint:empty { display: none; }
+@media (max-width: 650px), (max-height: 500px) and (pointer: coarse) {
+  :root { --safe: env(safe-area-inset-bottom, 0px); }
+  header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); }
+  footer { bottom: calc(6px + var(--safe)); }
+  #panel {
+    inset: auto 0 0; top: auto; width: 100%; max-height: 62dvh; z-index: 9;
+    border-radius: 18px 18px 0 0; padding: 14px 14px calc(18px + var(--safe));
+    box-shadow: 0 -6px 26px #0009; overscroll-behavior: contain;
+  }
+  #panel h2 { margin: 2px 0 8px; font-size: 17px; }
+  #close { position: sticky; top: 0; float: right; min-width: 48px; min-height: 48px; z-index: 1; }
+  #drawer, #infoDrawer {
+    left: 6px; right: 6px; bottom: calc(78px + var(--safe)); max-height: 48dvh; padding: 8px;
+    overscroll-behavior: contain;
+  }
+  #drawer .row { align-items: flex-start; gap: 4px; margin-bottom: 8px; }
+  #drawer .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; overflow: visible; }
+  #drawer .tabs button { min-width: 0; min-height: 50px; padding: 3px 1px; margin: 0; font-size: 11px; line-height: 1.15; }
+  #drawer .tabs i { display: block; font-style: normal; font-size: 19px; line-height: 1.15; }
+  #drawer .tabs .long { display: none; }
+  #drawer .tabs .short { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #drawerClose { min-width: 44px; min-height: 50px; margin: 0; }
+  #drawer .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #drawer .grid button { min-width: 0; min-height: 104px; margin: 0; padding: 4px 2px; font-size: 12px; line-height: 1.2; white-space: normal; }
+  #drawer .thumb { width: 64px; height: 64px; }
+  #drawer small { font-size: 11px; }
+  #infoDrawer .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #infoDrawer .grid button { min-width: 0; min-height: 48px; margin: 0; white-space: normal; font-size: 12px; }
+  #quote, #quote.removing {
+    left: 6px; right: 6px; bottom: calc(80px + var(--safe)); transform: none; width: auto; max-width: none;
+    display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 6px; padding: 6px 8px;
+    white-space: normal; border: 1px solid #ffffff3d; box-shadow: 0 4px 18px #0008;
+  }
+  #quote[hidden] { display: none; }
+  #quote.removing { border-color: #ff9874; }
+  #quoteThumb { display: block; width: 46px; height: 46px; object-fit: contain; }
+  #quoteThumb[hidden] { display: none; }
+  #quoteText { display: block; min-width: 0; grid-column: 2; }
+  #quote #price, #quote.removing #price { display: block; padding: 0; max-width: none; grid-column: auto; text-align: left; font-weight: 700; font-size: 13px; line-height: 1.25; }
+  #hint { display: block; font-size: 12px; line-height: 1.25; color: #cfe6e4; }
+  #ok, #fast { min-height: 52px; min-width: 84px; font-weight: 700; font-size: 15px; }
+  #ok { background: #35c978; color: #06281a; }
+  #cancel { min-height: 52px; min-width: 60px; }
+  #toast { top: calc(124px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  #turn { display: block; }
+  #undo, #center, #infoMenu, #turn {
+    position: absolute; right: 2px; width: 50px; height: 50px; min-height: 50px; padding: 0;
+    border-radius: 50%; font-size: 20px; background: rgba(18, 44, 56, .92); box-shadow: 0 3px 10px #0006;
+  }
+  #infoMenu { bottom: calc(100% + 78px); }
+  #center { bottom: calc(100% + 134px); }
+  #turn { bottom: calc(100% + 190px); }
+  #undo { bottom: calc(100% + 246px); }
+  button:active { transform: scale(.96); }
+}
+@media (pointer: coarse) { #turn { display: block; } }
+/* Phone held sideways: a slim full-width bar, tabs in one row and panels as a side sheet. */
+@media (max-height: 500px) and (pointer: coarse) {
+  footer { width: calc(100vw - 12px); }
+  footer button { min-height: 48px; }
+  footer i { display: inline; font-size: 18px; }
+  aside { left: 6px; right: auto; top: 6px; max-width: 200px; }
+  #undo, #center, #infoMenu, #turn { width: 44px; height: 44px; min-height: 44px; }
+  #infoMenu { bottom: calc(100% + 8px); }
+  #center { bottom: calc(100% + 58px); }
+  #turn { bottom: calc(100% + 108px); }
+  #undo { bottom: calc(100% + 158px); }
+  #quote, #quote.removing { right: 58px; bottom: calc(68px + var(--safe)); max-width: none; }
+  #drawer, #infoDrawer { right: 58px; bottom: calc(68px + var(--safe)); max-height: calc(100dvh - 136px); }
+  #drawer .tabs { grid-template-columns: repeat(10, 1fr); }
+  #drawer .grid { grid-template-columns: repeat(6, 1fr); }
+  #infoDrawer .grid { grid-template-columns: repeat(5, 1fr); }
+  #panel { inset: 0 0 0 auto; width: min(360px, 46vw); max-height: none; border-radius: 18px 0 0 18px; padding-bottom: 14px; }
+  #toast { top: 64px; }
+}
