@@ -1,5 +1,21 @@
 # Changelog
 
+## Every building, vehicle and prop redrawn as a real model (art round 5) · 2026-12-22
+
+- New model kit in `src/render/kit`: each of the 100+ building kinds has its own shape, lot (paving, fence, parking, trees), people and night lighting instead of coloured boxes. All buildings share one material and one texture atlas, so a whole city is 3-4 draw calls.
+- Homes, row houses, shophouses, flats, shops, malls, hostels, car parks, parks, trees and beaches have 3 versions each; office towers have 8 plus a height spread. Condos, hotels and tech offices have 3.
+- Convenience store with an invented brand ("ดีเดย์ 24 ชม.", orange and teal stripes), lit shelves, parked motorbikes and a food cart. Every sign and brand is fictional; health buildings use a green cross.
+- Services, justice, utilities, waste, farming, industry, ports, airports, tourism and transport all redrawn: e.g. fire station with truck bays and drill tower, water plant with clarifier tanks, landfill mound with a bulldozer, container cranes, Chinatown-style market gate, ferris wheel that turns, elevated stations with curved roofs.
+- Elevated rail: piers with deck arms that join bends and junctions; stations turn to follow the line. Trains (4 liveries), long-tail boats and an express boat are real models.
+- Traffic: cars in 5 colours, pickups, yellow-green and pink taxis, red-cream buses, tuk-tuks, motorbikes and trucks with headlights at night. Pedestrians walk the pavements of main roads and roads with footpaths.
+- Streets: concrete power poles with transformers and sagging cable bundles (gone when cables are buried), new lamps, traffic lights, cameras and pavement trees.
+- Build-menu pictures are rendered from the same models, with reflections and soft shadow, at 192 px.
+- Removed the old Kenney / Quaternius / Poly Haven GLB models and their loader (no longer used); CREDITS.md updated.
+- Dev only: `dev/models.html?kinds=...` renders labelled model sheets; `?cam=dx,dz,yaw,pitch,distance,height` frames a repeatable camera shot. Sheets and in-game shots are in `docs/screens/round-5/`.
+- No rule, balance or save changes; old saves load. New visual values (`visual.kit`, `visual.towers`, `visual.thumb.light`) are in balance.ts.
+- Checked in the dev build with a staged demo city (about 600 tiles): day, sunset and night at 1600x900 and 390x844, 59-60 FPS in headless Chrome on a desktop GPU. Not checked on a real phone, on the low preset, in rain or flood, or in a very large city. Models are above the skill's triangle budget at close zoom (2k-10k, up to 22k for 3-tile stations); far zoom uses a simpler version.
+- Still different from the references: no real textures on walls and roads (flat colour with patterns), trees are blobby, people are blocky, no rain reflections on the new models.
+
 ## Elections by difficulty, growth order and labour balance (task I, part 2) · 2026-12-18
 
 - Elections every 4 years are now decided by the governor scorecard total. Pass mark: easy 50%, normal 55%, hard 60%. Sandbox records the vote but is never stopped.

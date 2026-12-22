@@ -1,8 +1,7 @@
-import {modelFleet} from "./models"
 import { streetFleet, type Look } from "./vehicles";
 import * as T from "three";
-import { traffic as k, time } from "../config/balance";
-import type { City, Point } from "../sim/city";
+import { traffic as k, time, visual } from "../config/balance";
+import { key, road, type Cell, type City, type Point } from "../sim/city";
 import { evaluate, colorOf, profile, type Plan } from "../sim/traffic";
 import {
   advance,
@@ -41,7 +40,7 @@ const num = (x: number, z: number) => ((x + 512) << 10) | (z + 512);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 export function trafficView(scene: T.Scene) {
-  const fleet=modelFleet(scene),street=streetFleet(scene,Math.max(...k.vehicles.caps));const box = new T.BoxGeometry();
+  const street=streetFleet(scene,Math.max(...k.vehicles.caps));const box = new T.BoxGeometry();
   const tint = new T.InstancedMesh(
     box,
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }),
@@ -62,7 +61,8 @@ export function trafficView(scene: T.Scene) {
     quat = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0),
     size = new T.Vector3();
-  let city: City | undefined,
+  let paths: Cell[] = [],
+    city: City | undefined,
     plan: Plan | undefined,
     storm = false,
     bucket = NaN,
@@ -111,7 +111,8 @@ export function trafficView(scene: T.Scene) {
   return {
     count:()=>agents.length,
     set(s: City, p: Plan, rain: boolean) {
-      city = s;fleet.set(s);
+      city = s;
+      paths = Object.values(s.cells).filter((c) => c.kind === "main" || c.mods?.includes("walk"));
       plan = p;
       storm = rain;
       bucket = NaN;
@@ -133,7 +134,7 @@ export function trafficView(scene: T.Scene) {
     },
     // The visual clock (hours) decides demand and moves the vehicles; paused means no movement.
     frame(vhour: number, _dt: number, camera: T.Camera) {
-      const detailed=quality>0&&!saver&&body.visible;fleet.frame(camera,vhour,detailed);fleet.cars.begin();street.begin();
+      const detailed=quality>0&&!saver&&body.visible;street.begin();
       const dv = last === undefined ? 0 : clamp(vhour - last, 0, 0.5);
       last = vhour;
       const b = Math.floor((vhour % time.day) * 4);
@@ -153,6 +154,20 @@ export function trafficView(scene: T.Scene) {
       }
       const h = vhour % time.day,
         night = h < 6 || h >= 18.5;
+      street.light(night ? 1 : 0);
+      // Pedestrians stroll up and down the pavements near the camera.
+      if (detailed)
+        for (const c of paths) {
+          if (camera.position.distanceTo(pos.set(c.x + 0.5, 0, c.z + 0.5)) > visual.detail) continue;
+          const link = city && (road(city.cells[key(c.x + 1, c.z)]) || road(city.cells[key(c.x - 1, c.z)]));
+          for (let j = 0; j < 3; j++) {
+            const t = vhour * (9 + j * 3) + c.x * 1.7 + c.z * 2.3 + j * 2,
+              u = 0.44 * Math.sin(t),
+              ahead = Math.cos(t) > 0 ? Math.PI / 2 : -Math.PI / 2,
+              side = j % 2 ? 0.45 : -0.42;
+            street.put(("walker" + (Math.abs(c.x + c.z + j) % 4)) as Look, c.x + 0.5 + (link ? u : side), 0.13, c.z + 0.5 + (link ? side : u), link ? ahead : ahead - Math.PI / 2, 1);
+          }
+        }
       let i = 0;
       for (let a = agents.length - 1; a >= 0; a--) {
         const g = agents[a],
@@ -175,9 +190,8 @@ export function trafficView(scene: T.Scene) {
         const [w, hgt, len] = dims[g.kind],
           far = camera.position.distanceTo(pos) > k.vehicles.dotDistance,
           grow = fade(g.p, g.path.length);
-        if(detailed&&!far&&g.kind==='car'&&fleet.cars.put(pos.x,.1,pos.z,Math.atan2(dx,dz),grow))continue
-        if (detailed && !far && g.kind !== "car") {
-          const look: Look = g.kind === "taxi" ? (g.seed % 2 ? "taxiP" : "taxiY") : g.kind;
+        if (detailed && !far) {
+          const look: Look = g.kind === "taxi" ? (g.seed % 2 ? "taxiP" : "taxiY") : g.kind === "car" ? (("car" + (g.seed % 5)) as Look) : g.kind;
           if (street.put(look, pos.x, 0.1, pos.z, Math.atan2(dx, dz), grow)) continue;
         }
         size.set(far ? 0.3 : w, far ? 0.3 : hgt, far ? 0.3 : len).multiplyScalar(grow);
@@ -203,7 +217,7 @@ export function trafficView(scene: T.Scene) {
         );
         i++;
       }
-      fleet.cars.end();street.end();body.count = i;body.computeBoundingSphere();
+      street.end();body.count = i;body.computeBoundingSphere();
       body.instanceMatrix.needsUpdate = true;
       if (body.instanceColor) body.instanceColor.needsUpdate = true;
     },

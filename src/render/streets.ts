@@ -293,18 +293,6 @@ export function streets(scene: T.Scene) {
     if (["main", "avenue", "boulevard", "road", "soi", "expressway"].includes(k)) {
       if (k !== "expressway") skin.asphalt(x, z);
       sig.draw("street", x, z, n, cube, light, { kind: k, along: horizontal, across, mods: c.mods, signal: c.signal });
-      if (k === "main" && n % 9 === 0 && !across(-1)) {
-        cube(x - 0.39, 0.72, z - 0.39, 0.018, 1.4, 0.018, "#566068");
-        for (const [i, col] of [
-          "#c93535",
-          "#fff",
-          "#25336e",
-          "#25336e",
-          "#fff",
-          "#c93535",
-        ].entries())
-          cube(x - 0.28, 1.39 - i * 0.022, z - 0.39, 0.22, 0.023, 0.018, col);
-      }
       return false;
     }
     const v = variant(c.x, c.z);
@@ -831,8 +819,18 @@ export function streets(scene: T.Scene) {
     }
     return false;
   }
+  // Name boards over the shops: position on the model's front, width and height, by variant.
+  const boards: Record<string, [x: number, y: number, z: number, w: number, h: number][]> = {
+    shop: [[0, 0.417, 0.246, 0.46, 0.1], [-0.24, 0.347, 0.276, 0.43, 0.085], [-0.1, 0.41, 0.345, 0.46, 0.1]],
+    home3: [[-0.24, 0.347, 0.276, 0.43, 0.085], [-0.24, 0.347, 0.276, 0.43, 0.085], [-0.32, 0.345, 0.276, 0.28, 0.075]],
+  };
+  function board3(name: string, cx: number, cz: number, base: T.Matrix4, v: number) {
+    const at = boards[name]?.[v];
+    if (at) put(cx, cz, new T.Matrix4().makeScale(at[3] / 0.8, at[4] / 0.2, 1).setPosition(at[0], at[1], at[2]).premultiply(base));
+  }
   return {
     draw,
+    board: board3,
     clear,
     flush,
     frame(day: number, near: boolean) {

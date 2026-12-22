@@ -146,6 +146,7 @@ function start(city: import("./sim/city").City) {
     ui.detail(
       light,
       quality > 0 && camera.position.distanceTo(target) < v.detail,
+      camera,
     );
     ui.weather.frame(target, hour, light, ui.saving() ? 0 : quality);
     const haze = ui.weather.haze,

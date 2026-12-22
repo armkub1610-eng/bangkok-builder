@@ -1250,11 +1250,7 @@ export function signatures(scene: T.Scene) {
           R(0, 0.09, d * 0.41, 1, 0.04, 0.18, "#d8cfbc");
           R(0, 0.13, d * 0.36, 1, 0.003, 0.028, "#e9c53f");
           if (rich) for (let i = 0; i < 4; i++) R(-0.375 + i * 0.25, 0.13, d * 0.43, 0.006, 0.002, 0.12, "#b9b09c");
-          if ((n + d + 4) % 2 === 0) {
-            R(0.22, 0.13, d * 0.43, 0.1, 0.003, 0.1, "#5a5d60");
-            R(0.22, 0.13, d * 0.43, 0.025, 0.2, 0.025, "#6b4a2f");
-            RS(0.22, 0.42, d * 0.43, 0.12, ["#4f9a45", "#3f8a4a", "#5fa84c"][n % 3], 0.9);
-          } else if (rich && n % 3 === 0) {
+          if (rich && n % 3 === 0) {
             R(-0.2, 0.13, d * 0.45, 0.18, 0.035, 0.05, "#8a5f3c");
             R(-0.2, 0.165, d * 0.475, 0.18, 0.05, 0.012, "#8a5f3c");
           }
@@ -1294,23 +1290,8 @@ export function signatures(scene: T.Scene) {
             }
           }
         }
-        if (mods.includes("lamp")) {
-          // Tall pole with a curved arm over the carriageway and a small flag.
-          R(-0.35, 0.09, -0.45, 0.06, 0.07, 0.06, "#3f4a52");
-          R(-0.35, 0.16, -0.45, 0.028, 1.0, 0.028, post);
-          R(-0.35, 1.14, -0.4, 0.024, 0.024, 0.1, post);
-          R(-0.35, 1.17, -0.3, 0.024, 0.024, 0.14, post);
-          R(-0.35, 1.15, -0.2, 0.07, 0.025, 0.1, "#ffe9a8");
-          if (rich) for (const [i, c] of ["#c8102e", "#ffffff", "#1c2f6b", "#1c2f6b", "#ffffff", "#c8102e"].entries()) R(-0.29, 0.78 + i * 0.018, -0.45, 0.1, 0.018, 0.006, c);
-        }
         if (o.signal) {
-          // Signal on a mast arm with a three-lamp head, a stop line and a zebra crossing.
-          R(0.4, 0.09, 0.44, 0.04, 0.95, 0.04, "#2f3a42");
-          R(0.4, 0.98, 0.22, 0.03, 0.03, 0.46, "#2f3a42");
-          for (const v of [0.02, 0.44]) {
-            R(0.4, v ? 0.6 : 0.76, v, 0.07, 0.24, 0.07, "#1f2529");
-            for (const [i, c] of ["#3ad15a", "#f2c94c", "#ff3924"].entries()) R(0.362, (v ? 0.62 : 0.78) + i * 0.07, v, 0.012, 0.05, 0.05, c);
-          }
+          // Stop line and zebra crossing; the signal heads come from the model kit.
           R(0.22, Y, 0, 0.03, 0.004, 0.84, line);
           for (let i = 0; i < 6; i++) R(0.33, Y, -0.35 + i * 0.14, 0.12, 0.004, 0.07, line);
         }
